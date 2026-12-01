@@ -285,4 +285,213 @@ function setupCompare() {
   });
 }
 
-window.__lexiPage = { setupPromoVideo, setupExtras: setupCompare };
+/* Doğrudan Kripto Ödeme (NOWPayments + 3 kademeli PPP, lexi-lisans Worker) */
+function setupCryptoCheckout() {
+  const openBtn = document.getElementById('btn-crypto-open');
+  const modal = document.getElementById('crypto-modal');
+  if (!openBtn || !modal) return;
+
+  const API_BASE = 'https://lexi-lisans.lexi-apps-dm.workers.dev';
+  const STORAGE_KEY = 'lexi-crypto-last-order-v1';
+  const priceBtnEl = document.getElementById('crypto-btn-price');
+  const priceEl = document.getElementById('cmodal-price');
+  const tierBadge = document.getElementById('cmodal-tier-badge');
+  const savedBox = document.getElementById('cmodal-saved');
+  const codeEl = document.getElementById('cmodal-code');
+  const copyBtn = document.getElementById('cmodal-copy');
+  const errEl = document.getElementById('cmodal-err');
+  const createBtn = document.getElementById('cmodal-create');
+  const payLink = document.getElementById('cmodal-pay-link');
+  const newBtn = document.getElementById('cmodal-new');
+  const closeEls = Array.from(modal.querySelectorAll('[data-crypto-close]'));
+
+  const isTr = () => /^tr/i.test(document.documentElement.lang);
+  let quoteLoaded = false;
+  let lastFocused = null;
+
+  const formatUsd = (n) => `$${Number(n).toFixed(2)}`;
+
+  const showError = (msg) => {
+    if (!errEl) return;
+    if (!msg) {
+      errEl.hidden = true;
+      errEl.textContent = '';
+    } else {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+  };
+
+  const applyQuote = (q) => {
+    if (!q || typeof q.amount_usd !== 'number') return;
+    const txt = formatUsd(q.amount_usd);
+    if (priceEl) priceEl.textContent = txt;
+    if (priceBtnEl) priceBtnEl.textContent = `(${txt})`;
+    if (tierBadge) tierBadge.hidden = q.tier_group === 'tier1';
+  };
+
+  const fetchQuote = async () => {
+    if (quoteLoaded) return;
+    quoteLoaded = true;
+    try {
+      const res = await fetch(`${API_BASE}/v1/crypto/quote`, { method: 'GET', mode: 'cors' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && typeof data.amount_usd === 'number') applyQuote(data);
+    } catch {
+      quoteLoaded = false;
+    }
+  };
+
+  const readSaved = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj.claim_code !== 'string' || typeof obj.pay_url !== 'string') return null;
+      // 48 saatten eski taslakları gösterme
+      if (typeof obj.ts === 'number' && Date.now() - obj.ts > 48 * 3600 * 1000) return null;
+      return obj;
+    } catch {
+      return null;
+    }
+  };
+
+  const saveOrder = (order) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...order, ts: Date.now() }));
+    } catch { /* ignore */ }
+  };
+
+  const showInvoiceState = (order) => {
+    if (codeEl) codeEl.textContent = order.claim_code;
+    if (savedBox) savedBox.hidden = false;
+    if (payLink) {
+      payLink.href = order.pay_url;
+      payLink.hidden = false;
+    }
+    if (createBtn) createBtn.hidden = true;
+    if (newBtn) newBtn.hidden = false;
+    if (typeof order.amount_usd === 'number') applyQuote(order);
+  };
+
+  const showInitialState = () => {
+    if (savedBox) savedBox.hidden = true;
+    if (payLink) payLink.hidden = true;
+    if (newBtn) newBtn.hidden = true;
+    if (createBtn) {
+      createBtn.hidden = false;
+      createBtn.disabled = false;
+    }
+    showError('');
+  };
+
+  const openModal = () => {
+    lastFocused = document.activeElement;
+    showError('');
+    const prev = readSaved();
+    if (prev && prev.pay_url.startsWith('https://')) showInvoiceState(prev);
+    else showInitialState();
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    fetchQuote();
+    const closeBtn = modal.querySelector('.cmodal__close');
+    if (closeBtn) closeBtn.focus();
+  };
+
+  const closeModal = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+  };
+
+  openBtn.addEventListener('click', openModal);
+  closeEls.forEach((el) => el.addEventListener('click', closeModal));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  if (newBtn) {
+    newBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+      showInitialState();
+    });
+  }
+
+  if (copyBtn && codeEl) {
+    copyBtn.addEventListener('click', async () => {
+      const text = codeEl.textContent || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const en = copyBtn.querySelector('[data-lang="en"]');
+        const tr = copyBtn.querySelector('[data-lang="tr"]');
+        if (en) en.textContent = 'Copied!';
+        if (tr) tr.textContent = 'Kopyalandı!';
+        setTimeout(() => {
+          if (en) en.textContent = 'Copy';
+          if (tr) tr.textContent = 'Kopyala';
+        }, 1800);
+      } catch { /* fallback: code is user-select:all */ }
+    });
+  }
+
+  if (createBtn) {
+    createBtn.addEventListener('click', async () => {
+      showError('');
+      createBtn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/v1/crypto/checkout`, {
+          method: 'POST',
+          mode: 'cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data || !data.ok || !data.pay_url || !data.claim_code) {
+          const code = data && data.error ? String(data.error) : '';
+          if (res.status === 429 || code === 'rate_limited') {
+            showError(isTr()
+              ? 'Çok fazla ödeme isteği gönderildi. Lütfen biraz bekleyip tekrar deneyin.'
+              : 'Too many checkout requests. Please wait a bit and try again.');
+          } else {
+            showError(isTr()
+              ? 'Kripto ödeme bağlantısı şu anda oluşturulamadı. Lütfen biraz sonra tekrar deneyin veya itch.io / Buy Me a Coffee kullanın.'
+              : 'Could not create a crypto invoice right now. Please try again shortly or use itch.io / Buy Me a Coffee.');
+          }
+          createBtn.disabled = false;
+          return;
+        }
+        saveOrder(data);
+        showInvoiceState(data);
+      } catch {
+        showError(isTr()
+          ? 'Ödeme sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'
+          : 'Could not reach the checkout server. Check your connection and try again.');
+        createBtn.disabled = false;
+      }
+    });
+  }
+
+  // Planlar bölümüne gelinince bölgesel kripto fiyatını sessizce yükle.
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          fetchQuote();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    io.observe(openBtn);
+  }
+}
+
+window.__lexiPage = {
+  setupPromoVideo,
+  setupExtras: () => {
+    setupCompare();
+    setupCryptoCheckout();
+  },
+};
