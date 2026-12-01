@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexiDictate — голосовой ввод в любом приложении Windows</title>
+<meta name="description" content="LexiDictate: голосовой ввод в любом приложении Windows 10 и 11 и мгновенный перевод выделенного текста (Alt + Q). Бесплатно, нужен ваш ключ Gemini API.">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="LexiDictate — говорите где угодно. Вставка за 0,5 с.">
+<meta property="og:description" content="Голосовой ввод за доли секунды и мгновенный перевод выделенного текста для Windows 10 и 11. 100% бесплатно, только локально, ваш собственный ключ Gemini API.">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://lexiapps.dev/ru/lexi-dictate/">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-hero-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-hero-en.png">
+<link rel="canonical" href="https://lexiapps.dev/ru/lexi-dictate/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/lexi-dictate/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/lexi-dictate/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/lexi-dictate/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/lexi-dictate/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/lexi-dictate/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/lexi-dictate/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/lexi-dictate/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/lexi-dictate/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/lexi-dictate/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "LexiDictate",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "url": "https://lexiapps.dev/lexi-dictate/",
+  "downloadUrl": "https://github.com/lexi-apps/lexi-dictate/releases/latest",
+  "image": "https://lexiapps.dev/lexi-dictate/assets/cards/card-hero-en.png",
+  "description": "LexiDictate: sub-second system-wide voice dictation and instant on-screen selection translation (Alt + Q) for Windows 10 & 11. Freeware, bring your own Gemini API key.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Lexi Apps",
+    "url": "https://lexiapps.dev/"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lexi Apps",
+      "item": "https://lexiapps.dev/ru/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "LexiDictate",
+      "item": "https://lexiapps.dev/ru/lexi-dictate/"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three-0.160.0/three.module.js" } }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__box">
+    <svg class="mark mark--intro" viewBox="0 0 32 32">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <div class="loader__label" lang="en"><span>LEXI APPS</span><span>LEXIDICTATE</span></div>
+    <div class="loader__bar"><i></i></div>
+  </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="LexiDictate, наверх" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>LEXIDICTATE</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Основная навигация">
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">←</span> <span data-lang="ru">Главная</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="ru">Приложения</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ru/lexi-dictate/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="ru">Руководства</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Руководство по Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Руководство по RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Руководство по Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">Руководство по Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Руководство по WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ru">Все 18 движков</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <a href="#apps"><span data-lang="ru">Обзор</span></a>
+      <a href="#screens"><span data-lang="ru">Галерея</span></a>
+      <a href="#inside"><span data-lang="ru">Характеристики</span></a>
+      <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+      <a href="/lexi-dictate/privacy.html"><span data-lang="ru">Конфиденциальность</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Поддержка</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Присоединиться к сообществу в Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Поддержать на Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Настройки</span></span>
+      <button type="button" class="dd__btn" aria-label="Язык">
+        <span id="lang-cur">RU</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/lexi-dictate/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/lexi-dictate/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/lexi-dictate/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/lexi-dictate/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/lexi-dictate/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/lexi-dictate/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/lexi-dictate/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/lexi-dictate/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Акцентный цвет">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
+  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
+  <div class="hud__rail"><i id="hud-bar"></i></div>
+</div>
+
+<main id="top" tabindex="-1">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <p class="eyebrow r" style="--i:0">
+        <span data-lang="ru">LEXI APPS <span>/</span> LEXIDICTATE</span>
+      </p>
+      <h1 id="hero-title">
+        <span class="line"><span class="r" style="--i:1"><span data-lang="ru">Говорите.</span></span></span>
+        <span class="line"><span class="r" style="--i:2"><span data-lang="ru">Шлифуйте.</span></span></span>
+        <span class="line"><span class="r" style="--i:3"><span data-lang="ru">Вставляйте<em>.</em></span></span></span>
+      </h1>
+      <p class="lede r" style="--i:4" data-lang="ru">Удерживайте одну клавишу и диктуйте в любое текстовое поле Windows за <em>~0,5 секунды</em> — или выделите любое сообщение и переведите его на месте сочетанием <code>Alt + Q</code>. 100% бесплатно, ваш собственный ключ Gemini.</p>
+      <div class="cta r" style="--i:5;display:flex;flex-wrap:wrap;gap:14px;">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+          <span data-lang="ru">Скачать для Windows</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="#screens">
+          <span data-lang="ru">Посмотреть в работе</span>
+          <span aria-hidden="true">&darr;</span>
+        </a>
+        <a class="more" href="https://github.com/lexi-apps/lexi-dictate/releases" target="_blank" rel="noopener">
+          <span data-lang="ru">Что нового</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </div>
+      <p class="dl-note r" style="--i:5" data-lang="ru">При первом запуске Windows может показать предупреждение SmartScreen. Это нормально для новых независимых приложений, которые ещё не имеют цифровой подписи. <a href="/ru/install-help/">Почему так и как безопасно продолжить&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-dictate/privacy.html">Конфиденциальность</a></p>
+    </div>
+    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
+      <span data-lang="ru">Прокрутите, чтобы войти в ядро</span>
+    </p>
+  </section>
+
+  <section class="flight" aria-label="Переход">
+    <p class="flight__caption">
+      <span data-lang="ru">Живой голос за 0,5 с <span>—</span> перевод по Alt + Q <span>—</span> 100% бесплатно</span>
+    </p>
+  </section>
+
+  <!-- ============ Overview ============ -->
+  <section class="apps" id="apps" aria-labelledby="apps-title">
+    <header class="apps__head reveal">
+      <p class="eyebrow">
+        <span data-lang="ru">WINDOWS 10 И 11 (64-БИТ)</span>
+      </p>
+      <h2 id="apps-title">
+        <span data-lang="ru">Два инструмента в одном тихом приложении<em>.</em></span>
+      </h2>
+    </header>
+
+    <div class="apps__grid">
+      <article class="app reveal" aria-labelledby="app-1">
+        <div class="app__meta"><span>01</span><span><span data-lang="ru">Голосовой ввод</span></span></div>
+        <h3 id="app-1">
+          <span data-lang="ru">Живая диктовка за доли секунды</span>
+        </h3>
+        <p class="app__lede" data-lang="ru">Удерживайте <code>Right Alt</code>, говорите как обычно и отпустите клавишу. Готовый текст появится прямо у курсора — в браузерах, мессенджерах и редакторах кода.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ru">Установщик</span></dt>
+            <dd><code>LexiDictate Setup (.exe)</code></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Скорость</span></dt>
+            <dd><span data-lang="ru">Живая вставка за ~0,5 с + необязательная проверка по полной записи.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Режимы</span></dt>
+            <dd><span data-lang="ru">Умная обработка, дословный режим, голосовые команды, 14 языков.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+            <span data-lang="ru">Скачать установщик</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="#screens">
+            <span data-lang="ru">Наглядный обзор</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://github.com/lexi-apps/lexi-dictate/releases" target="_blank" rel="noopener">
+            <span data-lang="ru">Что нового</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="app reveal" aria-labelledby="app-2">
+        <div class="app__meta"><span>02</span><span><span data-lang="ru">Alt + Q &middot; Пул ключей &middot; Игровой режим</span></span></div>
+        <h3 id="app-2">
+          <span data-lang="ru">Перевод выделенного текста и умная защита</span>
+        </h3>
+        <p class="app__lede" data-lang="ru">Выделите текст где угодно — появится маленький значок перевода, либо нажмите <code>Alt + Q</code>. Есть переключение между несколькими ключами при ошибке <code>429</code> и автопауза в игровом режиме.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ru">Цена</span></dt>
+            <dd><span data-lang="ru">100% бесплатно. Без рекламы и аккаунта.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Игровой режим</span></dt>
+            <dd><span data-lang="ru">Автоматически ставится на паузу в играх, не мешает программам для скриншотов.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Конфиденциальность</span></dt>
+            <dd><span data-lang="ru">Напрямую в Google AI Studio. Настройки хранятся только локально. <a href="/lexi-dictate/privacy.html">Читать полную политику конфиденциальности</a></span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
+            <span data-lang="ru">Получить бесплатный ключ Gemini</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="#inside">
+            <span data-lang="ru">Кратко о характеристиках</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="deep">
+
+  <!-- ============ A. Visual Showcase & App Screens ============ -->
+  <section class="sec tr" id="screens" aria-labelledby="tr-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ru">01 <span>/</span> НАГЛЯДНЫЙ ОБЗОР <span>/</span> НАЖМИТЕ НА КАРТОЧКУ, ЧТОБЫ УВЕЛИЧИТЬ</span>
+        </p>
+        <h2 id="tr-title">
+          <span data-lang="ru">Посмотрите в действии<em>.</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="ru">Пять коротких снимков показывают, как LexiDictate работает на вашем рабочем столе — без стены текста.</p>
+      </header>
+
+      <!-- Auto-playing looping interactive showcase video (EN / TR) -->
+      <div data-lang="ru"><figure class="promo reveal" style="margin-bottom:32px;"> <video autoplay muted loop playsinline preload="metadata" poster="/lexi-dictate/assets/cards/card-hero-en.png" width="1280" height="720" aria-label="Интерактивное демонстрационное видео LexiDictate, 31 секунда"> <source src="/lexi-dictate/assets/video/lexidictate_demo_en.mp4" type="video/mp4"> </video> <figcaption>Интерактивная демонстрация на 31 секунду — живая диктовка, перевод выделенного текста по Alt + Q, переключение ключей при ошибке 429, игровой режим и темы.</figcaption> </figure></div>
+
+      <!-- Visual Promo Cards (EN) -->
+      <div data-lang="ru"><div class="cards reveal"> <a class="card card--wide" href="/lexi-dictate/assets/cards/card-hero-en.png"> <img src="/lexi-dictate/assets/cards/card-hero-en.png" width="1600" height="900" decoding="async" alt="Говорите где угодно и вставляйте текст за 0,5 секунды с плавающей капсулой LexiDictate"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-translate-en.png"> <img src="/lexi-dictate/assets/cards/card-translate-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="Быстрый перевод выделенного текста: плавающий значок и карточка Alt + Q"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-modes-en.png"> <img src="/lexi-dictate/assets/cards/card-modes-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="Умная обработка, самоисправления, голосовые команды и перевод на 14 языков"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-pool-game-en.png"> <img src="/lexi-dictate/assets/cards/card-pool-game-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="Пул из нескольких ключей API с переключением при ошибке 429 и автопауза игрового режима"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-local-en.png"> <img src="/lexi-dictate/assets/cards/card-local-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="100% бесплатно, прямое подключение к Google AI Studio, обновления с проверкой SHA-256, поддержка DPI на нескольких мониторах"> </a> </div></div>
+
+      <!-- Visual Promo Cards (TR) -->
+
+      <h3 class="label" id="tr-how">
+        <span data-lang="ru">Настройка за 30 секунд</span>
+      </h3>
+      <ol class="steps" data-progress aria-labelledby="tr-how">
+        <li class="step">
+          <span class="step__n" aria-hidden="true">01</span>
+          <h4>
+            <span data-lang="ru">Установите и вставьте ключ</span>
+          </h4>
+          <p data-lang="ru">Запустите установщик и вставьте свой бесплатный ключ Google AI Studio в разделе <strong>API Key Pool</strong>.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">02</span>
+          <h4>
+            <span data-lang="ru">Удерживайте и говорите</span>
+          </h4>
+          <p data-lang="ru">Щёлкните в любое текстовое поле, удерживайте <code>Right Alt</code> (или любую клавишу/кнопку мыши) и говорите как обычно.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">03</span>
+          <h4>
+            <span data-lang="ru">Отпустите — готово</span>
+          </h4>
+          <p data-lang="ru">Готовый текст появится у курсора примерно за 0,5 с. Или выделите любой текст и нажмите <code>Alt + Q</code> для перевода.</p>
+        </li>
+      </ol>
+
+      <h3 class="label" id="tr-screens">
+        <span data-lang="ru">Внутри приложения</span>
+      </h3>
+      <div class="viewer reveal" data-viewer>
+        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
+          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true">
+            <span>01</span>
+            <b data-lang="ru" style="font-weight:inherit">Плавающая капсула</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1">
+            <span>02</span>
+            <b data-lang="ru" style="font-weight:inherit">Общие</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1">
+            <span>03</span>
+            <b data-lang="ru" style="font-weight:inherit">Пул API</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1">
+            <span>04</span>
+            <b data-lang="ru" style="font-weight:inherit">Сочетания клавиш и игры</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1">
+            <span>05</span>
+            <b data-lang="ru" style="font-weight:inherit">О программе и обновления</b>
+          </button>
+        </div>
+        <div class="viewer__frame frame">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
+            <img src="/lexi-dictate/assets/screenshots/popup-states.png" width="1200" height="800" decoding="async" alt="Плавающее окно LexiDictate и состояния перевода выделенного текста">
+            <figcaption>
+              <span><span data-lang="ru">Рис. 01 / 05</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Плавающая капсула 65%–120%, уведомление об ошибке с кнопкой «Повторить», значок перевода выделенного текста и карточка Alt + Q.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
+            <img src="/lexi-dictate/assets/screenshots/general.png" width="1200" height="800" loading="lazy" decoding="async" alt="Окно общих настроек LexiDictate">
+            <figcaption>
+              <span><span data-lang="ru">Рис. 02 / 05</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Микрофон, размер всплывающего окна, подсказки по языкам, голосовые команды и перевод выделенного текста.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
+            <img src="/lexi-dictate/assets/screenshots/api-pool.png" width="1200" height="800" loading="lazy" decoding="async" alt="Пул ключей API и пресеты моделей LexiDictate">
+            <figcaption>
+              <span><span data-lang="ru">Рис. 03 / 05</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Ротация нескольких ключей при ошибке 429, подобранные модели Gemini Live и Flash и словарь + Tech Pack (30).</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
+            <img src="/lexi-dictate/assets/screenshots/shortcuts.png" width="1200" height="800" loading="lazy" decoding="async" alt="Сочетания клавиш и игровой режим LexiDictate">
+            <figcaption>
+              <span><span data-lang="ru">Рис. 04 / 05</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Привязка клавиши или кнопки мыши в один клик, защита турецкой раскладки AltGr и автопауза игрового режима.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
+            <img src="/lexi-dictate/assets/screenshots/about.png" width="1200" height="800" loading="lazy" decoding="async" alt="Раздел «О программе» и обновления LexiDictate">
+            <figcaption>
+              <span><span data-lang="ru">Рис. 05 / 05</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Тихое обновление с проверкой SHA-256 (при сбое установка отменяется) и отправка отчётов об ошибках с удалением личных данных.</b>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <h3 class="label" id="inside">
+        <span data-lang="ru">Кратко о характеристиках</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="inside">
+        <div>
+          <dt><span data-lang="ru">Модели</span></dt>
+          <dd>
+            <span data-lang="ru">Потоковая диктовка Gemini Live, быстрая обработка Flash и перевод на 14 языков.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Экраны</span></dt>
+          <dd>
+            <span data-lang="ru">Точное размещение по каждому монитору (<code>HMONITOR</code>) при разном DPI и капсула <code>65%–120%</code>.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Команды</span></dt>
+          <dd>
+            <span data-lang="ru"><code>new line</code>, <code>new paragraph</code>, <code>undo dictation</code>, <code>press enter</code>, <code>select all</code> (TR и EN).</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Восстановление</span></dt>
+          <dd>
+            <span data-lang="ru">Повтор в один клик только из оперативной памяти (лимит 15 МБ, автоочистка через 10 мин).</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Безопасность</span></dt>
+          <dd>
+            <span data-lang="ru">Безопасно для турецкой раскладки <code>AltGr</code>, для <code>Win+V</code> и буфера с изображениями; автопауза игрового режима.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Обновления</span></dt>
+          <dd>
+            <span data-lang="ru">Тихое обновление с проверкой SHA-256 и локальные отчёты об ошибках без личных данных.</span>
+          </dd>
+        </div>
+      </dl>
+
+      <h3 class="label" id="sysreq">
+        <span data-lang="ru">Системные требования</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="sysreq">
+        <div>
+          <dt><span data-lang="ru">Операционная система</span></dt>
+          <dd><span data-lang="ru">Windows 10 или 11, 64-бит.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Интернет</span></dt>
+          <dd><span data-lang="ru">Обязательно. Распознавание речи и перевод выполняет Google AI Studio (Gemini).</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">API-ключ</span></dt>
+          <dd><span data-lang="ru">Ваш собственный ключ Google AI Studio API.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Микрофон</span></dt>
+          <dd><span data-lang="ru">Работающий микрофон для голосового ввода.</span></dd>
+        </div>
+      </dl>
+
+      <p class="sec__cta reveal">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+          <span data-lang="ru">Скачать на GitHub</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ B. Support & Contact ============ -->
+  <section class="sec plans" id="support" aria-labelledby="support-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ru">02 <span>/</span> ПОДДЕРЖКА И КОНТАКТЫ</span>
+        </p>
+        <h2 id="support-title">
+          <span data-lang="ru">Бесплатно — благодаря вашей поддержке<em>.</em></span>
+        </h2>
+      </header>
+
+      <div class="plans__foot reveal" style="margin-top:0">
+        <ul class="notes">
+          <li><span data-lang="ru">100% бесплатно — без подписок, рекламы и серверов-посредников.</span></li>
+          <li><span data-lang="ru">Нравится LexiDictate? Поддержите дальнейшие обновления на Buy Me a Coffee или Patreon.</span></li>
+          <li><span data-lang="ru">Вопросы или ошибки: <code>lexiapps@protonmail.com</code> или <strong>О программе → Report an Issue</strong>.</span></li>
+        </ul>
+        <div class="plans__actions">
+          <a class="btn btn--solid" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener"><span lang="en">Buy Me a Coffee</span> <span aria-hidden="true">&nearr;</span></a>
+          <a class="btn" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener"><span lang="en">Patreon</span> <span aria-hidden="true">&nearr;</span></a>
+          <a class="btn" href="mailto:lexiapps@protonmail.com"><span lang="en">lexiapps@protonmail.com</span> <span aria-hidden="true">&nearr;</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ C. FAQ ============ -->
+  <section class="sec faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ru">FAQ <span>/</span> LEXIDICTATE</span>
+        </p>
+        <h2 id="faq-title">
+          <span data-lang="ru">Короткие ответы<em>.</em></span>
+        </h2>
+      </header>
+      <div class="faq__list reveal">
+        <details>
+          <summary><span data-lang="ru">LexiDictate правда бесплатен?</span></summary>
+          <p data-lang="ru">Да — это 100% бесплатная программа: без рекламы, аккаунтов и платных тарифов. Нужен лишь ваш собственный бесплатный ключ Google AI Studio.</p>
+        </details>
+        <details>
+          <summary><span data-lang="ru">Расходует ли перевод выделенного текста квоту автоматически?</span></summary>
+          <p data-lang="ru">Нет. Пока вы выделяете текст, запросы к API не отправляются — только после щелчка по значку или нажатия <code>Alt + Q</code>; последние 20 переводов хранятся в оперативной памяти.</p>
+        </details>
+        <details>
+          <summary><span data-lang="ru">Мешает ли он играм или турецкой клавише AltGr?</span></summary>
+          <p data-lang="ru">Нет. Игровой режим автоматически приостанавливает горячие клавиши и активную диктовку в полноэкранных, безрамочных и оконных играх, а <code>AltGr + Q</code> (<code>@</code>) передаётся без помех.</p>
+        </details>
+        <details>
+          <summary><span data-lang="ru">Загружает ли LexiDictate мою историю или ключи?</span></summary>
+          <p data-lang="ru">Никогда. Звук уходит напрямую в Google AI Studio только пока вы удерживаете клавишу; всё остальное хранится локально в <code>%APPDATA%\LexiDictate</code>. <a href="/lexi-dictate/privacy.html">Читать полную политику конфиденциальности</a>.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+
+<footer class="final" id="get" aria-labelledby="final-title">
+  <div class="final__inner">
+    <p class="eyebrow reveal" lang="en">LEXI APPS <span>/</span> LEXIDICTATE</p>
+    <h2 id="final-title" class="reveal">
+      <span data-lang="ru">Получите свою копию<em>.</em></span>
+    </h2>
+    <ul class="final__list reveal">
+      <li>
+        <a href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+          <span class="final__n">01</span>
+          <span class="final__name"><span data-lang="ru">УСТАНОВЩИК LEXIDICTATE</span></span>
+          <span class="final__meta"><span data-lang="ru">LexiDictate Setup (.exe) &middot; Windows 10/11, 64-бит &middot; Бесплатно</span></span>
+          <span class="final__go"><span data-lang="ru">Скачать</span> <span aria-hidden="true">&nearr;</span></span>
+        </a>
+      </li>
+      <li>
+        <a href="/ru/">
+          <span class="final__n">02</span>
+          <span class="final__name"><span data-lang="ru">LEXI APPS — ВСЕ ИНСТРУМЕНТЫ</span></span>
+          <span class="final__meta" lang="en">Game Translator &middot; Download Manager &middot; LexiDictate</span>
+          <span class="final__go"><span data-lang="ru">Главный сайт</span> <span aria-hidden="true">&rarr;</span></span>
+        </a>
+      </li>
+    </ul>
+    <p class="sec__cta reveal" style="margin-top:24px;">
+      <a class="more" href="https://github.com/lexi-apps/lexi-dictate/releases" target="_blank" rel="noopener">
+        <span data-lang="ru">Что нового</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+    </p>
+  </div>
+  <div class="foot">
+    <a class="brand" href="/ru/" lang="en">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+        <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+      </svg>
+      <span>LEXI APPS</span>
+    </a>
+    <ul>
+      <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+      <li><a href="/ru/lexi-game-translator/" target="_blank" rel="noopener">Game Translator</a></li>
+      <li><a href="/ru/lexi-download-manager/" target="_blank" rel="noopener">Download Manager</a></li>
+      <li><a href="/lexi-dictate/privacy.html"><span data-lang="ru">Политика конфиденциальности</span></a></li>
+      <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+      <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+      <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-dictate" rel="noopener" lang="en">GitHub</a></li>
+      <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+    </ul>
+    <p lang="en">&copy; 2026 Lexi Apps</p>
+  </div>
+</footer>
+
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

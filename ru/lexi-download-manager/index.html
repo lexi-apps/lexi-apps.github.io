@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi Download Manager — менеджер загрузок для Windows</title>
+<meta name="description" content="Lexi Download Manager для Windows 10 и 11: многопоточные загрузки, очереди, 25+ файлообменников, Debrid, видео, HLS, торренты. Бесплатно, без рекламы и аккаунта.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "Lexi Download Manager",
+ "applicationCategory": "UtilitiesApplication",
+ "operatingSystem": "Windows 10, Windows 11",
+ "url": "https://lexiapps.dev/lexi-download-manager/",
+ "downloadUrl": "https://github.com/lexi-apps/lexi-download-manager/releases/latest",
+ "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+ "description": "Lexi Download Manager for Windows 10 & 11 (64-bit): fast multi-part downloads, multiple queues, 25+ native file hosts across 200+ mirrors, smart Debrid routing, video clip trimming, HLS stream capture, torrents, Click'n'Load 2, and official browser extensions. Free, no ads, no account.",
+ "publisher": {
+  "@type": "Organization",
+  "name": "Lexi Apps",
+  "url": "https://lexiapps.dev/"
+ },
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ }
+}
+</script>
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lexi Apps",
+      "item": "https://lexiapps.dev/ru/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Lexi Download Manager",
+      "item": "https://lexiapps.dev/ru/lexi-download-manager/"
+    }
+  ]
+}
+</script>
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi Download Manager — загрузки, просто быстрые.">
+<meta property="og:description" content="Бесплатный менеджер загрузок для Windows 10 и 11 (64-бит): многопоточное ускорение, видеосайты, захват HLS-потоков, торренты, файлообменники и расширение для браузера. Без рекламы и аккаунта.">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://lexiapps.dev/ru/lexi-download-manager/">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<link rel="canonical" href="https://lexiapps.dev/ru/lexi-download-manager/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/lexi-download-manager/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/lexi-download-manager/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/lexi-download-manager/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/lexi-download-manager/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/lexi-download-manager/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/lexi-download-manager/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/lexi-download-manager/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/lexi-download-manager/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/lexi-download-manager/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/lexi-download-manager/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three-0.160.0/three.module.js" } }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__box">
+    <svg class="mark mark--intro" viewBox="0 0 32 32">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <div class="loader__label" lang="en"><span>Lexi Apps</span><span>Download Manager</span></div>
+    <div class="loader__bar"><i></i></div>
+  </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Lexi Download Manager, наверх" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>LEXI DOWNLOAD MANAGER</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Основная навигация">
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">←</span> <span data-lang="ru">Главная</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="ru">Приложения</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ru/lexi-download-manager/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="ru">Руководства</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Руководство по Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Руководство по RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Руководство по Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">Руководство по Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Руководство по WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ru">Все 18 движков</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <a href="#apps"><span data-lang="ru">Пакеты</span></a>
+      <a href="#dm-video"><span data-lang="ru">Видео</span></a>
+      <a href="#screens"><span data-lang="ru">Скриншоты</span></a>
+      <a href="#inside"><span data-lang="ru">Возможности</span></a>
+      <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+      <a href="/lexi-download-manager/privacy.html"><span data-lang="ru">Конфиденциальность</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Поддержка</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Присоединиться к сообществу в Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Поддержать на Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Настройки</span></span>
+      <button type="button" class="dd__btn" aria-label="Язык">
+        <span id="lang-cur">RU</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/lexi-download-manager/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/lexi-download-manager/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/lexi-download-manager/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/lexi-download-manager/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/lexi-download-manager/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/lexi-download-manager/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/lexi-download-manager/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/lexi-download-manager/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Акцентный цвет">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
+  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
+  <div class="hud__rail"><i id="hud-bar"></i></div>
+</div>
+
+<main id="top" tabindex="-1">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <p class="eyebrow r" style="--i:0">
+        <span data-lang="ru">LEXI APPS <span>/</span> МЕНЕДЖЕР ЗАГРУЗОК</span>
+      </p>
+      <h1 id="hero-title">
+        <span class="line"><span class="r" style="--i:1"><span data-lang="ru">Загрузки —</span></span></span>
+        <span class="line"><span class="r" style="--i:2"><span data-lang="ru">просто</span></span></span>
+        <span class="line"><span class="r" style="--i:3"><span data-lang="ru">быстро<em>.</em></span></span></span>
+      </h1>
+      <p class="lede r" style="--i:4" data-lang="ru">Бесплатный менеджер загрузок для Windows 10 и 11 (64-бит). Многопоточное ускорение, трёхэтапное плавающее окно загрузки, никаких системных окон «Сохранить как», несколько очередей, 25+ встроенных файлообменников с 200+ официальными зеркалами, умная маршрутизация Debrid, 1,000+ видеосайтов с нарезкой клипов, живой <em>захват HLS-потоков</em>, торренты, необязательный Click'n'Load 2 и официальные расширения для Chrome Web Store и Firefox. Без рекламы и аккаунта.</p>
+      <div class="cta r" style="--i:5;display:flex;flex-wrap:wrap;gap:14px;">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+          <span data-lang="ru">Скачать для Windows</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="#dm-video">
+          <span data-lang="ru">Смотреть видео (40 с)</span>
+          <span aria-hidden="true">&darr;</span>
+        </a>
+        <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+          <span data-lang="ru">Что нового</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </div>
+      <p class="dl-note r" style="--i:5" data-lang="ru">При первом запуске Windows может показать предупреждение SmartScreen. Это нормально для новых независимых приложений, которые ещё не имеют цифровой подписи. <a href="/ru/install-help/">Почему так и как безопасно продолжить&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-download-manager/privacy.html">Конфиденциальность</a></p>
+    </div>
+    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
+      <span data-lang="ru">Прокрутите, чтобы войти в ядро</span>
+    </p>
+  </section>
+
+  <section class="flight" aria-label="Переход">
+    <p class="flight__caption">
+      <span data-lang="ru">Без рекламы <span>—</span> без аккаунта <span>—</span> только локально</span>
+    </p>
+  </section>
+
+  <!-- ============ Packages (Installer & Official Browser Extensions) ============ -->
+  <section class="apps" id="apps" aria-labelledby="apps-title">
+    <header class="apps__head reveal">
+      <p class="eyebrow">
+        <span data-lang="ru">Windows 10 и 11 (64-бит)</span>
+      </p>
+      <h2 id="apps-title">
+        <span data-lang="ru">Приложение и расширения<em>.</em></span>
+      </h2>
+    </header>
+
+    <div class="apps__grid">
+      <article class="app reveal" aria-labelledby="app-1">
+        <div class="app__meta"><span>01</span><span><span data-lang="ru">Установка Windows</span></span></div>
+        <h3 id="app-1">
+          <span data-lang="ru">Установщик для компьютера</span>
+        </h3>
+        <p class="app__lede" data-lang="ru">Обычная установка Windows с автоматическими фоновыми обновлениями, привязкой magnet-ссылок и файлов <code>.torrent</code> и необязательным запуском в системном трее.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ru">Пакет</span></dt>
+            <dd><code>Lexi Download Manager Setup (.exe)</code></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Система</span></dt>
+            <dd><span data-lang="ru">Windows 10 / 11 (64-бит)</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Цена</span></dt>
+            <dd><span data-lang="ru">Бесплатно. Без рекламы и аккаунта.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Обновления</span></dt>
+            <dd><span data-lang="ru">Автоматически в фоне.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Интерфейс</span></dt>
+            <dd><span data-lang="ru">Английский и турецкий.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+            <span data-lang="ru">Скачать установщик</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="#screens">
+            <span data-lang="ru">Посмотреть окно</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+            <span data-lang="ru">Что нового</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="app reveal" aria-labelledby="app-2">
+        <div class="app__meta"><span>02</span><span><span data-lang="ru">Официальные магазины и встроенные</span></span></div>
+        <h3 id="app-2">
+          <span data-lang="ru">Расширения для браузера</span>
+        </h3>
+        <p class="app__lede" data-lang="ru">Установите в один клик из Chrome Web Store или Firefox Add-ons — файлы локальных расширений также входят в установщик для установки без интернета.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ru">Браузеры</span></dt>
+            <dd>Chrome, Edge, Brave, Opera, Vivaldi, Firefox</dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Магазины</span></dt>
+            <dd><a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> &middot; <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener"><span data-lang="ru">Firefox Add-ons</span></a></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Канал</span></dt>
+            <dd><code>127.0.0.1:19847</code> <span data-lang="ru">(только локальный loopback)</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Безопасность</span></dt>
+            <dd><span data-lang="ru">Cookie, прокси и токен сопряжения хранятся в зашифрованном виде.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ru">Телеметрия</span></dt>
+            <dd><span data-lang="ru">Нет. Никаких внешних серверов.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+            <span>Chrome Web Store</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+            <span data-lang="ru">Firefox Add-ons</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="deep">
+
+  <!-- ============ A. Screens & Workflow Deep Dive ============ -->
+  <section class="sec tr" id="screens" aria-labelledby="tr-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ru">01 <span>/</span> LEXI DOWNLOAD MANAGER <span>/</span> WINDOWS</span>
+        </p>
+        <h2 id="tr-title">
+          <span data-lang="ru">Перехват. Маршрут. Готово<em>.</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="ru">От одного файла в браузере до пакета из 2,000 ссылок, видеопотока 1080p или торрента из нескольких файлов — всё обрабатывается локально в три шага.</p>
+      </header>
+
+      <h3 class="label" id="tr-how">
+        <span data-lang="ru">Как это работает</span>
+      </h3>
+      <ol class="steps" data-progress aria-labelledby="tr-how">
+        <li class="step">
+          <span class="step__n" aria-hidden="true">01</span>
+          <h4>
+            <span data-lang="ru">Перехватите или захватите</span>
+          </h4>
+          <p data-lang="ru">Загрузки из браузера, пакеты ссылок со страницы (<code>Alt+Shift+G</code>), воспроизводимые HLS-потоки, magnet-ссылки и адреса из буфера обмена сразу попадают в Lexi вместе с cookie сессии.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">02</span>
+          <h4>
+            <span data-lang="ru">Маршрут или выбор формата</span>
+          </h4>
+          <p data-lang="ru">Пусть правила категорий сами разложат файл, откройте необязательное окно «Сохранить как» с актуальным свободным местом на диске или выберите разрешение видео, звуковую дорожку и субтитры.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">03</span>
+          <h4>
+            <span data-lang="ru">Ускорение и проверка</span>
+          </h4>
+          <p data-lang="ru">Файлы делятся на параллельные части; видны живой график скорости и полосы частей. Ставьте на паузу, возобновляйте, обновляйте просроченные ссылки, проверяйте контрольные суммы и сканируйте через Windows Defender.</p>
+        </li>
+      </ol>
+
+      <h3 class="label" id="dm-video">
+        <span data-lang="ru">Посмотреть в работе</span>
+      </h3>
+      <figure class="promo reveal">
+        <video muted loop playsinline preload="metadata" poster="/img/dm/cards/card-hero.webp" width="1920" height="1080" aria-label="Демонстрационное видео Lexi Download Manager">
+          <source src="/img/video/lexi_dm_promo_1080.mp4" type="video/mp4">
+        </video>
+        <figcaption>
+          <span data-lang="ru">Обзор продукта — трёхэтапное плавающее окно без «Сохранить как», официальные и встроенные расширения, нарезка клипов в 4K, Debrid и сквозной SOCKS5 и Tor.</span>
+        </figcaption>
+      </figure>
+
+      <h3 class="label" id="dm-cards">
+        <span data-lang="ru">Галерея возможностей — нажмите на карточку, чтобы увеличить</span>
+      </h3>
+      <div class="cards reveal" role="group" aria-label="Карточки возможностей Lexi Download Manager">
+        <a class="card card--wide" href="/img/dm/cards/card-hero.webp" data-lightbox><img src="/img/dm/cards/card-hero.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Lexi Download Manager — бесплатный многопоточный менеджер загрузок для Windows"></a>
+        <a class="card card--wide" href="/img/dm/cards/card-dialog.webp" data-lightbox><img src="/img/dm/cards/card-dialog.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Никаких окон «Сохранить как» в браузере и трёхэтапное плавающее окно загрузки в стиле IDM с живым SVG-графиком скорости и 16 параллельными сегментами"></a>
+        <a class="card" href="/img/dm/cards/card-extensions.webp" data-lightbox><img src="/img/dm/cards/card-extensions.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Встроенные расширения для Chrome, Edge, Brave, Opera, Vivaldi, Firefox и Tor с пакетным захватом ссылок"></a>
+        <a class="card" href="/img/dm/cards/card-video.webp" data-lightbox><img src="/img/dm/cards/card-video.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="1,000+ видеосайтов, выбор качества до 4K, извлечение звука в MP3, нарезка клипов и SponsorBlock"></a>
+        <a class="card" href="/img/dm/cards/card-hosts.webp" data-lightbox><img src="/img/dm/cards/card-hosts.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Сервисы Debrid (Real-Debrid, AllDebrid, TorBox), Mega, Gofile, Pixeldrain, Buzzheavier, Krakenfiles, 1Fichier и очереди BitTorrent"></a>
+        <a class="card" href="/img/dm/cards/card-security.webp" data-lightbox><img src="/img/dm/cards/card-security.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Новое: сквозной прокси SOCKS5/SOCKS5h и Tor, зашифрованное хранилище DPAPI, контрольные суммы SHA-256, Windows Defender и защита от Zip-Slip"></a>
+      </div>
+
+      <h3 class="label" id="tr-screens">
+        <span data-lang="ru">Приложение экран за экраном — нажмите на изображение, чтобы увеличить</span>
+      </h3>
+      <div class="viewer reveal" data-viewer>
+        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
+          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true">
+            <span>01</span>
+            <b data-lang="ru" style="font-weight:inherit">Главное окно</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1">
+            <span>02</span>
+            <b data-lang="ru" style="font-weight:inherit">Подтверждение сохранения</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1">
+            <span>03</span>
+            <b data-lang="ru" style="font-weight:inherit">Ход загрузки</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1">
+            <span>04</span>
+            <b data-lang="ru" style="font-weight:inherit">Завершено</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1">
+            <span>05</span>
+            <b data-lang="ru" style="font-weight:inherit">Окно расширения</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-6" aria-controls="shot-6" aria-selected="false" tabindex="-1">
+            <span>06</span>
+            <b data-lang="ru" style="font-weight:inherit">Захват ссылок</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-7" aria-controls="shot-7" aria-selected="false" tabindex="-1">
+            <span>07</span>
+            <b data-lang="ru" style="font-weight:inherit">Видео и нарезка</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-8" aria-controls="shot-8" aria-selected="false" tabindex="-1">
+            <span>08</span>
+            <b data-lang="ru" style="font-weight:inherit">Настройки</b>
+          </button>
+        </div>
+        <div class="viewer__frame frame">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/main.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/main.png" width="1264" height="761" decoding="async" alt="Главное окно Lexi Download Manager с очередью загрузок, боковой панелью категорий, живым графиком скорости и полосами частей."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 01 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Главное окно — очереди загрузок, боковая панель статусов и категорий, живой график скорости и полосы прогресса частей.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage1.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage1.png" width="560" height="500" loading="lazy" decoding="async" alt="Трёхэтапное плавающее окно загрузки Lexi Download Manager — этап 1: подтверждение сохранения с актуальным свободным местом на диске и недавними папками."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 02 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Плавающее окно (этап 1) — без системных окон «Сохранить как»; свободное место на диске, недавние папки, выбор очереди и возврат загрузки в браузер.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage2.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage2.png" width="560" height="500" loading="lazy" decoding="async" alt="Трёхэтапное плавающее окно загрузки Lexi Download Manager — этап 2: многопоточный ход загрузки с SVG-графиком скорости и полосами сегментов."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 03 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Плавающее окно (этап 2) — график скорости многопоточной загрузки в реальном времени, полосы параллельных сегментов и ограничение скорости прямо в окне.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage3.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage3.png" width="560" height="500" loading="lazy" decoding="async" alt="Трёхэтапное плавающее окно загрузки Lexi Download Manager — этап 3: сводка о завершении с кнопками «Открыть файл» и «Открыть папку» в один клик."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 04 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Плавающее окно (этап 3) — аккуратная сводка о завершении с проверкой SHA-256 и Defender и кнопками «Открыть файл» / «Открыть папку» в один клик.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/extension-popup.webp" data-lightbox><img src="/lexi-download-manager/assets/screenshots/extension-popup.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Окно встроенного расширения Lexi Download Manager с обнаружением HLS-потоков и переключателем для каждого сайта."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 05 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Встроенное расширение для браузера — индикатор соединения, захват воспроизводимых HLS-потоков и переключатель перехвата для каждого сайта.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-6" role="tabpanel" aria-labelledby="shot-tab-6">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/link-grabber.webp" data-lightbox><img src="/lexi-download-manager/assets/screenshots/link-grabber.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Пакетный захват ссылок Lexi Download Manager собирает и фильтрует ссылки со страницы."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 06 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Пакетный захват ссылок (Alt+Shift+G) — фильтрация и постановка в очередь до 2,000 ссылок страницы по расширению или шаблону в один клик.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-7" role="tabpanel" aria-labelledby="shot-tab-7">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/video-format.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/video-format.png" width="1200" height="800" loading="lazy" decoding="async" alt="Окно выбора формата видео в Lexi Download Manager с нарезкой клипа и субтитрами."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 07 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Качество видео и нарезка клипов — выберите 4K/1080p/MP3, задайте начало и конец клипа, субтитры и SponsorBlock.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-8" role="tabpanel" aria-labelledby="shot-tab-8">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/settings.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/settings.png" width="1200" height="800" loading="lazy" decoding="async" alt="Окно настроек Lexi Download Manager с вкладками и двуязычным живым поиском."></a>
+            <figcaption>
+              <span><span data-lang="ru">Рис. 08 / 08</span></span>
+              <b data-lang="ru" style="font-weight:inherit">Настройки по вкладкам — живой поиск на EN/TR, правила загрузки, ключи Debrid, раздача торрентов, сквозной SOCKS5/Tor и сопряжение с расширением.</b>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <h3 class="label" id="inside">
+        <span data-lang="ru">Что внутри</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="inside">
+        <div>
+          <dt><span data-lang="ru">Многопоточность и очереди</span></dt>
+          <dd>
+            <span data-lang="ru">Делит каждый файл на параллельные сегменты через <code>aria2c</code>. Несколько независимых очередей загрузки, комбинированные фильтры по статусу, категории и очереди в виде чипов, приоритеты перетаскиванием, живой SVG-график скорости, полосы битового поля частей, панель сведений с изменяемым размером и сводкой по нескольким выбранным загрузкам, массовое ограничение скорости и экспорт ссылок в <code>.txt</code>.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Видеосайты</span></dt>
+          <dd>
+            <span data-lang="ru">Загрузка с YouTube и сотен других сайтов: профили качества, нарезка видеоклипов (метки <code>start–end</code>), безопасный предпросмотр миниатюр, пропуск глав SponsorBlock, встраивание метаданных, выбор из плейлиста, только звук (<code>m4a</code> / <code>opus</code>) и субтитры.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">HLS, сериалы и субтитры</span></dt>
+          <dd>
+            <span data-lang="ru">Захватывает HLS-потоки VOD с автоматической трёхуровневой адаптацией к HTTP 403/Origin, сканирует страницы сериалов с несколькими эпизодами (пропуская постраничное сканирование, если адреса эпизодов идут по порядку) и пакетно загружает их в упорядоченные папки, захватывает субтитры <code>.vtt</code>/<code>.srt</code>/<code>blob:</code> (сохранение отдельного файла <code>.srt</code> или встраивание soft-sub без потерь через FFmpeg), а также при желании без потерь склеивает завершённые эпизоды в один файл со сдвинутыми по времени субтитрами.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Торренты</span></dt>
+          <dd>
+            <span data-lang="ru">Magnet-ссылки и локальные файлы <code>.torrent</code> с выбором отдельных файлов, ограничением общей скорости отдачи в реальном времени (<code>KB/s</code>) и настраиваемыми лимитами раздачи после загрузки. Неиспользуемые копии <code>.torrent</code> удаляются автоматически.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Файлообменники и Debrid</span></dt>
+          <dd>
+            <span data-lang="ru">Умная маршрутизация в трёх режимах для Real-Debrid, AllDebrid и TorBox (зашифрованные API-ключи только для записи), лимиты соединений и параллельных загрузок для каждого хоста и автоматическое обновление короткоживущих токенов. Встроенные обработчики для 25+ файлообменников с 200+ официальными зеркалами — среди них Pixeldrain (7 зеркал, списки и папки), Buzzheavier/Bzzhr, 1Fichier (13 зеркал и пароли), MediaFire (папки), Krakenfiles, Mega (файлы и папки), Gofile (пароли и папки), Google Drive (файлы и папки), Yandex Disk, Dropbox, Koofr, SwissTransfer, Workupload, Mail.ru Cloud, Cyberfile, Bunkr, Ranoz.gg, Rootz.so, Mixdrop, Catbox, FileDitch, Upload.ee, GameBanana, ShareMods, ModsFire, UploadHaven и OneDrive — плюс 32 хоста Debrid/расширения с CAPTCHA, где можно в один клик передать загрузку в браузер («Открыть в браузере»), и поддержка Click'n'Load 2 (Filecrypt) по желанию.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Расширение</span></dt>
+          <dd>
+            <span data-lang="ru">Официальные расширения в один клик в <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) и <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> — плюс локальные файлы внутри установщика для установки без интернета. Синхронизировано со всеми 200+ поддерживаемыми доменами, убирает системные окна «Сохранить как» в браузере, пока работает Lexi, и включает 15-минутный мост возврата загрузки в браузер, захват CAPTCHA в один клик («Открыть в браузере»), необязательный Click'n'Load 2 (<code>127.0.0.1:9666</code>, по умолчанию выключен, включается с подтверждением), пакетный захват ссылок (<code>Alt+Shift+G</code>, до 2,000 ссылок), переключатель для каждого сайта, обход по <code>Alt</code>-клику и обновление просроченных ссылок.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Окно загрузки и зона перетаскивания</span></dt>
+          <dd>
+            <span data-lang="ru">Аккуратное трёхэтапное плавающее окно загрузки (запрос с актуальным свободным местом на диске и недавними папками → ход загрузки с SVG-графиком скорости, полосами сегментов и ограничением скорости → сводка о завершении) в паре с плавающим виджетом-зоной перетаскивания поверх всех окон для адресов и файлов <code>.torrent</code> и двуязычным поиском по настройкам.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Автоматизация</span></dt>
+          <dd>
+            <span data-lang="ru">Собственные правила загрузки (по расширению, домену или шаблону URL → папка, ограничение скорости, шаблон имени, действие после загрузки), свои категории, RSS/Atom-ленты и отслеживаемые папки.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Конфиденциальность</span></dt>
+          <dd>
+            <span data-lang="ru">Без аккаунта, без рекламы, без слежки. Сохранённые cookie, HTTP-авторизация, данные прокси, учётные записи сайтов и токен сопряжения с расширением (<code>X-Lexi-Token</code>) хранятся на вашем компьютере в зашифрованном виде.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Tor и прокси</span></dt>
+          <dd>
+            <span data-lang="ru">Сквозная поддержка глобального прокси или прокси для отдельной загрузки: HTTP, HTTPS и SOCKS5/SOCKS5h (прямые загрузки, Debrid, файлообменники, MEGA, HLS и yt-dlp), а также встроенная маршрутизация через Tor.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Резервные копии</span></dt>
+          <dd>
+            <span data-lang="ru">Автоматические ежедневные резервные копии базы данных (7 автоматических, 20 ручных) и безопасный экспорт/импорт настроек.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Целостность</span></dt>
+          <dd>
+            <span data-lang="ru">Проверка ожидаемой контрольной суммы (SHA-256 / MD5), запасные зеркальные адреса, предупреждения о повторных загрузках и автоматическая проверка Windows Defender.</span>
+          </dd>
+        </div>
+      </dl>
+
+      <h3 class="label" id="sysreq">
+        <span data-lang="ru">Системные требования</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="sysreq">
+        <div>
+          <dt><span data-lang="ru">Операционная система</span></dt>
+          <dd><span data-lang="ru">Windows 10 или 11, 64-бит.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Расширение для браузера</span></dt>
+          <dd><span data-lang="ru">По желанию. Chrome и другие браузеры на Chromium версии 112 и новее; Firefox 140 и новее.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="ru">Вспомогательные инструменты</span></dt>
+          <dd><span data-lang="ru">Движки загрузки, такие как <code>aria2c</code> и <code>yt-dlp</code>, входят в установщик; ничего дополнительно ставить не нужно.</span></dd>
+        </div>
+      </dl>
+
+      <p class="sec__cta reveal" style="display:flex;flex-wrap:wrap;gap:14px;">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+          <span data-lang="ru">Скачать на GitHub</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+          <span>Chrome Web Store</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+          <span data-lang="ru">Firefox Add-ons</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ B. Support & Contact ============ -->
+  <section class="sec plans" id="support" aria-labelledby="support-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ru">02 <span>/</span> Поддержка и контакты</span>
+        </p>
+        <h2 id="support-title">
+          <span data-lang="ru">Бесплатная программа — с вашей поддержкой<em>.</em></span>
+        </h2>
+      </header>
+
+      <div class="plans__foot reveal" style="margin-top:0">
+        <ul class="notes">
+          <li>
+            <span data-lang="ru">Lexi Download Manager полностью бесплатен: без рекламы, слежки, аккаунта и платных функций.</span>
+          </li>
+          <li>
+            <span data-lang="ru">Если Lexi экономит вам время, вы можете поддержать дальнейшую разработку и расходы на сертификат подписи кода для Windows через Buy Me a Coffee или Patreon.</span>
+          </li>
+          <li>
+            <span data-lang="ru">Сообщения об ошибках и вопросы: <code>lexiapps@protonmail.com</code> — или <strong>Настройки → О программе → Сообщить о проблеме</strong> внутри приложения.</span>
+          </li>
+          <li>
+            <span data-lang="ru">С каждым релизом публикуются полные архивы с открытым кодом и <code>SHA256SUMS.txt</code> для входящих в комплект инструментов (aria2, GMP, FFmpeg, 7-Zip).</span>
+          </li>
+        </ul>
+        <div class="plans__actions">
+          <a class="btn btn--solid" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener">
+            <span lang="en">Buy Me a Coffee</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">
+            <span data-lang="ru">Поддержать на Patreon</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="mailto:lexiapps@protonmail.com">
+            <span lang="en">lexiapps@protonmail.com</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ C. FAQ ============ -->
+  <section class="sec faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ru">FAQ <span>/</span> LEXI DOWNLOAD MANAGER</span>
+        </p>
+        <h2 id="faq-title">
+          <span data-lang="ru">Короткие ответы<em>.</em></span>
+        </h2>
+      </header>
+      <div class="faq__list reveal">
+        <details>
+          <summary>
+            <span data-lang="ru">Он действительно бесплатный?</span>
+          </summary>
+          <p data-lang="ru">Да. Все функции Lexi Download Manager бесплатны: без рекламы, без аккаунта и без платной версии.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ru">Windows пишет «Windows защитила ваш компьютер». Что делать?</span>
+          </summary>
+          <p data-lang="ru">Windows SmartScreen может показать это предупреждение при первом запуске установщика, потому что у Lexi пока нет цифровой подписи. Нажмите <strong>Подробнее</strong>, затем <strong>Выполнить в любом случае</strong>. Всегда скачивайте Lexi со <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">страницы официальных релизов на GitHub</a>. <a href="/ru/install-help/">Пошаговая инструкция</a>.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ru">Как добавить расширение для браузера?</span>
+          </summary>
+          <p data-lang="ru">Установите в один клик из <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) или <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> — либо откройте в Lexi <strong>Настройки → Расширение для браузера</strong>: там есть кнопки перехода в оба магазина и локальные файлы из комплекта.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ru">Как расширение для браузера обращается с моими данными?</span>
+          </summary>
+          <p data-lang="ru">Все захваченные адреса, cookie и ссылки на медиа со страниц отправляются исключительно на <code>127.0.0.1:19847</code> — в приложение Lexi на вашем компьютере. На внешние серверы никогда ничего не отправляется. Подробнее — в нашей <a href="/lexi-download-manager/privacy.html">Политике конфиденциальности</a>.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ru">Щелчок по magnet-ссылке открывает другую программу.</span>
+          </summary>
+          <p data-lang="ru">Lexi никогда сам не заменяет ваш торрент-клиент. Откройте <strong>Настройки → Торренты → Сделать торрент-приложением по умолчанию</strong> и выберите Lexi для <code>magnet</code> и <code>.torrent</code> в разделе «Приложения по умолчанию» Windows.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ru">Что за остальные файлы в каждом релизе?</span>
+          </summary>
+          <p data-lang="ru"><code>latest.yml</code> и <code>.blockmap</code> нужны автоматическому обновлению. <code>*.tar.xz</code>, <code>*.7z</code>, <code>lexi-ffmpeg-*-build-recipe.zip</code> и <code>SHA256SUMS.txt</code> — это архивы с исходным кодом входящих в комплект инструментов с открытым кодом (aria2, GMP, FFmpeg, 7-Zip), которые публикуются во исполнение их лицензий.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+
+<!-- ============ D. Final call + footer ============ -->
+<footer class="final" id="get" aria-labelledby="final-title">
+  <div class="final__inner">
+    <p class="eyebrow reveal">
+      <span data-lang="ru">LEXI APPS <span>/</span> МЕНЕДЖЕР ЗАГРУЗОК</span>
+    </p>
+    <h2 id="final-title" class="reveal">
+      <span data-lang="ru">Получите свою копию<em>.</em></span>
+    </h2>
+    <ul class="final__list reveal">
+      <li>
+        <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+          <span class="final__n">01</span>
+          <span class="final__name">
+            <span data-lang="ru">УСТАНОВЩИК LEXI</span>
+          </span>
+          <span class="final__meta"><span data-lang="ru">Lexi Download Manager Setup (.exe) &middot; Windows 10/11, 64-бит &middot; Бесплатно</span></span>
+          <span class="final__go">
+            <span data-lang="ru">Скачать</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+          <span class="final__n">02</span>
+          <span class="final__name">
+            <span data-lang="ru">CHROME WEB STORE</span>
+          </span>
+          <span class="final__meta"><span data-lang="ru">Chrome, Edge, Brave, Opera и Vivaldi &middot; установка в 1 клик</span></span>
+          <span class="final__go">
+            <span data-lang="ru">Установить</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+          <span class="final__n">03</span>
+          <span class="final__name">
+            <span data-lang="ru">FIREFOX ADD-ONS</span>
+          </span>
+          <span class="final__meta"><span data-lang="ru">Официальная страница Mozilla AMO &middot; установка в 1 клик</span></span>
+          <span class="final__go">
+            <span data-lang="ru">Установить</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="/ru/">
+          <span class="final__n">04</span>
+          <span class="final__name" lang="en">LEXI APPS</span>
+          <span class="final__meta">
+            <span data-lang="ru">Все инструменты &middot; Game Translator, Download Manager и LexiDictate</span>
+          </span>
+          <span class="final__go">
+            <span data-lang="ru">Главный сайт</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+    <p class="sec__cta reveal" style="margin-top:24px;">
+      <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+        <span data-lang="ru">Что нового</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+    </p>
+  </div>
+  <div class="foot">
+    <a class="brand" href="#top" aria-label="Lexi Download Manager, наверх" lang="en">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+        <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+      </svg>
+      <span>LEXI APPS</span>
+    </a>
+    <ul>
+      <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener"><span data-lang="ru">Релизы</span></a></li>
+      <li><a href="/lexi-download-manager/privacy.html"><span data-lang="ru">Политика конфиденциальности</span></a></li>
+      <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+      <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+      <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-download-manager" rel="noopener" lang="en">GitHub</a></li>
+      <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+    </ul>
+    <p lang="en">&copy; 2026 Lexi Apps</p>
+  </div>
+</footer>
+
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/lexi-download-manager/page.js"></script>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

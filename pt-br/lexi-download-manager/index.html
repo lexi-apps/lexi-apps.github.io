@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="pt-BR" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi Download Manager — Downloads rápidos para Windows</title>
+<meta name="description" content="Lexi Download Manager para Windows 10 e 11: downloads em várias partes, filas, 25+ hosts, Debrid, HLS, torrents e extensão. Grátis, sem anúncios nem conta.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "Lexi Download Manager",
+ "applicationCategory": "UtilitiesApplication",
+ "operatingSystem": "Windows 10, Windows 11",
+ "url": "https://lexiapps.dev/lexi-download-manager/",
+ "downloadUrl": "https://github.com/lexi-apps/lexi-download-manager/releases/latest",
+ "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+ "description": "Lexi Download Manager for Windows 10 & 11 (64-bit): fast multi-part downloads, multiple queues, 25+ native file hosts across 200+ mirrors, smart Debrid routing, video clip trimming, HLS stream capture, torrents, Click'n'Load 2, and official browser extensions. Free, no ads, no account.",
+ "publisher": {
+  "@type": "Organization",
+  "name": "Lexi Apps",
+  "url": "https://lexiapps.dev/"
+ },
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ }
+}
+</script>
+<script type="application/ld+json" data-lang="pt-br">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lexi Apps",
+      "item": "https://lexiapps.dev/pt-br/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Lexi Download Manager",
+      "item": "https://lexiapps.dev/pt-br/lexi-download-manager/"
+    }
+  ]
+}
+</script>
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi Download Manager — Downloads, simplesmente rápidos.">
+<meta property="og:description" content="Um gerenciador de downloads grátis para Windows 10 e 11 (64 bits): aceleração em várias partes, sites de vídeo, captura de streams HLS, torrents, hosts de arquivos e extensão de navegador. Sem anúncios e sem conta.">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://lexiapps.dev/pt-br/lexi-download-manager/">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<link rel="canonical" href="https://lexiapps.dev/pt-br/lexi-download-manager/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/lexi-download-manager/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/lexi-download-manager/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/lexi-download-manager/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/lexi-download-manager/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/lexi-download-manager/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/lexi-download-manager/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/lexi-download-manager/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/lexi-download-manager/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/lexi-download-manager/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/lexi-download-manager/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three-0.160.0/three.module.js" } }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="pt-br">Ir para o conteúdo</span></a>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__box">
+    <svg class="mark mark--intro" viewBox="0 0 32 32">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <div class="loader__label" lang="en"><span>Lexi Apps</span><span>Download Manager</span></div>
+    <div class="loader__bar"><i></i></div>
+  </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Lexi Download Manager, de volta ao topo" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>LEXI DOWNLOAD MANAGER</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="pt-br">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Principal">
+      <a class="nav-home" href="/pt-br/"><span aria-hidden="true">←</span> <span data-lang="pt-br">Início</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="pt-br">Apps</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/pt-br/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item is-on" href="/pt-br/lexi-download-manager/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="pt-br">Guias</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/pt-br/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="pt-br">Guia do Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="pt-br">Guia do RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="pt-br">Guia do Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="pt-br">Guia do Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="pt-br">Guia do WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="pt-br">Todas as 18 engines</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <a href="#apps"><span data-lang="pt-br">Pacotes</span></a>
+      <a href="#dm-video"><span data-lang="pt-br">Vídeo</span></a>
+      <a href="#screens"><span data-lang="pt-br">Telas</span></a>
+      <a href="#inside"><span data-lang="pt-br">Por dentro</span></a>
+      <a href="#faq"><span data-lang="pt-br">Perguntas frequentes</span></a>
+      <a href="/lexi-download-manager/privacy.html"><span data-lang="pt-br">Privacidade</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="pt-br">Apoie</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Entrar na comunidade do Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Apoie no Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="pt-br">Configurações</span></span>
+      <button type="button" class="dd__btn" aria-label="Idioma">
+        <span id="lang-cur">PT</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/lexi-download-manager/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/lexi-download-manager/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/lexi-download-manager/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/pt-br/lexi-download-manager/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/lexi-download-manager/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/lexi-download-manager/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/lexi-download-manager/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/lexi-download-manager/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Cor de destaque">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
+  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
+  <div class="hud__rail"><i id="hud-bar"></i></div>
+</div>
+
+<main id="top" tabindex="-1">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <p class="eyebrow r" style="--i:0">
+        <span data-lang="pt-br">LEXI APPS <span>/</span> DOWNLOAD MANAGER</span>
+      </p>
+      <h1 id="hero-title">
+        <span class="line"><span class="r" style="--i:1"><span data-lang="pt-br">Downloads,</span></span></span>
+        <span class="line"><span class="r" style="--i:2"><span data-lang="pt-br">simplesmente</span></span></span>
+        <span class="line"><span class="r" style="--i:3"><span data-lang="pt-br">rápidos<em>.</em></span></span></span>
+      </h1>
+      <p class="lede r" style="--i:4" data-lang="pt-br">Um gerenciador de downloads grátis para Windows 10 e 11 (64 bits). Aceleração em várias partes, janela flutuante de progresso em 3 etapas, nenhum pop-up nativo de Salvar como, várias filas, mais de 25 hosts de arquivos integrados com mais de 200 espelhos oficiais, roteamento inteligente de Debrid, mais de 1.000 sites de vídeo com corte de trechos, <em>captura de streams HLS</em> ao vivo, torrents, Click'n'Load 2 opcional e extensões oficiais da Chrome Web Store e do Firefox. Sem anúncios e sem conta.</p>
+      <div class="cta r" style="--i:5;display:flex;flex-wrap:wrap;gap:14px;">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+          <span data-lang="pt-br">Baixar para Windows</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="#dm-video">
+          <span data-lang="pt-br">Assistir ao vídeo de 40 s</span>
+          <span aria-hidden="true">&darr;</span>
+        </a>
+        <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+          <span data-lang="pt-br">Novidades</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </div>
+      <p class="dl-note r" style="--i:5" data-lang="pt-br">O Windows pode mostrar um aviso do SmartScreen na primeira vez, o que é normal em apps independentes novos que ainda não têm assinatura de código. <a href="/pt-br/install-help/">Veja por quê e como continuar com segurança&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-download-manager/privacy.html">Privacidade</a></p>
+    </div>
+    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
+      <span data-lang="pt-br">Role para entrar no núcleo</span>
+    </p>
+  </section>
+
+  <section class="flight" aria-label="Transição">
+    <p class="flight__caption">
+      <span data-lang="pt-br">Sem anúncios <span>—</span> sem conta <span>—</span> tudo local</span>
+    </p>
+  </section>
+
+  <!-- ============ Packages (Installer & Official Browser Extensions) ============ -->
+  <section class="apps" id="apps" aria-labelledby="apps-title">
+    <header class="apps__head reveal">
+      <p class="eyebrow">
+        <span data-lang="pt-br">Windows 10 e 11 (64 bits)</span>
+      </p>
+      <h2 id="apps-title">
+        <span data-lang="pt-br">App de desktop e extensões<em>.</em></span>
+      </h2>
+    </header>
+
+    <div class="apps__grid">
+      <article class="app reveal" aria-labelledby="app-1">
+        <div class="app__meta"><span>01</span><span><span data-lang="pt-br">Instalador do Windows</span></span></div>
+        <h3 id="app-1">
+          <span data-lang="pt-br">Instalador para desktop</span>
+        </h3>
+        <p class="app__lede" data-lang="pt-br">Instalação padrão do Windows com atualizações automáticas em segundo plano, associação de links magnet e arquivos <code>.torrent</code> e inicialização opcional na bandeja do sistema.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="pt-br">Pacote</span></dt>
+            <dd><code>Lexi Download Manager Setup (.exe)</code></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Sistema</span></dt>
+            <dd><span data-lang="pt-br">Windows 10 / 11 (64 bits)</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Preço</span></dt>
+            <dd><span data-lang="pt-br">Grátis. Sem anúncios, sem conta.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Atualizações</span></dt>
+            <dd><span data-lang="pt-br">Automáticas, em segundo plano.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Interface</span></dt>
+            <dd><span data-lang="pt-br">Inglês e turco.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+            <span data-lang="pt-br">Baixar o instalador</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="#screens">
+            <span data-lang="pt-br">Ver a janela</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+            <span data-lang="pt-br">Novidades</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="app reveal" aria-labelledby="app-2">
+        <div class="app__meta"><span>02</span><span><span data-lang="pt-br">Lojas oficiais e arquivos incluídos</span></span></div>
+        <h3 id="app-2">
+          <span data-lang="pt-br">Extensões de navegador</span>
+        </h3>
+        <p class="app__lede" data-lang="pt-br">Instale com um clique pela Chrome Web Store ou pelos Complementos do Firefox — os arquivos locais da extensão também vêm dentro do instalador, para instalações offline.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="pt-br">Navegadores</span></dt>
+            <dd>Chrome, Edge, Brave, Opera, Vivaldi, Firefox</dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Lojas</span></dt>
+            <dd><a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> &middot; <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener"><span data-lang="pt-br">Firefox Add-ons</span></a></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Canal</span></dt>
+            <dd><code>127.0.0.1:19847</code> <span data-lang="pt-br">(somente loopback local)</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Segurança</span></dt>
+            <dd><span data-lang="pt-br">Cookies, proxy e token de pareamento criptografados.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="pt-br">Telemetria</span></dt>
+            <dd><span data-lang="pt-br">Nenhuma. Zero servidores externos.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+            <span>Chrome Web Store</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+            <span data-lang="pt-br">Firefox Add-ons</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="deep">
+
+  <!-- ============ A. Screens & Workflow Deep Dive ============ -->
+  <section class="sec tr" id="screens" aria-labelledby="tr-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="pt-br">01 <span>/</span> LEXI DOWNLOAD MANAGER <span>/</span> WINDOWS</span>
+        </p>
+        <h2 id="tr-title">
+          <span data-lang="pt-br">Capture. Direcione. Conclua<em>.</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="pt-br">De um único arquivo no seu navegador a um lote de 2.000 links, um stream de vídeo em 1080p ou um torrent com vários arquivos — tudo tratado localmente em três passos.</p>
+      </header>
+
+      <h3 class="label" id="tr-how">
+        <span data-lang="pt-br">Como funciona</span>
+      </h3>
+      <ol class="steps" data-progress aria-labelledby="tr-how">
+        <li class="step">
+          <span class="step__n" aria-hidden="true">01</span>
+          <h4>
+            <span data-lang="pt-br">Intercepte ou capture</span>
+          </h4>
+          <p data-lang="pt-br">Downloads do navegador, lotes de links da página (<code>Alt+Shift+G</code>), streams HLS em reprodução, links magnet e URLs da área de transferência vão direto para o Lexi, com os cookies da sessão intactos.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">02</span>
+          <h4>
+            <span data-lang="pt-br">Direcione ou escolha o formato</span>
+          </h4>
+          <p data-lang="pt-br">Deixe as regras de categoria automáticas organizarem o arquivo, abra o diálogo opcional &ldquo;Salvar como&rdquo; com o espaço livre em disco ao vivo, ou escolha a resolução do vídeo, a faixa de áudio e as legendas.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">03</span>
+          <h4>
+            <span data-lang="pt-br">Acelere e verifique</span>
+          </h4>
+          <p data-lang="pt-br">Os arquivos são divididos em partes paralelas, com gráfico de velocidade ao vivo e barras de partes. Pause, retome, atualize links expirados, verifique checksums e analise com o Windows Defender.</p>
+        </li>
+      </ol>
+
+      <h3 class="label" id="dm-video">
+        <span data-lang="pt-br">Veja em ação</span>
+      </h3>
+      <figure class="promo reveal">
+        <video muted loop playsinline preload="metadata" poster="/img/dm/cards/card-hero.webp" width="1920" height="1080" aria-label="Vídeo de demonstração do Lexi Download Manager">
+          <source src="/img/video/lexi_dm_promo_1080.mp4" type="video/mp4">
+        </video>
+        <figcaption>
+          <span data-lang="pt-br">Vitrine do produto — janela flutuante de 3 etapas sem Salvar como, extensões da loja oficial e incluídas, corte de trechos em 4K, Debrid e SOCKS5 e Tor de ponta a ponta.</span>
+        </figcaption>
+      </figure>
+
+      <h3 class="label" id="dm-cards">
+        <span data-lang="pt-br">Vitrine de recursos — clique em qualquer cartão para ampliar</span>
+      </h3>
+      <div class="cards reveal" role="group" aria-label="Cartões de recursos do Lexi Download Manager">
+        <a class="card card--wide" href="/img/dm/cards/card-hero.webp" data-lightbox><img src="/img/dm/cards/card-hero.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Lexi Download Manager — gerenciador de downloads grátis em várias partes para Windows"></a>
+        <a class="card card--wide" href="/img/dm/cards/card-dialog.webp" data-lightbox><img src="/img/dm/cards/card-dialog.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Sem pop-ups de Salvar como do navegador e janela flutuante de download em 3 etapas no estilo IDM, com gráfico SVG de velocidade ao vivo e 16 segmentos paralelos"></a>
+        <a class="card" href="/img/dm/cards/card-extensions.webp" data-lightbox><img src="/img/dm/cards/card-extensions.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Extensões incluídas para Chrome, Edge, Brave, Opera, Vivaldi, Firefox e Tor, com Batch Link Grabber"></a>
+        <a class="card" href="/img/dm/cards/card-video.webp" data-lightbox><img src="/img/dm/cards/card-video.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Mais de 1.000 sites de vídeo, seletor de qualidade 4K, extração de áudio em MP3, corte de trechos e SponsorBlock"></a>
+        <a class="card" href="/img/dm/cards/card-hosts.webp" data-lightbox><img src="/img/dm/cards/card-hosts.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Serviços Debrid (Real-Debrid, AllDebrid, TorBox), Mega, Gofile, Pixeldrain, Buzzheavier, Krakenfiles, 1Fichier e filas de BitTorrent"></a>
+        <a class="card" href="/img/dm/cards/card-security.webp" data-lightbox><img src="/img/dm/cards/card-security.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Novo: proxy SOCKS5/SOCKS5h e Tor de ponta a ponta, cofre criptografado com DPAPI, checksum SHA-256, Windows Defender e proteção contra Zip-Slip"></a>
+      </div>
+
+      <h3 class="label" id="tr-screens">
+        <span data-lang="pt-br">O app, tela por tela — clique na imagem para ampliar</span>
+      </h3>
+      <div class="viewer reveal" data-viewer>
+        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
+          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true">
+            <span>01</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Janela principal</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1">
+            <span>02</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Confirmação de salvamento</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1">
+            <span>03</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Progresso ao vivo</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1">
+            <span>04</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Concluído</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1">
+            <span>05</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Pop-up da extensão</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-6" aria-controls="shot-6" aria-selected="false" tabindex="-1">
+            <span>06</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Captura de links</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-7" aria-controls="shot-7" aria-selected="false" tabindex="-1">
+            <span>07</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Vídeo e corte</b>
+          </button>
+          <button type="button" role="tab" id="shot-tab-8" aria-controls="shot-8" aria-selected="false" tabindex="-1">
+            <span>08</span>
+            <b data-lang="pt-br" style="font-weight:inherit">Configurações</b>
+          </button>
+        </div>
+        <div class="viewer__frame frame">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/main.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/main.png" width="1264" height="761" decoding="async" alt="Janela principal do Lexi Download Manager com fila de downloads, barra lateral de categorias, gráfico de velocidade ao vivo e barras de partes."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 01 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Janela principal — filas de download, barra lateral de status e categorias, gráfico de velocidade ao vivo e barras de progresso das partes.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage1.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage1.png" width="560" height="500" loading="lazy" decoding="async" alt="Janela flutuante de download em 3 etapas do Lexi Download Manager — Etapa 1, confirmação de salvamento com espaço livre em disco ao vivo e atalhos de pastas recentes."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 02 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Janela flutuante (Etapa 1) — sem pop-ups de Salvar como do navegador; espaço livre em disco ao vivo, pastas recentes, seletor de fila e Devolução ao navegador.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage2.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage2.png" width="560" height="500" loading="lazy" decoding="async" alt="Janela flutuante de download em 3 etapas do Lexi Download Manager — Etapa 2, progresso ao vivo em várias partes com gráfico SVG da velocidade de transferência e barras de segmentos."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 03 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Janela flutuante (Etapa 2) — gráfico em tempo real da taxa de transferência em várias partes, barras de segmentos paralelos e limite de velocidade embutido.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage3.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage3.png" width="560" height="500" loading="lazy" decoding="async" alt="Janela flutuante de download em 3 etapas do Lexi Download Manager — Etapa 3, resumo de conclusão com Abrir arquivo e Abrir pasta com um clique."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 04 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Janela flutuante (Etapa 3) — resumo de conclusão limpo com verificação SHA-256 e do Defender, além de Abrir arquivo / pasta com um clique.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/extension-popup.webp" data-lightbox><img src="/lexi-download-manager/assets/screenshots/extension-popup.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Pop-up da extensão de navegador incluída do Lexi Download Manager, com detecção de streams HLS e alternância por site."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 05 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Extensão de navegador incluída — indicador de conexão ao vivo, captura de streams HLS em reprodução e alternância de interceptação por site.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-6" role="tabpanel" aria-labelledby="shot-tab-6">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/link-grabber.webp" data-lightbox><img src="/lexi-download-manager/assets/screenshots/link-grabber.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Batch Link Grabber do Lexi Download Manager capturando e filtrando links da página."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 06 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Batch Link Grabber (Alt+Shift+G) — filtre e coloque na fila até 2.000 links da página, por extensão ou padrão, com um clique.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-7" role="tabpanel" aria-labelledby="shot-tab-7">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/video-format.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/video-format.png" width="1200" height="800" loading="lazy" decoding="async" alt="Diálogo de seleção de formato de vídeo do Lexi Download Manager com corte de trechos e legendas."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 07 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Qualidade de vídeo e cortador de trechos — escolha 4K/1080p/MP3, defina os tempos de início e fim do trecho, legendas e SponsorBlock.</b>
+            </figcaption>
+          </figure>
+          <figure class="shot" id="shot-8" role="tabpanel" aria-labelledby="shot-tab-8">
+            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/settings.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/settings.png" width="1200" height="800" loading="lazy" decoding="async" alt="Janela de configurações em abas do Lexi Download Manager com busca ao vivo bilíngue."></a>
+            <figcaption>
+              <span><span data-lang="pt-br">Fig. 08 / 08</span></span>
+              <b data-lang="pt-br" style="font-weight:inherit">Configurações em abas — busca ao vivo em EN/TR, regras de download, chaves de Debrid, semeadura de torrents, SOCKS5/Tor de ponta a ponta e pareamento de extensão.</b>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <h3 class="label" id="inside">
+        <span data-lang="pt-br">O que vem dentro</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="inside">
+        <div>
+          <dt><span data-lang="pt-br">Várias partes e filas</span></dt>
+          <dd>
+            <span data-lang="pt-br">Divide cada arquivo em segmentos paralelos via <code>aria2c</code>. Várias filas de download independentes, filtros combinados de status/categoria/fila com chips, prioridade por arrastar e soltar, gráfico SVG de velocidade ao vivo, barras de bitfield das partes, painel de detalhes redimensionável com resumo de seleção múltipla, limites de velocidade em massa e exportação de links em <code>.txt</code>.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Sites de vídeo</span></dt>
+          <dd>
+            <span data-lang="pt-br">Baixa do YouTube e de centenas de sites, com perfis de qualidade, corte de trechos de vídeo (tempos de <code>start–end</code>), prévias seguras de miniaturas, pulo de capítulos com SponsorBlock, incorporação de metadados, seleção de playlists, somente áudio (<code>m4a</code> / <code>opus</code>) e legendas.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">HLS, séries e legendas</span></dt>
+          <dd>
+            <span data-lang="pt-br">Captura streams HLS de VOD com adaptação automática de HTTP 403/Origin em 3 níveis, analisa páginas de séries com vários episódios (pulando a análise página por página quando as URLs dos episódios seguem uma sequência) para baixar em lote em pastas organizadas, captura legendas <code>.vtt</code>/<code>.srt</code>/<code>blob:</code> (salve um arquivo <code>.srt</code> separado ou incorpore legendas sem perdas com o FFmpeg) e, opcionalmente, mescla os episódios concluídos em um só arquivo, sem perdas, com as legendas ajustadas no tempo.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Torrents</span></dt>
+          <dd>
+            <span data-lang="pt-br">Links magnet e arquivos <code>.torrent</code> locais, com seletor de vários arquivos, limite global de upload ao vivo (<code>KB/s</code>) e limites configuráveis de semeadura após o download. Cópias <code>.torrent</code> não usadas são limpas automaticamente.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Hosts e Debrid</span></dt>
+          <dd>
+            <span data-lang="pt-br">Roteamento inteligente em 3 modos para Real-Debrid, AllDebrid e TorBox (chaves de API criptografadas, somente gravação), limites de conexões e simultaneidade por host e renovação automática de tokens de curta duração. Resolvedores nativos para mais de 25 hosts de arquivos com mais de 200 espelhos oficiais — incluindo Pixeldrain (7 espelhos, listas e pastas), Buzzheavier/Bzzhr, 1Fichier (13 espelhos e senhas), MediaFire (pastas), Krakenfiles, Mega (arquivos e pastas), Gofile (senhas e pastas), Google Drive (arquivos e pastas), Yandex Disk, Dropbox, Koofr, SwissTransfer, Workupload, Mail.ru Cloud, Cyberfile, Bunkr, Ranoz.gg, Rootz.so, Mixdrop, Catbox, FileDitch, Upload.ee, GameBanana, ShareMods, ModsFire, UploadHaven e OneDrive — além de 32 hosts de Debrid/extensão protegidos por CAPTCHA, com transferência de 1 clique para &ldquo;Abrir no navegador&rdquo; e suporte opcional ao Click'n'Load 2 (Filecrypt).</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Extensão</span></dt>
+          <dd>
+            <span data-lang="pt-br">Extensões oficiais de 1 clique na <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) e nos <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> — além dos arquivos locais incluídos no instalador para configuração offline. Sincronizada com todos os mais de 200 domínios de hosts compatíveis, elimina os pop-ups nativos de Salvar como do navegador quando o Lexi está ativo e inclui uma ponte de devolução ao navegador de 15 minutos, captura de CAPTCHA com 1 clique em &ldquo;Abrir no navegador&rdquo;, Click'n'Load 2 opcional (<code>127.0.0.1:9666</code>, desativado por padrão e com confirmação), Batch Link Grabber (<code>Alt+Shift+G</code>, até 2.000 links), alternância por site, bypass com clique em <code>Alt</code> e atualização de links expirados.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Diálogo e área de soltar</span></dt>
+          <dd>
+            <span data-lang="pt-br">Elegante janela flutuante de download em 3 etapas (Prompt com espaço livre em disco ao vivo e chips de pastas recentes → Progresso ao vivo com gráfico SVG de velocidade, barras de segmentos e limite de velocidade embutido → Resumo de conclusão), combinada com um widget de Área de soltar flutuante, sempre visível, para arrastar e soltar URLs e arquivos <code>.torrent</code>, e uma barra de busca bilíngue nas Configurações.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Automação</span></dt>
+          <dd>
+            <span data-lang="pt-br">Regras de download personalizadas (por extensão, domínio ou padrão de URL → pasta de destino, limite de velocidade, modelo de nome, ação pós-download), categorias personalizadas, feeds RSS/Atom e pastas monitoradas.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Privacidade</span></dt>
+          <dd>
+            <span data-lang="pt-br">Sem conta, sem anúncios, sem rastreamento. Cookies salvos, autenticação HTTP, credenciais de proxy, contas de sites e o token de pareamento da extensão (<code>X-Lexi-Token</code>) são criptografados no seu PC.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Tor e proxy</span></dt>
+          <dd>
+            <span data-lang="pt-br">Suporte de ponta a ponta a proxy HTTP, HTTPS e SOCKS5/SOCKS5h, global ou por download (direto, Debrid, hosts de arquivos, MEGA, HLS e yt-dlp), além de roteamento Tor integrado.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Backups</span></dt>
+          <dd>
+            <span data-lang="pt-br">Backups diários automáticos do banco de dados (7 automáticos, 20 manuais) e exportação/importação segura das configurações.</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Integridade</span></dt>
+          <dd>
+            <span data-lang="pt-br">Verificação de checksum esperado (SHA-256 / MD5), alternância para URLs de espelho, avisos de download duplicado e análise automática do Windows Defender.</span>
+          </dd>
+        </div>
+      </dl>
+
+      <h3 class="label" id="sysreq">
+        <span data-lang="pt-br">Requisitos do sistema</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="sysreq">
+        <div>
+          <dt><span data-lang="pt-br">Sistema operacional</span></dt>
+          <dd><span data-lang="pt-br">Windows 10 ou 11, 64 bits.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Extensão de navegador</span></dt>
+          <dd><span data-lang="pt-br">Opcional. Chrome e outros navegadores Chromium 112 ou mais recentes; Firefox 140 ou mais recente.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="pt-br">Ferramentas auxiliares</span></dt>
+          <dd><span data-lang="pt-br">Mecanismos de download como o <code>aria2c</code> e o <code>yt-dlp</code> vêm dentro do instalador; não é preciso instalar mais nada.</span></dd>
+        </div>
+      </dl>
+
+      <p class="sec__cta reveal" style="display:flex;flex-wrap:wrap;gap:14px;">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+          <span data-lang="pt-br">Baixar no GitHub</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+          <span>Chrome Web Store</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+          <span data-lang="pt-br">Firefox Add-ons</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ B. Support & Contact ============ -->
+  <section class="sec plans" id="support" aria-labelledby="support-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="pt-br">02 <span>/</span> Suporte &amp; contato</span>
+        </p>
+        <h2 id="support-title">
+          <span data-lang="pt-br">Software gratuito, mantido por você<em>.</em></span>
+        </h2>
+      </header>
+
+      <div class="plans__foot reveal" style="margin-top:0">
+        <ul class="notes">
+          <li>
+            <span data-lang="pt-br">O Lexi Download Manager é totalmente gratuito: sem anúncios, sem rastreamento, sem conta e sem recursos pagos.</span>
+          </li>
+          <li>
+            <span data-lang="pt-br">Se o Lexi economiza o seu tempo, você pode apoiar o desenvolvimento contínuo e os custos do certificado de assinatura de código do Windows pelo Buy Me a Coffee ou pelo Patreon.</span>
+          </li>
+          <li>
+            <span data-lang="pt-br">Relatos de bugs e dúvidas: <code>lexiapps@protonmail.com</code> — ou use <strong>Configurações → Sobre → Relatar um problema</strong> dentro do app.</span>
+          </li>
+          <li>
+            <span data-lang="pt-br">Cada versão publica os arquivos de código-fonte aberto completos e o <code>SHA256SUMS.txt</code> das ferramentas incluídas (aria2, GMP, FFmpeg, 7-Zip).</span>
+          </li>
+        </ul>
+        <div class="plans__actions">
+          <a class="btn btn--solid" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener">
+            <span lang="en">Buy Me a Coffee</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">
+            <span data-lang="pt-br">Apoiar no Patreon</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="mailto:lexiapps@protonmail.com">
+            <span lang="en">lexiapps@protonmail.com</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ C. FAQ ============ -->
+  <section class="sec faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="pt-br">FAQ <span>/</span> LEXI DOWNLOAD MANAGER</span>
+        </p>
+        <h2 id="faq-title">
+          <span data-lang="pt-br">Respostas rápidas<em>.</em></span>
+        </h2>
+      </header>
+      <div class="faq__list reveal">
+        <details>
+          <summary>
+            <span data-lang="pt-br">É realmente grátis?</span>
+          </summary>
+          <p data-lang="pt-br">Sim. Todos os recursos do Lexi Download Manager são gratuitos, sem anúncios, sem conta e sem versão paga.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="pt-br">O Windows diz &ldquo;O Windows protegeu o computador&rdquo;. O que eu faço?</span>
+          </summary>
+          <p data-lang="pt-br">O Windows SmartScreen pode mostrar este aviso na primeira vez que você executar o instalador, porque o Lexi ainda não tem assinatura de código. Clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>. Baixe sempre o Lexi da <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">página oficial de versões no GitHub</a>. <a href="/pt-br/install-help/">Guia passo a passo</a>.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="pt-br">Como adiciono a extensão de navegador?</span>
+          </summary>
+          <p data-lang="pt-br">Instale com um clique pela <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) ou pelo <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> — ou abra <strong>Configurações → Extensão de navegador</strong> dentro do Lexi para ver os dois botões diretos das lojas e os arquivos locais incluídos.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="pt-br">Como a extensão de navegador trata a minha privacidade?</span>
+          </summary>
+          <p data-lang="pt-br">Todas as URLs, cookies e links de mídia capturados da página são enviados exclusivamente ao app Lexi no seu próprio computador, em <code>127.0.0.1:19847</code>. Nada é enviado a servidores externos. Veja a nossa <a href="/lexi-download-manager/privacy.html">Política de Privacidade</a>.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="pt-br">Ao clicar em um link magnet, outro programa abre.</span>
+          </summary>
+          <p data-lang="pt-br">O Lexi nunca substitui por conta própria o seu cliente de torrent atual. Vá em <strong>Configurações → Torrent → Tornar o app de torrent padrão</strong> e escolha o Lexi para <code>magnet</code> e <code>.torrent</code> em Aplicativos padrão do Windows.</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="pt-br">Que outros arquivos há em cada versão?</span>
+          </summary>
+          <p data-lang="pt-br"><code>latest.yml</code> e <code>.blockmap</code> são usados pelo atualizador automático. <code>*.tar.xz</code>, <code>*.7z</code>, <code>lexi-ffmpeg-*-build-recipe.zip</code> e <code>SHA256SUMS.txt</code> são os arquivos de código-fonte das ferramentas de código aberto incluídas (aria2, GMP, FFmpeg, 7-Zip), publicados para cumprir as respectivas licenças.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+
+<!-- ============ D. Final call + footer ============ -->
+<footer class="final" id="get" aria-labelledby="final-title">
+  <div class="final__inner">
+    <p class="eyebrow reveal">
+      <span data-lang="pt-br">LEXI APPS <span>/</span> DOWNLOAD MANAGER</span>
+    </p>
+    <h2 id="final-title" class="reveal">
+      <span data-lang="pt-br">Pegue a sua cópia<em>.</em></span>
+    </h2>
+    <ul class="final__list reveal">
+      <li>
+        <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+          <span class="final__n">01</span>
+          <span class="final__name">
+            <span data-lang="pt-br">LEXI SETUP (INSTALADOR)</span>
+          </span>
+          <span class="final__meta"><span data-lang="pt-br">Lexi Download Manager Setup (.exe) &middot; Windows 10/11 64 bits &middot; Grátis</span></span>
+          <span class="final__go">
+            <span data-lang="pt-br">Baixar</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+          <span class="final__n">02</span>
+          <span class="final__name">
+            <span data-lang="pt-br">CHROME WEB STORE</span>
+          </span>
+          <span class="final__meta"><span data-lang="pt-br">Chrome, Edge, Brave, Opera &amp; Vivaldi &middot; Instalação com 1 clique</span></span>
+          <span class="final__go">
+            <span data-lang="pt-br">Instalar</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+          <span class="final__n">03</span>
+          <span class="final__name">
+            <span data-lang="pt-br">FIREFOX ADD-ONS</span>
+          </span>
+          <span class="final__meta"><span data-lang="pt-br">Página oficial na Mozilla AMO &middot; Instalação com 1 clique</span></span>
+          <span class="final__go">
+            <span data-lang="pt-br">Instalar</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="/pt-br/">
+          <span class="final__n">04</span>
+          <span class="final__name" lang="en">LEXI APPS</span>
+          <span class="final__meta">
+            <span data-lang="pt-br">Todas as ferramentas &middot; Game Translator, Download Manager &amp; LexiDictate</span>
+          </span>
+          <span class="final__go">
+            <span data-lang="pt-br">Site principal</span>
+            <span aria-hidden="true">&nearr;</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+    <p class="sec__cta reveal" style="margin-top:24px;">
+      <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+        <span data-lang="pt-br">Novidades</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+    </p>
+  </div>
+  <div class="foot">
+    <a class="brand" href="#top" aria-label="Lexi Download Manager, de volta ao topo" lang="en">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+        <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+      </svg>
+      <span>LEXI APPS</span>
+    </a>
+    <ul>
+      <li><a href="/pt-br/"><span data-lang="pt-br">Site principal</span></a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener"><span data-lang="pt-br">Versões</span></a></li>
+      <li><a href="/lexi-download-manager/privacy.html"><span data-lang="pt-br">Política de Privacidade</span></a></li>
+      <li><a href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a></li>
+      <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+      <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-download-manager" rel="noopener" lang="en">GitHub</a></li>
+      <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+    </ul>
+    <p lang="en">&copy; 2026 Lexi Apps</p>
+  </div>
+</footer>
+
+<div hidden>
+<span data-msg="close"><span data-lang="pt-br">Fechar</span></span>
+</div>
+<script type="module" src="/lexi-download-manager/page.js"></script>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

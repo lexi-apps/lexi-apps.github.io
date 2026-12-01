@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi Game Translator: traduce Ren'Py, Unity y RPG Maker</title>
+<meta name="description" content="Lexi Game Translator: traductor de juegos para Windows. 18 motores (Ren&#x27;Py, Unity, RPG Maker, Unreal, Godot), IA gratis y OCR en vivo.">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi Game Translator — Traduce juegos de Ren&#x27;Py, Unity y RPG Maker">
+<meta property="og:description" content="Suelta la carpeta de un juego y juega en tu idioma. 18 motores de juegos, AI estándar gratis (clave propia y local), motor AI Studio de Lexi Pro, OCR de pantalla en vivo, Estudio de imágenes/CG sin conexión, parche de fuente automático y copias de seguridad.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://lexiapps.dev/es/lexi-game-translator/">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="App Lexi Game Translator: vista general de un juego traducido">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<link rel="canonical" href="https://lexiapps.dev/es/lexi-game-translator/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/lexi-game-translator/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/lexi-game-translator/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/lexi-game-translator/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/lexi-game-translator/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/lexi-game-translator/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/lexi-game-translator/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/lexi-game-translator/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/lexi-game-translator/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/lexi-game-translator/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Lexi Game Translator",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "url": "https://lexiapps.dev/lexi-game-translator/",
+  "downloadUrl": "https://github.com/lexi-apps/lexi-renpy-translator/releases/latest",
+  "image": "https://lexiapps.dev/img/translator/share.png",
+  "description": "Lexi Game Translator translates games across 18 engines with Free Standard AI (BYOK and local models), Lexi Pro Optimized AI Studio Engine, Live Screen OCR, Transparent Overlay, and Offline Image/CG Studio. Autopilot setup, automatic font patch, name protection, backups, and 12 interface languages.",
+  "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+  "offers": [
+    { "@type": "Offer", "name": "Basic", "price": "0", "priceCurrency": "USD" },
+    { "@type": "Offer", "name": "Lexi Pro (Lifetime)", "price": "19.99", "priceCurrency": "USD", "description": "One-time lifetime license (1 Windows PC)" },
+    { "@type": "Offer", "name": "Lexi Pro (Monthly)", "price": "6", "priceCurrency": "USD", "description": "Optional per month on Patreon" },
+    { "@type": "Offer", "name": "Lexi Supporter", "price": "4", "priceCurrency": "USD", "description": "Optional voluntary support on Patreon" }
+  ]
+}
+</script>
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lexi Apps",
+      "item": "https://lexiapps.dev/es/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Lexi Game Translator",
+      "item": "https://lexiapps.dev/es/lexi-game-translator/"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/lexi-game-translator/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three-0.160.0/three.module.js" } }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__box">
+    <svg class="mark mark--intro" viewBox="0 0 32 32">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <div class="loader__label" lang="en"><span>LEXI APPS</span><span>GAME TRANSLATOR</span></div>
+    <div class="loader__bar"><i></i></div>
+  </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Lexi Game Translator, volver arriba" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>LEXI GAME TRANSLATOR</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Principal">
+      <a class="nav-home" href="/es/"><span aria-hidden="true">←</span> <span data-lang="es">Inicio</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="es">Apps</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item is-on" href="/es/lexi-game-translator/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/es/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/es/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="es">Guías</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/es/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="es">Guía de Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="es">Guía de RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="es">Guía de Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="es">Guía de Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="es">Guía de WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="es">Los 18 motores</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <a href="#apps"><span data-lang="es">Resumen</span></a>
+      <a href="#screens"><span data-lang="es">Galería</span></a>
+      <a href="#inside"><span data-lang="es">Funciones</span></a>
+      <a href="#support"><span data-lang="es">Planes</span></a>
+      <a href="#faq"><span data-lang="es">Preguntas frecuentes</span></a>
+      <a href="/lexi-game-translator/privacy.html"><span data-lang="es">Privacidad</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="es">Apoyo</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Únete a la comunidad de Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Apoya en Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="es">Ajustes</span></span>
+      <button type="button" class="dd__btn" aria-label="Idioma">
+        <span id="lang-cur">ES</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/lexi-game-translator/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/lexi-game-translator/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/lexi-game-translator/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/lexi-game-translator/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/lexi-game-translator/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/lexi-game-translator/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/lexi-game-translator/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/lexi-game-translator/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Color de acento">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
+  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
+  <div class="hud__rail"><i id="hud-bar"></i></div>
+</div>
+
+<main id="top" tabindex="-1">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <p class="eyebrow r" style="--i:0">
+        <span data-lang="es">LEXI APPS <span>/</span> GAME TRANSLATOR <span>/</span> 18 MOTORES</span>
+      </p>
+      <h1 id="hero-title">
+        <span class="line"><span class="r" style="--i:1"><span data-lang="es">Apunta.</span></span></span>
+        <span class="line"><span class="r" style="--i:2"><span data-lang="es">Elige.</span></span></span>
+        <span class="line"><span class="r" style="--i:3"><span data-lang="es">Traduce<em>.</em></span></span></span>
+      </h1>
+      <p class="lede r" style="--i:4" data-lang="es">Lexi Game Translator lleva <em>18 motores de juegos</em> a tu idioma, desde Ren'Py y RPG Maker hasta Unity, Unreal y Godot, además de una capa de OCR de pantalla en vivo para cualquier ventana y un Estudio de traducción de imágenes y CG sin conexión, todo respaldado por instantáneas automáticas.</p>
+      <div class="cta r" style="--i:5;display:flex;flex-wrap:wrap;gap:14px;">
+        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+          <span data-lang="es">Descargar para Windows</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="btn" href="#screens">
+          <span data-lang="es">Ver demo y capturas</span>
+          <span aria-hidden="true">&darr;</span>
+        </a>
+        <a class="more" href="https://github.com/lexi-apps/lexi-renpy-translator/releases" target="_blank" rel="noopener">
+          <span data-lang="es">Novedades</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </div>
+      <p class="dl-note r" style="--i:5" data-lang="es">Windows puede mostrar una advertencia de SmartScreen la primera vez, algo normal en las apps independientes nuevas que aún no tienen firma de código. <a href="/es/install-help/">Por qué ocurre y cómo continuar de forma segura&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-game-translator/terms.html">Términos</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-game-translator/privacy.html">Privacidad</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-game-translator/refund.html">Reembolsos</a></p>
+    </div>
+    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
+      <span data-lang="es">Desplázate para entrar al núcleo</span>
+    </p>
+  </section>
+
+  <section class="flight" aria-label="Transición">
+    <p class="flight__caption">
+      <span data-lang="es">Un traductor <span>—</span> 18 motores <span>—</span> tu idioma</span>
+    </p>
+  </section>
+
+  <!-- ============ Overview (Basic & Patreon) ============ -->
+  <section class="apps" id="apps" aria-labelledby="apps-title">
+    <header class="apps__head reveal">
+      <p class="eyebrow">
+        <span data-lang="es">LEXI GAME TRANSLATOR <span>/</span> WINDOWS 10 Y 11 (64 BITS)</span>
+      </p>
+      <h2 id="apps-title">
+        <span data-lang="es">Empieza gratis, mejora para el estudio completo<em>.</em></span>
+      </h2>
+    </header>
+
+    <div class="apps__grid">
+      <article class="app reveal" aria-labelledby="app-1">
+        <div class="app__meta"><span>01</span><span><span data-lang="es">Basic (gratis) &middot; 18 motores + AI estándar</span></span></div>
+        <h3 id="app-1">
+          <span data-lang="es">Basic: traducción automática gratis y AI estándar</span>
+        </h3>
+        <p class="app__lede" data-lang="es">Traduce en los 18 motores de juegos con la cadena integrada sin clave de Google + Microsoft Edge (Bing/Yandex con tu propia clave), además de <strong>IA estándar gratis</strong> con tu propia clave de API (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, OpenCode Go) o modelos locales (Ollama, LM Studio, llama.cpp) con modo de razonamiento manual y sin límites de velocidad. Incluye también el Puente de portapapeles, OCR de Windows de 0 MB (Escanear una vez) y vista previa y guardado rápido individual del Estudio de imágenes.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="es">Precio</span></dt>
+            <dd><span data-lang="es">Gratis para siempre. Sin cuenta, sin inicio de sesión, sin límite de líneas y sin límites de velocidad en la AI.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="es">Motores</span></dt>
+            <dd><span data-lang="es">18 motores de juegos, Piloto automático y Puente en vivo, traducción automática gratis + AI estándar, Puente de portapapeles y OCR con Escanear una vez.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="es">Protección</span></dt>
+            <dd><span data-lang="es">Copias de seguridad automáticas, nombres de personajes, etiquetas, parche de fuente y restauración de copias de imágenes.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="es">Interfaz</span></dt>
+            <dd><span data-lang="es">12 idiomas de interfaz (incluido el árabe, de derecha a izquierda), temas oscuro y claro.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+            <span data-lang="es">Descargar para Windows</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="#screens">
+            <span data-lang="es">Ver demo y capturas</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://github.com/lexi-apps/lexi-renpy-translator/releases" target="_blank" rel="noopener">
+            <span data-lang="es">Novedades</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="app reveal" aria-labelledby="app-2">
+        <div class="app__meta"><span>02</span><span><span data-lang="es">Lexi Pro &middot; Pago único De por vida o mensual</span></span></div>
+        <h3 id="app-2">
+          <span data-lang="es">Lexi Pro: motor AI Studio, OCR en vivo y Estudio de imágenes</span>
+        </h3>
+        <p class="app__lede" data-lang="es">Pasa al estudio completo con una única licencia Lexi Pro De por vida de pago único ($19.99 de precio de lanzamiento, sin suscripción) o elige el plan mensual opcional ($6 / mes en Patreon). Desbloquea el <strong>Motor AI Studio optimizado</strong> (caché de prompts adaptada al modelo, carriles de escenas en paralelo, Biblia de contexto JIT, reparación automática en una segunda pasada, salvaguardas locales, tarjeta de ahorro en vivo y comparación de 10 líneas), OCR de pantalla en vivo continuo y manos libres con RapidOCR HD local, y el Estudio de imágenes/CG completo por lotes con eliminación de fondo local con LaMa AI.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="es">LEXI PRO (DE POR VIDA)</span></dt>
+            <dd><span data-lang="es">$19.99 de pago único (precio de lanzamiento). 1 PC con Windows, sin suscripción. Código al instante en itch.io, Buy Me a Coffee o Patreon Shop.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="es">LEXI PRO (MENSUAL)</span></dt>
+            <dd><span data-lang="es">$6 / mes en Patreon. Las mismas funciones Pro con la flexibilidad de un plan mensual; Lexi Supporter ($4 / mes) es opcional y apoya el desarrollo.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="es">Prueba</span></dt>
+            <dd><span data-lang="es">Prueba gratuita opcional de Lexi Pro de 3 días, disponible una vez por equipo: prueba antes todas las herramientas Pro.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="es">Licencia</span></dt>
+            <dd><span data-lang="es">Una licencia = un equipo. Pega tu código de activación o tu clave firmada directamente en Lexi.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="#support">
+            <span data-lang="es">Ver precios y planes</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://www.patreon.com/cw/LexiApps" rel="noopener">
+            <span data-lang="es">Mensual en Patreon</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="deep">
+
+  <!-- ============ A. Translator Deep Dive ============ -->
+  <section class="sec tr" id="screens" aria-labelledby="tr-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="es">01 <span>/</span> LEXI GAME TRANSLATOR <span>/</span> FLUJO DE TRABAJO Y GALERÍA</span>
+        </p>
+        <h2 id="tr-title">
+          <span data-lang="es">Tres clics para jugar<em>.</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="es">Suelta la carpeta o el <code>.exe</code> de cualquier juego compatible. Lexi detecta el motor, configura el Piloto automático y los parches de fuente cuando hace falta, hace una copia de seguridad antes y traduce con reanudación completa.</p>
+      </header>
+
+      <h3 class="label" id="tr-how">
+        <span data-lang="es">Cómo funciona</span>
+      </h3>
+      <ol class="steps" data-progress aria-labelledby="tr-how">
+        <li class="step">
+          <span class="step__n" aria-hidden="true">01</span>
+          <h4>
+            <span data-lang="es">Suelta la carpeta del juego o el .exe</span>
+          </h4>
+          <p data-lang="es">Lexi detecta automáticamente 18 motores: Ren'Py, RPG Maker 2000–MZ, Unity, Unreal 4/5, Godot 3/4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker y SRPG Studio. <a href="/es/supported-engines/">Ver todos los motores compatibles</a>.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">02</span>
+          <h4>
+            <span data-lang="es">Elige idioma y motor</span>
+          </h4>
+          <p data-lang="es">Usa la cadena gratuita sin clave de Google + Edge o la AI estándar gratis con tu propia clave de API o un modelo local, directamente en Basic, o cambia al Motor AI Studio optimizado en Lexi Pro. El Piloto automático configura los puentes de Unity y Unreal y parchea las fuentes automáticamente.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">03</span>
+          <h4>
+            <span data-lang="es">Traduce y juega</span>
+          </h4>
+          <p data-lang="es">Se crea una copia de seguridad antes de escribir. Los nombres de personajes y las etiquetas siguen protegidos, las ejecuciones interrumpidas se reanudan desde la línea exacta y puedes iniciar el juego directamente desde la Estantería de juegos.</p>
+        </li>
+      </ol>
+
+      <h3 class="label" id="tr-video">
+        <span data-lang="es">Míralo en acción</span>
+      </h3>
+      <figure class="promo reveal">
+        <video muted loop playsinline preload="metadata" poster="/img/video/lexi_demo_poster.webp" width="1920" height="1080" aria-label="Video de presentación de Lexi Game Translator">
+          <source src="/img/video/lexi_demo_1080.mp4" type="video/mp4">
+        </video>
+        <figcaption>
+          <span data-lang="es">18 motores, Piloto automático y Puente en vivo, parche de fuente automático, protección de nombres y 12 idiomas de interfaz.</span>
+        </figcaption>
+      </figure>
+
+      <h3 class="label" id="tr-compare">
+        <span data-lang="es">Antes y después: arrastra para comparar</span>
+      </h3>
+      <div class="compare reveal" data-compare style="--pos: 50%">
+        <div class="compare__tabs" role="tablist" aria-labelledby="tr-compare">
+          <button type="button" role="tab" id="cmp-tab-1" aria-selected="true" data-cmp-scene="ja">
+            <span>01</span>
+            <b data-lang="es">Fuente japonesa</b>
+          </button>
+          <button type="button" role="tab" id="cmp-tab-2" aria-selected="false" tabindex="-1" data-cmp-scene="ko">
+            <span>02</span>
+            <b data-lang="es">Fuente coreana</b>
+          </button>
+          <button type="button" role="tab" id="cmp-tab-3" aria-selected="false" tabindex="-1" data-cmp-scene="names">
+            <span>03</span>
+            <b data-lang="es">Protección de nombres</b>
+          </button>
+        </div>
+        <div class="compare__stage" role="slider" tabindex="0" aria-label="Control deslizante de comparación antes y después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" data-cmp-stage>
+          <img class="compare__img compare__img--after" src="/img/compare/diyalog_ja.webp" width="1920" height="1080" decoding="async" draggable="false" alt="Diálogo en japonés mostrado correctamente con el parche de fuente automático de Lexi" data-cmp-after>
+          <img class="compare__img compare__img--before" src="/img/compare/once_font_ja.webp" width="1920" height="1080" decoding="async" draggable="false" alt="Diálogo en japonés con cuadros vacíos sin el parche de fuente" data-cmp-before>
+          <div class="compare__badges" aria-hidden="true">
+            <span class="compare__badge compare__badge--before" data-cmp-badge-before>
+              <span data-lang="es">Antes: glifos que faltan</span>
+            </span>
+            <span class="compare__badge compare__badge--after" data-cmp-badge-after>
+              <span data-lang="es">Con Lexi: Parche de fuente automático</span>
+            </span>
+          </div>
+          <div class="compare__divider" aria-hidden="true">
+            <span class="compare__handle">
+              <span class="compare__chev">&#8249;</span>
+              <span class="compare__chev">&#8250;</span>
+            </span>
+          </div>
+        </div>
+        <p class="compare__cap">
+          <span data-lang="es">Haz clic y arrastra sobre la imagen (o usa las teclas de flecha): capturas del juego a 1920&times;1080 completas.</span>
+        </p>
+      </div>
+
+      <h3 class="label" id="tr-cards">
+        <span data-lang="es">Galería de funciones: haz clic en cualquier tarjeta para ampliarla</span>
+      </h3>
+      <div class="cards reveal" role="group" aria-label="Tarjetas de funciones de Lexi Game Translator">
+        <a class="card card--wide" href="/img/cards/card-hero.webp" data-lightbox><img src="/img/cards/card-hero.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Un traductor, 18 motores de juegos compatibles con detección automática"></a>
+        <a class="card card--wide" href="/img/cards/card-autopilot.webp" data-lightbox><img src="/img/cards/card-autopilot.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Piloto automático y Puente en vivo para Unity y Unreal con instalación automática de plugins y fuentes"></a>
+        <a class="card" href="/img/cards/card-workflow.webp" data-lightbox><img src="/img/cards/card-workflow.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Tres clics para jugar: suelta la carpeta, mira el progreso en vivo y juega en tu idioma"></a>
+        <a class="card" href="/img/cards/card-fonts.webp" data-lightbox><img src="/img/cards/card-fonts.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Letras de verdad, no cuadros: parche de fuente automático para turco, cirílico, japonés, coreano, tailandés e hindi"></a>
+        <a class="card" href="/img/cards/card-names.webp" data-lightbox><img src="/img/cards/card-names.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Los nombres siguen siendo nombres: los nombres de personajes y las etiquetas del juego siguen protegidos durante la traducción"></a>
+        <a class="card" href="/img/cards/card-languages.webp" data-lightbox><img src="/img/cards/card-languages.webp" width="1600" height="900" loading="lazy" decoding="async" alt="12 idiomas de interfaz de la app, incluida una interfaz nativa en árabe de derecha a izquierda, y traducción a más de 30 idiomas"></a>
+        <a class="card" href="/img/cards/card-themes.webp" data-lightbox><img src="/img/cards/card-themes.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Temas oscuro y claro de alto contraste, comprobación de calidad en vivo, editor de líneas, exportación a CSV y parche ZIP con 1 clic"></a>
+        <a class="card" href="/img/cards/card-safe.webp" data-lightbox><img src="/img/cards/card-safe.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Gratis para empezar y seguro por diseño: motores gratuitos ilimitados, copias de seguridad automáticas, memoria de traducción y AI opcional con tope de costo"></a>
+      </div>
+
+      <h3 class="label" id="tr-screens">
+        <span data-lang="es">La app, pantalla por pantalla: haz clic en la imagen para ampliarla</span>
+      </h3>
+      <div class="viewer reveal" data-viewer>
+        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
+          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true"><span>01</span><b data-lang="es" style="font-weight:inherit">Resumen</b></button>
+          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1"><span>02</span><b data-lang="es" style="font-weight:inherit">Piloto automático</b></button>
+          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1"><span>03</span><b data-lang="es" style="font-weight:inherit">Análisis del juego</b></button>
+          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1"><span>04</span><b data-lang="es" style="font-weight:inherit">Motores y AI</b></button>
+          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1"><span>05</span><b data-lang="es" style="font-weight:inherit">Calidad y editor</b></button>
+          <button type="button" role="tab" id="shot-tab-6" aria-controls="shot-6" aria-selected="false" tabindex="-1"><span>06</span><b data-lang="es" style="font-weight:inherit">Temas claros</b></button>
+          <button type="button" role="tab" id="shot-tab-7" aria-controls="shot-7" aria-selected="false" tabindex="-1"><span>07</span><b data-lang="es" style="font-weight:inherit">Árabe RTL</b></button>
+          <button type="button" role="tab" id="shot-tab-8" aria-controls="shot-8" aria-selected="false" tabindex="-1"><span>08</span><b data-lang="es" style="font-weight:inherit">Multimotor</b></button>
+        </div>
+        <div class="viewer__frame frame">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
+            <a class="shot__link" href="/img/translator/01-overview.webp" data-lightbox><img src="/img/translator/01-overview.webp" width="2160" height="1350" decoding="async" alt="Pantalla de resumen de Lexi Game Translator con vista previa en vivo, copias de seguridad y Estantería de juegos"></a>
+            <figcaption><span><span data-lang="es">Fig. 01 / 08</span></span><b data-lang="es" style="font-weight:inherit">Resumen: vista previa en vivo, portada adaptable del juego, copias de seguridad y Estantería de juegos</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
+            <a class="shot__link" href="/img/translator/02-autopilot.webp" data-lightbox><img src="/img/translator/02-autopilot.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Pantalla del Piloto automático de Unreal Engine lista, con Puente en vivo y parche de fuente automático"></a>
+            <figcaption><span><span data-lang="es">Fig. 02 / 08</span></span><b data-lang="es" style="font-weight:inherit">Piloto automático: configuración de Unity y Unreal, Puente en vivo y parche de fuente automático</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
+            <a class="shot__link" href="/img/translator/03-scan.webp" data-lightbox><img src="/img/translator/03-scan.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Pantalla de análisis del juego de Lexi Game Translator con el recuento de archivos y líneas"></a>
+            <figcaption><span><span data-lang="es">Fig. 03 / 08</span></span><b data-lang="es" style="font-weight:inherit">Análisis del juego: revisa archivos, personajes y coincidencias de memoria antes de traducir</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
+            <a class="shot__link" href="/img/translator/04-engines-ai.webp" data-lightbox><img src="/img/translator/04-engines-ai.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Pantalla de ajustes de traducción con motores gratuitos integrados y ajustes preestablecidos de AI con 1 clic"></a>
+            <figcaption><span><span data-lang="es">Fig. 04 / 08</span></span><b data-lang="es" style="font-weight:inherit">Motores y AI: cadena gratuita integrada y ajustes preestablecidos de AI en la nube y local con 1 clic</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
+            <a class="shot__link" href="/img/translator/05-editor-qa.webp" data-lightbox><img src="/img/translator/05-editor-qa.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Comprobación de calidad y editor de líneas integrado con Volver a traducir problemas e importación/exportación CSV"></a>
+            <figcaption><span><span data-lang="es">Fig. 05 / 08</span></span><b data-lang="es" style="font-weight:inherit">Calidad y editor: filtra problemas, vuelve a traducir los problemas, edita líneas y exporta a CSV</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-6" role="tabpanel" aria-labelledby="shot-tab-6">
+            <a class="shot__link" href="/img/translator/06-themes.webp" data-lightbox><img src="/img/translator/06-themes.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Tema claro de alto contraste Paper Light en Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="es">Fig. 06 / 08</span></span><b data-lang="es" style="font-weight:inherit">Temas: temas claros de alto contraste y oscuros con paletas adaptables a la portada del juego</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-7" role="tabpanel" aria-labelledby="shot-tab-7">
+            <a class="shot__link" href="/img/translator/07-arabic-rtl.webp" data-lightbox><img src="/img/translator/07-arabic-rtl.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Interfaz árabe nativa de derecha a izquierda en Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="es">Fig. 07 / 08</span></span><b data-lang="es" style="font-weight:inherit">Árabe RTL: interfaz nativa completa de derecha a izquierda entre los 12 idiomas de interfaz integrados</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-8" role="tabpanel" aria-labelledby="shot-tab-8">
+            <a class="shot__link" href="/img/translator/08-multi-engine.webp" data-lightbox><img src="/img/translator/08-multi-engine.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Juego de RPG Maker MZ detectado automáticamente con una interfaz limpia en Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="es">Fig. 08 / 08</span></span><b data-lang="es" style="font-weight:inherit">Detección multimotor: RPG Maker MZ detectado automáticamente con controles limpios</b></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <h3 class="label" id="inside">
+        <span data-lang="es">Qué incluye</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="inside">
+        <div><dt><span data-lang="es">18 motores</span></dt><dd><span data-lang="es">Ren'Py, RPG Maker (2000/2003, XP, VX, VX Ace, MV, MZ), Unity (Mono/IL2CPP), Unreal 4 y 5, Godot 3 y 4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker y SRPG Studio.</span></dd></div>
+        <div><dt><span data-lang="es">Piloto automático</span></dt><dd><span data-lang="es">Instalación automática de plugins y Puente en vivo para juegos de Unity y Unreal, sin buscar carpetas ni conectar plugins a mano.</span></dd></div>
+        <div><dt><span data-lang="es">OCR en vivo</span></dt><dd><span data-lang="es">Traduce cualquier juego, emulador o ventana en pantalla con una capa de subtítulos transparente, arrastrable y sin robar el foco (compatible con varios monitores y DPI mixto, atajos globales <code>Alt+Shift+T/C/R/L/O</code>). El OCR integrado de Windows de 0 MB (Escanear una vez) es gratis para siempre en Basic; Lexi Pro añade la vigilancia continua automática manos libres con estabilización tipo máquina de escribir y un paquete local opcional de RapidOCR HD verificado con SHA-256 para fuentes estilizadas y CJK de juegos.</span></dd></div>
+        <div><dt><span data-lang="es">Estudio de imágenes</span></dt><dd><span data-lang="es">Traduce el texto incrustado en menús, pantallas de título, carteles y CG de imágenes sueltas (<code>.png</code>, <code>.jpg</code>, <code>.webp</code>, <code>.bmp</code>), archivos <code>.rpa</code> de Ren'Py (salida segura en <code>game/tl/&lt;lang&gt;/</code>), <code>.rpgmvp</code>/<code>.png_</code> y <code>package.nw</code> cifrados de RPG Maker, <code>.srk</code> de SRPG o cualquier carpeta independiente. El análisis, la edición de bloques de texto, la vista previa en vivo (incluida la eliminación de fondo local con LaMa AI), el guardado rápido de una sola imagen y la copia de seguridad y restauración byte a byte son gratis en Basic; Lexi Pro desbloquea los guardados permanentes con LaMa AI y la traducción por lotes de carpetas completas, incluidas en los parches <code>.zip</code> compartibles.</span></dd></div>
+        <div><dt><span data-lang="es">Portapapeles</span></dt><dd><span data-lang="es">Captura automáticamente el texto copiado al portapapeles de Windows por hooks de texto externos y muestra traducciones en vivo en la capa transparente; gratis para siempre en Basic.</span></dd></div>
+        <div><dt><span data-lang="es">Fuentes automáticas</span></dt><dd><span data-lang="es">Parche de fuente automático con fuentes de respaldo incluidas para turco y latín europeo con acentos, cirílico, griego, vietnamita, árabe/hebreo, japonés, coreano, chino, tailandés e hindi, para que los juegos muestren letras reales en lugar de cuadros vacíos.</span></dd></div>
+        <div><dt><span data-lang="es">Nombres</span></dt><dd><span data-lang="es">Los nombres de personajes, las etiquetas de hablante, las variables y las etiquetas de marcado siguen protegidos en lugar de traducirse como palabras normales.</span></dd></div>
+        <div><dt><span data-lang="es">Glosario</span></dt><dd><span data-lang="es">Glosario de contexto y Biblia de contexto sin conexión para fijar términos, nombres de lugares y notas de personajes a lo largo de toda tu partida.</span></dd></div>
+        <div><dt><span data-lang="es">Estantería de juegos</span></dt><dd><span data-lang="es">Mantén organizados tus juegos recientes con portadas, colores de paleta adaptables, traducciones guardadas e inicio con 1 clic.</span></dd></div>
+        <div><dt><span data-lang="es">Copias de seguridad</span></dt><dd><span data-lang="es">Instantánea verificada automática antes de escribir nada en la carpeta de tu juego (con tu primera copia original bloqueada automáticamente) y restauración con 1 clic en cualquier momento.</span></dd></div>
+        <div><dt><span data-lang="es">Editor y control de calidad</span></dt><dd><span data-lang="es">Comprobación de calidad integrada, Volver a traducir problemas con 1 clic, editor de líneas en vivo, importación/exportación CSV, parche <code>.zip</code> compartible con 1 clic, además de subtítulos <code>.srt</code>/<code>.vtt</code>, mods de Ren'Py y cola por lotes gratuita.</span></dd></div>
+        <div><dt><span data-lang="es">Memoria</span></dt><dd><span data-lang="es">La memoria de traducción integrada y las traducciones guardadas reutilizan automáticamente las líneas existentes: cuando un juego se actualiza, solo se traducen las líneas nuevas o modificadas.</span></dd></div>
+        <div><dt><span data-lang="es">Motores y AI</span></dt><dd><span data-lang="es">Basic incluye la cadena integrada sin clave (Google + Microsoft Edge), Bing/Yandex con tu propia clave y <strong>IA estándar gratis</strong> (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, OpenCode Go, Ollama, LM Studio, llama.cpp) con modo de razonamiento manual y topes de costo estrictos. Lexi Pro añade el <strong>Motor AI Studio optimizado</strong> (caché de prompts adaptada al modelo, carriles de escenas en paralelo, Biblia de contexto JIT, reparación automática en una segunda pasada, salvaguardas del servidor local, tarjeta de ahorro en vivo y comparación de 10 líneas).</span></dd></div>
+        <div><dt><span data-lang="es">12 idiomas de interfaz</span></dt><dd><span data-lang="es">12 idiomas de interfaz (EN, TR, AR con RTL completo, RU, ZH, JA, ES, PT-BR, DE, FR, KO, PL) y traducción a más de 30 idiomas de destino.</span></dd></div>
+        <div><dt><span data-lang="es">Temas</span></dt><dd><span data-lang="es">Temas oscuros adaptables, temas claros de alto contraste Paper y Daylight, y fondos de pantalla personalizados.</span></dd></div>
+      </dl>
+
+      <h3 class="label" id="sysreq">
+        <span data-lang="es">Requisitos del sistema</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="sysreq">
+        <div>
+          <dt><span data-lang="es">Sistema operativo</span></dt>
+          <dd><span data-lang="es">Windows 10 u 11, de 64 bits.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="es">Internet</span></dt>
+          <dd><span data-lang="es">Necesaria para los motores de traducción en línea (Google + Microsoft Edge sin clave, Bing/Yandex con clave y IA en la nube). La IA local con Ollama, LM Studio o llama.cpp funciona sin conexión en tu propio equipo. <a href="/lexi-game-translator/privacy.html">Política de privacidad</a></span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="es">Clave de API</span></dt>
+          <dd><span data-lang="es">No hace falta para el motor gratuito predeterminado (Google + Microsoft Edge) ni para la IA local. Solo la necesitas si eliges Bing, Yandex o proveedores de IA en la nube (gratis en Basic con tu propia clave).</span></dd>
+        </div>
+      </dl>
+
+      <h3 class="label" id="tr-problems">
+        <span data-lang="es">Problemas habituales y cómo responde Lexi</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="tr-problems">
+        <div><dt><span data-lang="es">Etiquetas rotas</span></dt><dd><span data-lang="es">Protegidas en todos los motores. Las comprobaciones de calidad detectan las etiquetas de marcado o variables dañadas y se reintentan automáticamente.</span></dd></div>
+        <div><dt><span data-lang="es">Nombres traducidos</span></dt><dd><span data-lang="es">Los nombres de personajes se detectan y se fijan automáticamente, así que un nombre como Rose sigue siendo Rose en lugar de convertirse en una flor.</span></dd></div>
+        <div><dt><span data-lang="es">Cuadros vacíos</span></dt><dd><span data-lang="es">El parche de fuente automático aporta fuentes compatibles incluidas para turco y latín europeo con acentos, cirílico, griego, vietnamita, árabe/hebreo, CJK, tailandés e hindi.</span></dd></div>
+        <div><dt><span data-lang="es">Motores complejos</span></dt><dd><span data-lang="es">El Piloto automático se encarga de la instalación de BepInEx/XUnity y UE4SS para los títulos de Unity y Unreal, mientras que los motores más simples mantienen una interfaz limpia sin plugins de más.</span></dd></div>
+        <div><dt><span data-lang="es">Ejecuciones interrumpidas</span></dt><dd><span data-lang="es">El progreso se guarda de forma continua; si detienes o cierras a mitad de la ejecución, puedes reanudar más tarde desde la línea exacta.</span></dd></div>
+        <div><dt><span data-lang="es">Nota sincera</span></dt><dd><span data-lang="es">La calidad de la traducción automática varía según el motor, la estructura del juego y el par de idiomas; el editor integrado siempre está listo cuando quieras pulir las líneas.</span></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ B. Plans ============ -->
+  <section class="sec plans" id="support" aria-labelledby="plans-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="es">PLANES <span>/</span> LEXI GAME TRANSLATOR</span>
+        </p>
+        <h2 id="plans-title">
+          <span data-lang="es">Planes, línea por línea<em>.</em></span>
+        </h2>
+      </header>
+
+      <div class="ledger reveal" role="table" aria-labelledby="plans-title" data-progress>
+        <div class="ledger__row ledger__row--head" role="row">
+          <span class="ledger__k" role="columnheader"><span class="vh"><span data-lang="es">Función</span></span></span>
+          <span role="columnheader"><b><span data-lang="es">Basic</span></b><i><span data-lang="es">Gratis para siempre</span></i></span>
+          <span role="columnheader"><b lang="en">Lexi Pro</b><i><span data-lang="es">$19.99 pago único</span></i></span>
+          <span role="columnheader"><b><span data-lang="es">Pro Mensual</span></b><i>$6 / <span data-lang="es">mes</span></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Facturación y acceso</span></span>
+          <span role="cell"><span data-lang="es">Sin cuenta, sin inicio de sesión</span></span>
+          <span role="cell"><span data-lang="es">Clave De por vida (1 PC, sin suscripción)</span></span>
+          <span role="cell"><span data-lang="es">Membresía de Patreon</span></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">18 motores de juegos, Piloto automático y Puente en vivo</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Motores de traducción automática gratuitos e ilimitados (Google + Edge; Bing/Yandex con clave propia)</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Parche de fuente automático, protección de nombres, glosario y Biblia de contexto</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Editor de líneas, control de calidad, Volver a traducir problemas, CSV, parche .zip y copias de seguridad</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">OCR de Windows de 0 MB (Escanear una vez), capa transparente y Puente de portapapeles</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Estudio de imágenes: análisis, edición, vista previa en vivo con LaMa, guardado rápido individual y restauración</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">OCR de pantalla en vivo Pro: vigilancia continua automática manos libres y RapidOCR HD local</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Estudio de imágenes/CG completo: guardado con eliminación de fondo local con LaMa AI y carpetas completas por lotes</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">AI estándar gratis (clave de API propia: OpenAI, Gemini Direct, Claude, DeepSeek, Groq, OpenCode Go, o Ollama / LM Studio / llama.cpp locales)</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Motor AI Studio optimizado (caché de prefijos, carriles de escenas en paralelo, Biblia de contexto JIT, reparación automática en una segunda pasada, salvaguardas locales y comparación de 10 líneas)</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Ocultar la línea de crédito «Translated with Lexi» dentro del juego</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="es">Prueba gratuita de Lexi Pro de 3 días (una vez por PC; Basic sigue desbloqueado después)</span></span>
+          <span role="cell"><span data-lang="es">Incluido</span></span>
+          <span role="cell"><span data-lang="es">Incluido</span></span>
+          <span role="cell"><span data-lang="es">Incluido</span></span>
+        </div>
+      </div>
+
+      <div class="plans__foot reveal">
+        <ul class="notes">
+          <li><span data-lang="es"><strong>Lexi Pro De por vida (precio de lanzamiento de $19.99):</strong> pago único para 1 PC con Windows, sin suscripción mensual. Disponible en <a href="https://lexiapps.itch.io/lexi-pro-lifetime" target="_blank" rel="noopener">itch.io</a> (clave de activación al instante), <a href="https://buymeacoffee.com/lexiapps/e/603903" target="_blank" rel="noopener">Buy Me a Coffee</a>, <a href="https://www.patreon.com/LexiApps/posts/lexi-pro-one-176639487" target="_blank" rel="noopener">Patreon Shop</a> o <strong>directamente con cripto</strong> (USDT, USDC, BTC, LTC, SOL, TON y más, con precios regionales automáticos y entrega inmediata del código).</span></li>
+          <li><span data-lang="es"><strong>Planes opcionales de Patreon:</strong> Lexi Pro Mensual ($6 / mes) desbloquea las mismas funciones Pro; Lexi Supporter ($4 / mes) apoya el desarrollo continuo (sin funciones adicionales).</span></li>
+          <li><span data-lang="es">Una licencia = un equipo. Hay una prueba gratuita opcional de Lexi Pro de 3 días, disponible una vez por equipo, y Basic nunca se bloquea cuando termina una prueba o una membresía.</span></li>
+          <li><span data-lang="es">Políticas: <a href="/lexi-game-translator/terms.html">Términos del servicio</a> &middot; <a href="/lexi-game-translator/privacy.html">Política de privacidad</a> &middot; <a href="/lexi-game-translator/refund.html">Política de reembolsos</a>. Soporte: <a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a>.</span></li>
+        </ul>
+        <div class="plans__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+            <span data-lang="es">Descargar Basic (gratis)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://lexiapps.itch.io/lexi-pro-lifetime" target="_blank" rel="noopener">
+            <span data-lang="es">Lexi Pro De por vida (itch.io)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://buymeacoffee.com/lexiapps/e/603903" target="_blank" rel="noopener">
+            <span data-lang="es">Buy Me a Coffee ($19.99)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://www.patreon.com/LexiApps/posts/lexi-pro-one-176639487" target="_blank" rel="noopener">
+            <span data-lang="es">Patreon Shop ($19.99)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <button type="button" class="btn btn--crypto" id="btn-crypto-open">
+            <span data-lang="es">Pagar con cripto</span>
+            <span class="crypto-tag" id="crypto-btn-price" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ C. FAQ ============ -->
+  <section class="sec faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="es">FAQ <span>/</span> GAME TRANSLATOR</span>
+        </p>
+        <h2 id="faq-title">
+          <span data-lang="es">Respuestas breves<em>.</em></span>
+        </h2>
+      </header>
+      <div class="faq__list reveal">
+        <details>
+          <summary><span data-lang="es">¿Qué motores de juegos son compatibles?</span></summary>
+          <p data-lang="es">18 motores: Ren'Py, RPG Maker (2000/2003, XP, VX, VX Ace, MV, MZ), Unity (Mono e IL2CPP), Unreal Engine 4 y 5, Godot 3 y 4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker y SRPG Studio. Cómo se reconoce cada uno, qué se traduce y cuáles son los límites: <a href="/es/supported-engines/">consulta todos los motores compatibles</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Cómo traduzco un juego de Ren'Py, paso a paso?</span></summary>
+          <p data-lang="es">Descarga e instala la app, elige la carpeta del juego, selecciona tu idioma y el motor gratuito, pulsa Traducir y luego elige el idioma en el menú del juego. Nuestra <a href="/es/renpy-translation-guide/">guía de traducción de Ren'Py</a> explica cada paso, con consejos y respuestas breves.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Cómo traduzco un juego de RPG Maker o Unity?</span></summary>
+          <p data-lang="es">El flujo es el mismo: suelta la carpeta del juego, elige tu idioma y pulsa Traducir. Los juegos de RPG Maker se traducen directamente en sus archivos de datos tras una copia de seguridad; los juegos de Unity reciben la instalación de BepInEx + XUnity con un clic mediante el Piloto automático. Consulta la <a href="/es/rpg-maker-translation-guide/">guía de traducción de RPG Maker</a> y la <a href="/es/unity-translation-guide/">guía de traducción de Unity</a> paso a paso y, para otros motores, las guías de <a href="/es/unreal-engine-translation-guide/">Unreal Engine</a> y <a href="/es/wolf-rpg-translation-guide/">WOLF RPG</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Dónde van las traducciones y puedo deshacerlas?</span></summary>
+          <p data-lang="es">Lexi escribe las traducciones en el formato nativo de cada motor (como la carpeta <code>tl/</code> de Ren'Py, los archivos de datos de RPG Maker o los archivos del Puente en vivo de Unity/Unreal) y antes crea una copia de seguridad local automática para que puedas restaurar con un clic.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">Windows dice &ldquo;Windows protegió tu PC&rdquo;. ¿Qué hago?</span></summary>
+          <p data-lang="es">Haz clic en <strong>Más información</strong> y luego en <strong>Ejecutar de todas formas</strong>. Aparece porque el instalador aún no tiene firma de código (los certificados de firma de código son de pago). Descarga siempre desde nuestras versiones oficiales de GitHub. <a href="/es/install-help/">Guía paso a paso</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Cómo funcionan el OCR de pantalla en vivo y el Estudio de imágenes/CG? ¿Se descargan paquetes de AI en silencio?</span></summary>
+          <p data-lang="es">Nunca se descarga ningún modelo adicional sin tu clic explícito. El OCR de pantalla en vivo se inicia de inmediato con el OCR integrado de Windows de 0 MB (Escanear una vez y el Puente de portapapeles son gratis en Basic). Si quieres una lectura más precisa de fuentes estilizadas o CJK, o una eliminación de fondo con AI más limpia en los CG de los juegos, puedes optar por descargar los paquetes locales verificados con SHA-256 de <strong>RapidOCR</strong> o <strong>LaMa ONNX</strong> (~208 MB); ambos funcionan totalmente sin conexión en tu propio PC.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Necesito Lexi Pro para usar OpenAI, Gemini, Claude u Ollama local?</span></summary>
+          <p data-lang="es">No. La AI estándar es gratis para siempre en Basic con tu propia clave de API (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, OpenCode Go y más) o con modelos locales (Ollama, LM Studio, llama.cpp), sin límite diario, sin limitación artificial y con control manual del modo de razonamiento. Lexi Pro añade el <strong>Motor AI Studio optimizado</strong> (caché de prompts adaptada al modelo, carriles de escenas en paralelo, Biblia de contexto JIT, reparación automática en una segunda pasada, salvaguardas locales, tarjeta de ahorro en vivo y comparación de 10 líneas), además del OCR de pantalla en vivo HD manos libres y el Estudio de imágenes LaMa completo por lotes.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Cómo activo una licencia Lexi Pro De por vida de pago único?</span></summary>
+          <p data-lang="es">Instala Lexi, abre <strong>Licencia &rarr; Activar</strong> y pega tu código: en <strong>itch.io</strong> o con <strong>cripto directo</strong> recibes al instante una clave <code>LEXI-PRO-...</code> (con cripto se activa automáticamente cuando tu transferencia se confirma en 1–5 minutos); en <strong>Buy Me a Coffee</strong> pega <code>BMAC-&lt;your order ID&gt;</code>; en <strong>Patreon Shop</strong> envíanos tu código del equipo para recibir una clave firmada <code>LEXI1-...</code>. Lexi vincula la clave a tu PC automáticamente y después la verifica de forma local, sin conexión.</p>
+        </details>
+        <details>
+          <summary><span data-lang="es">¿Puedo usar una licencia de Lexi Pro en dos equipos?</span></summary>
+          <p data-lang="es">No. Una licencia = un equipo.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+
+<div class="cmodal" id="crypto-modal" role="dialog" aria-modal="true" aria-labelledby="cmodal-title" hidden>
+  <div class="cmodal__backdrop" data-crypto-close></div>
+  <div class="cmodal__panel" role="document">
+    <div class="cmodal__head">
+      <div>
+        <p class="cmodal__eyebrow">
+          <span data-lang="es">LEXI PRO DE POR VIDA &middot; PAGO CON CRIPTO</span>
+        </p>
+        <h3 id="cmodal-title">
+          <span data-lang="es">Pagar con cripto</span>
+        </h3>
+      </div>
+      <button type="button" class="cmodal__close" data-crypto-close aria-label="Cerrar el pago con cripto">&times;</button>
+    </div>
+
+    <div class="cmodal__price-box">
+      <div class="cmodal__price-row">
+        <span class="cmodal__price" id="cmodal-price">$19.99</span>
+        <span class="cmodal__badge" id="cmodal-tier-badge" hidden>
+          <span data-lang="es">Precio regional en cripto</span>
+        </span>
+      </div>
+      <p class="cmodal__meta">
+        <span data-lang="es">Pago único &middot; 1 PC con Windows &middot; Sin cuenta &middot; USDT (BEP-20, TRC-20, SOL, TON, Polygon), USDC, BTC, LTC, ETH y más de 300 monedas mediante NOWPayments.</span>
+      </p>
+    </div>
+
+    <div class="cmodal__saved" id="cmodal-saved" hidden>
+      <p class="cmodal__saved-label">
+        <span data-lang="es">Tu código de activación generado (guárdalo antes de pagar):</span>
+      </p>
+      <div class="cmodal__code-row">
+        <code class="cmodal__code" id="cmodal-code"></code>
+        <button type="button" class="cmodal__copy" id="cmodal-copy">
+          <span data-lang="es">Copiar</span>
+        </button>
+      </div>
+      <p class="cmodal__hint">
+        <span data-lang="es">Cuando tu transferencia con cripto se confirme (normalmente en 1–5 min), abre <strong>Lexi &rarr; Licencia &rarr; Activar</strong> y pega este código.</span>
+      </p>
+    </div>
+
+    <p class="cmodal__err" id="cmodal-err" role="alert" hidden></p>
+
+    <div class="cmodal__actions">
+      <button type="button" class="btn btn--solid" id="cmodal-create">
+        <span data-lang="es">Generar código y pagar con cripto</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+      <a class="btn btn--solid" id="cmodal-pay-link" href="#support" target="_blank" rel="noopener" hidden>
+        <span data-lang="es">Continuar a la página de pago</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+      <button type="button" class="btn cmodal__new" id="cmodal-new" hidden>
+        <span data-lang="es">Crear una nueva factura</span>
+      </button>
+    </div>
+
+    <p class="cmodal__foot">
+      <span data-lang="es">No se envía ningún dato personal a Lexi Apps. <a href="/lexi-game-translator/privacy.html">Privacidad</a> &middot; <a href="/lexi-game-translator/refund.html">Reembolsos</a></span>
+    </p>
+  </div>
+</div>
+
+<footer class="final" id="get" aria-labelledby="final-title">
+  <div class="final__inner">
+    <p class="eyebrow reveal" lang="en">LEXI APPS <span>/</span> GAME TRANSLATOR</p>
+    <h2 id="final-title" class="reveal">
+      <span data-lang="es">Consigue tu copia<em>.</em></span>
+    </h2>
+    <ul class="final__list reveal">
+      <li>
+        <a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+          <span class="final__n">01</span>
+          <span class="final__name" lang="en">LEXI GAME TRANSLATOR</span>
+          <span class="final__meta">
+            <span data-lang="es">Última versión &middot; Windows 10/11 de 64 bits &middot; Basic es gratis</span>
+          </span>
+          <span class="final__go"><span data-lang="es">Descargar</span> <span aria-hidden="true">&nearr;</span></span>
+        </a>
+      </li>
+      <li>
+        <a href="/es/">
+          <span class="final__n">02</span>
+          <span class="final__name"><span data-lang="es">LEXI APPS — TODAS LAS HERRAMIENTAS</span></span>
+          <span class="final__meta" lang="en">Game Translator &middot; Download Manager &middot; LexiDictate</span>
+          <span class="final__go"><span data-lang="es">Sitio principal</span> <span aria-hidden="true">&rarr;</span></span>
+        </a>
+      </li>
+    </ul>
+    <p class="sec__cta reveal" style="margin-top:24px;">
+      <a class="more" href="https://github.com/lexi-apps/lexi-renpy-translator/releases" target="_blank" rel="noopener">
+        <span data-lang="es">Novedades</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+    </p>
+  </div>
+  <div class="foot">
+    <a class="brand" href="/es/" lang="en">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+        <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+      </svg>
+      <span>LEXI APPS</span>
+    </a>
+    <ul>
+      <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+      <li><a href="/es/lexi-download-manager/" target="_blank" rel="noopener" lang="en">Download Manager</a></li>
+      <li><a href="/es/lexi-dictate/" target="_blank" rel="noopener" lang="en">LexiDictate</a></li>
+      <li><a href="/lexi-game-translator/terms.html"><span data-lang="es">Términos del servicio</span></a></li>
+      <li><a href="/lexi-game-translator/privacy.html"><span data-lang="es">Política de privacidad</span></a></li>
+      <li><a href="/lexi-game-translator/refund.html"><span data-lang="es">Política de reembolsos</span></a></li>
+      <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+      <li><a href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a></li>
+      <li><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a></li>
+      <li><a href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a></li>
+      <li><a href="/es/unreal-engine-translation-guide/"><span data-lang="es">Guía de Unreal Engine</span></a></li>
+      <li><a href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a></li>
+      <li><a href="/es/supported-engines/"><span data-lang="es">Motores compatibles</span></a></li>
+      <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+      <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-renpy-translator" rel="noopener" lang="en">GitHub</a></li>
+      <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+    </ul>
+    <p lang="en">&copy; 2026 Lexi Apps</p>
+  </div>
+</footer>
+
+<div hidden>
+<span data-msg="close"><span data-lang="es">Cerrar</span></span>
+<span data-msg="copied"><span data-lang="es">¡Copiado!</span></span>
+<span data-msg="err-rate"><span data-lang="es">Demasiadas solicitudes de pago. Espera un momento e inténtalo de nuevo.</span></span>
+<span data-msg="err-create"><span data-lang="es">No se pudo crear una factura de cripto en este momento. Inténtalo de nuevo en breve o usa itch.io / Buy Me a Coffee.</span></span>
+<span data-msg="err-network"><span data-lang="es">No se pudo contactar con el servidor de pago. Comprueba tu conexión e inténtalo de nuevo.</span></span>
+<span data-msg="cmp-ja-before-alt"><span data-lang="es">Diálogo en japonés con cuadros vacíos, sin parche de fuente</span></span>
+<span data-msg="cmp-ja-after-alt"><span data-lang="es">Diálogo en japonés mostrado sin errores con el Parche de fuente automático de Lexi</span></span>
+<span data-msg="cmp-ja-before-badge"><span data-lang="es">Antes: glifos que faltan</span></span>
+<span data-msg="cmp-ja-after-badge"><span data-lang="es">Con Lexi: Parche de fuente automático</span></span>
+<span data-msg="cmp-ko-before-alt"><span data-lang="es">Diálogo en coreano con cuadros vacíos, sin parche de fuente</span></span>
+<span data-msg="cmp-ko-after-alt"><span data-lang="es">Diálogo en coreano mostrado sin errores con el Parche de fuente automático de Lexi</span></span>
+<span data-msg="cmp-ko-before-badge"><span data-lang="es">Antes: glifos que faltan</span></span>
+<span data-msg="cmp-ko-after-badge"><span data-lang="es">Con Lexi: Parche de fuente automático</span></span>
+<span data-msg="cmp-names-before-alt"><span data-lang="es">Diálogo sin protección de nombres, donde el nombre del personaje Rose se tradujo como Gül</span></span>
+<span data-msg="cmp-names-after-alt"><span data-lang="es">Diálogo con la protección de nombres de Lexi, que mantiene intacto el nombre del personaje Rose</span></span>
+<span data-msg="cmp-names-before-badge"><span data-lang="es">Sin protección: "Gül"</span></span>
+<span data-msg="cmp-names-after-badge"><span data-lang="es">Con Lexi: "Rose" se mantiene intacto</span></span>
+</div>
+<script type="module" src="/lexi-game-translator/page.js"></script>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

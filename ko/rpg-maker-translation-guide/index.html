@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쯔꾸르(RPG Maker) 게임 번역 방법 — Lexi Game Translator</title>
+<meta name="description" content="Lexi Game Translator로 RPG Maker(쯔꾸르) MV/MZ/VX Ace/VX/XP/2000/2003 무료 한글화 가이드. 제어 코드·플러그인 보호, 변경 전 자동 백업.">
+<link rel="canonical" href="https://lexiapps.dev/ko/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/rpg-maker-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/rpg-maker-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="쯔꾸르(RPG Maker) 게임 번역 방법 (MV, MZ, VX Ace, XP, 2000/2003)">
+<meta property="og:description" content="Lexi Game Translator로 RPG Maker 게임을 무료로 내 언어로 번역하세요. \C[1]이나 \N[2] 같은 제어 코드, 플러그인 명령, 게임 데이터 파일은 망가지지 않아요.">
+<meta property="og:url" content="https://lexiapps.dev/ko/rpg-maker-translation-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 앱: 번역된 게임 개요 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="쯔꾸르(RPG Maker) 게임 번역 방법 (MV, MZ, VX Ace, XP, 2000/2003)">
+<meta name="twitter:description" content="Lexi Game Translator로 RPG Maker 게임을 무료로 내 언어로 번역하세요. 제어 코드, 플러그인 명령, 데이터 파일은 망가지지 않아요.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "RPG Maker(쯔꾸르) 게임 번역 방법 (MV, MZ, VX Ace, XP, 2000/2003)",
+      "description": "Lexi Game Translator로 RPG Maker(쯔꾸르) MV, MZ, VX Ace, VX, XP, 2000/2003 게임을 한글화하는 무료 단계별 가이드예요. 제어 코드는 그대로 유지되고, 플러그인 코드는 건드리지 않으며, 바뀌는 파일은 먼저 모두 백업해요.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/rpg-maker-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/rpg-maker-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-11-27",
+      "dateModified": "2026-12-01",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ko/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RPG Maker 번역 가이드",
+          "item": "https://lexiapps.dev/ko/rpg-maker-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator는 무료인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. Basic 등급은 영구 무료이고, 계정이나 로그인이 필요 없어요. API 키 없이 쓸 수 있는 내장 Google 및 Microsoft Edge 체인(본인 키를 입력하면 Bing과 Yandex도)과, 본인 API 키 또는 로컬 모델(Ollama, LM Studio, llama.cpp)로 쓰는 무료 표준 AI가 포함돼요. 선택 사항인 Lexi Pro(평생 이용 $19.99 일시불 또는 Patreon 월 $6)에서는 최적화된 AI Studio 엔진, 핸즈프리 HD 실시간 화면 OCR, 전체 일괄 이미지 스튜디오를 쓸 수 있고, 컴퓨터당 한 번 3일 무료 Pro 체험도 제공돼요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "어떤 RPG Maker 버전을 지원하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "RPG Maker MV, MZ, VX Ace, VX, XP, 2000/2003을 지원해요. Lexi는 게임 폴더에서 버전을 알아봐요. MV/MZ 데이터 파일과 js/plugins.js, NW.js로 패키징된 게임(package.nw 또는 .exe에 붙은 ZIP), XP, VX, VX Ace의 .rgssad, .rgss2a, .rgss3a 아카이브를 바로 읽어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi가 게임 파일을 변경하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. RPG Maker에는 별도의 번역 폴더가 없어서, 번역은 게임 자체 데이터 파일(또는 아카이브)에 기록돼요. 쓰기 전에 Lexi는 바뀌는 모든 파일을 게임 폴더 안의 백업 폴더에 복사해 두고, 첫 번째 백업은 자동으로 잠가요. 백업 및 메모리에서 복원하면 원본이 돌아와요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "원래 언어로 되돌릴 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "RPG Maker 번역에는 게임 내 언어 전환 기능이 없어요. 되돌리려면 백업 및 메모리에서 원본 백업을 복원하세요. 완료된 줄은 Lexi의 번역 메모리에 남아 있어서 나중에 다시 번역하지 않아도 돼요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "글자가 네모로 보이거나 빠져요. 어떻게 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 게임의 fonts 폴더에 있는 글꼴을 확인하고, 2000/2003 게임은 텍스트 인코딩도 확인해요. 내 언어의 글자가 빠져 있고 그 언어가 악센트 있는 라틴 문자를 쓴다면 자동 파일럿이 스마트 단순화를 제안해요. ç, ö, ü는 그대로 두고, 터키어 글자 ğ, ş, ı, İ만 g, s, i, I로 기록해요. Lexi는 RPG Maker 글꼴을 자동으로 바꾸지 않아요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "일부 텍스트가 여전히 원래 언어로 남아 있는 이유는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "그림 속에 그려진 글자, 플러그인이나 스크립트 코드 안에 적힌 글자, 플러그인 명령, 스크립트 호출은 번역되지 않아요. 게임이 계속 작동하도록 Lexi는 일부러 코드를 건너뛰어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "번역본을 다른 사람과 공유해도 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 번역 패치를 .zip 파일로 내보낼 수 있지만, 게임의 텍스트는 개발자의 저작물이에요. 번역은 개인적으로만 사용하고, 번역 패치를 공개적으로 공유하기 전에는 개발자에게 허락을 구하세요."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈으로 돌아가기" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="주 메뉴">
+      <a class="nav-home" href="/ko/"><span aria-hidden="true">←</span> <span data-lang="ko">홈</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ko">앱</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ko/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ko/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ko/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ko">가이드</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ko/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ko">Ren'Py(렌파이) 가이드</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ko/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ko/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ko">Unity 가이드</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ko/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ko">Unreal Engine 가이드</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ko/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ko/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ko">18개 엔진 전체 보기</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ko/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ko/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ko">무료 AI &amp; Ollama 설정</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ko">후원</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discord 커뮤니티 참여">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreon에서 후원하기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ko">설정</span></span>
+      <button type="button" class="dd__btn" aria-label="언어">
+        <span id="lang-cur">KO</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/rpg-maker-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/rpg-maker-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/rpg-maker-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/rpg-maker-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/rpg-maker-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/rpg-maker-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/rpg-maker-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/rpg-maker-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="강조 색상">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ko">RPG Maker 번역 가이드</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> RPG Maker <span>/</span> 단계별</span></p>
+          <h1 id="g-title"><span data-lang="ko">RPG Maker 게임, 단계별로 번역하는 방법<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko">RPG Maker(쯔꾸르)는 수많은 인디 RPG와 스토리 게임의 바탕이에요. 이 가이드는 RPG Maker 게임이 텍스트를 어디에 저장하는지, 번역할 때 무엇이 잘못될 수 있는지, 그리고 <strong>Lexi Game Translator</strong>로 <strong>MV, MZ, VX Ace, VX, XP, 2000/2003</strong> 게임을 제어 코드, 플러그인 명령, 게임 데이터 파일을 망가뜨리지 않고 내 언어로 무료 번역하는 방법을 알려 드려요.</p>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#why"><span data-lang="ko">까다로운 이유</span></a>
+            <a href="#before"><span data-lang="ko">시작하기 전에</span></a>
+            <a href="#steps"><span data-lang="ko">단계별 안내</span></a>
+            <a href="#fonts"><span data-lang="ko">글꼴 &amp; 문자</span></a>
+            <a href="#tips"><span data-lang="ko">팁</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="g-video-wrap">
+            <video controls playsinline preload="metadata" poster="/img/guides/guide_v1_poster.webp">
+              <source src="/img/guides/guide_v1_first_translation.mp4" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="ko">25초 영상 가이드</span></span>
+            <span><span data-lang="ko">RPG Maker(MV, MZ, VX Ace, VX, XP, 2000/2003) 폴더를 놓고, 스캔하고, 자동 백업과 함께 번역한 뒤 실행하세요. 메뉴 그림도 번역하고 싶다면 실시간 OCR &amp; 이미지 스튜디오 가이드를 확인해 보세요.</span></span>
+          </figcaption>
+        </figure>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/img/guides/06_rpgm_detected.webp" data-lightbox>
+            <img src="/img/guides/06_rpgm_detected.webp" width="2160" height="1350" decoding="async" alt="RPG Maker MZ 게임이 자동으로 감지되고, \C[1]이나 \N[2] 같은 제어 코드가 그대로 유지되는 실시간 미리보기를 보여 주는 Lexi Game Translator 개요 화면">
+          </a>
+          <figcaption>
+            <span data-lang="ko">RPG Maker MZ — 자동 감지, 실시간 미리보기에서도 제어 코드 유지</span>
+            <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why RPG Maker is tricky -->
+        <section class="g-block g-prose" aria-labelledby="why">
+          <h2 id="why"><span data-lang="ko">RPG Maker 게임 번역이 까다로운 이유</span></h2>
+          <p data-lang="ko">RPG Maker 게임에는 별도의 번역 폴더가 없어요. 대사, 선택지, 아이템과 스킬 이름, 메뉴 용어, 전투 메시지가 모두 게임 자체 데이터 파일 안에 있고, 세대마다 저장 방식이 달라요:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3>RPG Maker MV &amp; MZ</h3>
+              <p data-lang="ko"><code>www/data/</code>(MV) 또는 <code>data/</code>(MZ)의 JSON 파일: <code>Map001.json</code>, <code>CommonEvents.json</code>, <code>Items.json</code>, <code>System.json</code> 등. 플러그인 설정은 <code>js/plugins.js</code>에 있어요. 일부 게임은 모든 것을 <code>package.nw</code>나 <code>.exe</code> 안에 묶어 둬요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3>RPG Maker VX Ace, VX &amp; XP</h3>
+              <p data-lang="ko"><code>Data</code> 폴더의 바이너리 Ruby 파일(<code>.rvdata2</code>, <code>.rvdata</code>, <code>.rxdata</code>). 배포된 게임에서는 보통 일반 편집기로 열 수 없는 <code>.rgss3a</code>, <code>.rgss2a</code>, <code>.rgssad</code> 아카이브 하나에 묶여 있어요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3>RPG Maker 2000 &amp; 2003</h3>
+              <p data-lang="ko">바이너리 <code>RPG_RT.ldb</code>(데이터베이스), <code>RPG_RT.lmt</code>(맵 트리), <code>MapXXXX.lmu</code>(맵). 텍스트는 Shift-JIS나 Windows-1252 같은 오래된 코드 페이지에 저장되는데, 이런 코드 페이지는 모든 언어의 모든 글자를 담을 수 없어요.</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="ko">게다가 메시지 한 줄에는 <strong>제어 코드</strong>가 가득해요.</p>
+          <pre class="g-code"><code><span class="t">\C[2]</span><span class="t">\N[1]</span><span class="t">\C[0]</span>, you found <span class="t">\V[5]</span> gold coins!</code></pre>
+          <p data-lang="ko"><code>\C[2]</code>는 글자 색을 바꾸고, <code>\N[1]</code>은 1번 액터의 이름을 출력하고, <code>\V[5]</code>는 변수 5의 값을 보여 줘요. 번역하다가 괄호가 빠지거나 <code>\N[1]</code>이 <code>\n[1]</code>로 바뀌면 엉뚱한 이름이나 깨진 글자가 나와요. 또 데이터에 있는 문자열이 모두 번역 대상은 아니에요. 얼굴 및 그림 파일 이름, 플러그인 명령, 스크립트 호출은 텍스트처럼 보이지만 사실 코드라서, 번역하면 게임이 이미지를 찾지 못하거나 멈춰 버려요.</p>
+          <p data-lang="ko"><strong>Lexi Game Translator</strong>는 이런 형식을 알고 있어요. 플레이어에게 보이는 텍스트만 읽고, 제어 코드와 <code>%1</code> 같은 자리 표시자는 그대로 두고, 파일 이름, 플러그인 명령, 스크립트 호출은 절대 건드리지 않으며, 코드가 빠진 번역 줄은 기록하지 않아요.</p>
+        </section>
+
+        <!-- 2. Before you start -->
+        <section class="g-block g-prose" aria-labelledby="before">
+          <h2 id="before"><span data-lang="ko">시작하기 전에</span></h2>
+          <ul class="notes">
+            <li><span data-lang="ko"><strong>Windows 10 또는 11(64비트)</strong>이 설치된 PC가 필요해요. 설치 프로그램은 관리자 권한이 필요 없어요.</span></li>
+            <li><span data-lang="ko">PC에 압축을 푼 게임, 즉 <code>Game.exe</code>(2000/2003은 <code>RPG_RT.exe</code>)가 들어 있는 폴더예요. 폴더나 그 <code>.exe</code>를 Lexi 창에 바로 끌어다 놓아도 돼요.</span></li>
+            <li><span data-lang="ko">약간의 여유 디스크 공간: 쓰기 전에 Lexi는 바뀔 모든 파일을 게임 폴더 안의 백업 폴더에 복사해요.</span></li>
+            <li><span data-lang="ko">온라인 번역 엔진을 쓰려면 인터넷 연결이 필요해요. 완전히 오프라인으로 번역하려면 Ollama, LM Studio, llama.cpp 같은 로컬 AI 모델을 쓰면 돼요(Basic에서 무료).</span></li>
+            <li><span data-lang="ko">게임이 아직 업데이트 중이라면 실제로 플레이하는 버전을 번역하세요. 업데이트되면 다시 스캔하고 번역하기만 하면 돼요(아래 팁을 참고하세요).</span></li>
+          </ul>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="ko"><span lang="en">Lexi Game Translator</span>로 RPG Maker 게임 번역하기</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">앱을 다운로드해 설치하세요</span></h3>
+              <p data-lang="ko">Lexi Game Translator는 <strong>Windows 10과 11(64비트)</strong>용 무료 앱이에요. 공식 <a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">GitHub Releases 페이지</a>에서 설치 파일을 내려받아 실행하세요. 처음에 Windows SmartScreen이 파란색 경고를 보여 주면, <a href="/ko/install-help/">설치 도움말 페이지</a>에서 무엇을 클릭해야 하는지 확인할 수 있어요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">게임 폴더를 선택하거나 끌어다 놓으세요</span></h3>
+              <p data-lang="ko">게임 폴더를 선택하세요(또는 폴더나 <code>.exe</code>를 창에 끌어다 놓으세요). Lexi는 MV, MZ, VX Ace, VX, XP, 2000/2003 중 정확한 세대를 알아보고 읽기 전용 스캔을 해요. 아무것도 바꾸지 않고 줄 수를 세고 어느 파일에서 왔는지 보여 줘요. 패키징된 게임도 바로 읽어요. NW.js 패키지(<code>package.nw</code> 또는 <code>.exe</code>에 붙은 ZIP)와 <code>.rgss3a</code> / <code>.rgss2a</code> / <code>.rgssad</code> 아카이브는 별도 압축 해제 도구가 필요 없어요.</p>
+              <p data-lang="ko">수집되는 항목: 대사와 스크롤 텍스트, 선택지, 화자 이름(MZ), 액터 이름과 프로필, 직업, 아이템, 무기, 방어구, 스킬, 상태와 전투 메시지, 적, 맵 표시 이름, <code>System.json</code>의 메뉴 용어, 플레이어에게 보이는 텍스트처럼 생긴 플러그인 매개변수예요. 일부 MV/MZ 게임이 쓰는 외부 YAML 대사 파일도 읽어요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">번역 대상 언어와 번역 엔진을 고르세요</span></h3>
+              <p data-lang="ko"><strong>30개 이상의 지원 언어</strong> 중에서 대상 언어를 고르고, 엔진을 선택하세요.</p>
+              <div class="g-tier-strip">
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ko">1. 키 없이 무료 (Basic)</span></span>
+                  <p data-lang="ko"><strong>Google + Microsoft Edge</strong>가 병렬로 실행되고 자동으로 대체돼요. 계정도, API 키도 필요 없고 줄 수 제한도 없어요.</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ko">2. 내 키 사용 번역기 (Basic)</span></span>
+                  <p data-lang="ko">Basic에서도 본인 API 키를 입력하면 <strong>Bing / Microsoft Translator</strong>와 <strong>Yandex Translate</strong>를 쓸 수 있어요.</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ko">3. 클라우드 &amp; 로컬 AI (Basic + Pro Studio)</span></span>
+                  <p data-lang="ko">Basic의 무료 표준 AI는 본인 키 또는 오프라인 <strong>Ollama / LM Studio / llama.cpp</strong>로 사용해요. Lexi Pro(평생 이용 $19.99 또는 월 $6)에서는 최적화된 AI Studio 엔진이 추가돼요.</p>
+                </div>
+              </div>
+              <p data-lang="ko">클라우드 AI 작업에 API 비용이 발생할 수 있을 때마다, Lexi는 예상 금액을 먼저 계산하고 명시적인 승인을 기다리며, 설정한 지출 한도도 지켜요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">번역 버튼을 누르세요</span></h3>
+              <p data-lang="ko"><strong>번역</strong>을 누르면 줄이 실시간으로 나타나는 걸 볼 수 있어요. 아무것도 쓰기 전에 Lexi는 바뀔 파일을 게임 폴더 안의 <strong>백업</strong> 폴더에 복사하고 첫 번째 백업을 자동으로 잠가서, 원본을 언제든 복원할 수 있어요. 언제든 일시정지하거나 멈출 수 있고, 완료된 줄은 유지되며 다음에는 거기서부터 이어서 해요.</p>
+              <p data-lang="ko">번역은 그 자리에 기록돼요. MV/MZ는 JSON 파일과 <code>plugins.js</code>(또는 NW.js 패키지 안), VX Ace/VX/XP는 <code>.rgss*</code> 아카이브나 <code>Data</code> 파일, 2000/2003은 <code>.ldb</code>/<code>.lmt</code>/<code>.lmu</code> 파일에 써요. 모든 줄은 먼저 검사해서, 제어 코드나 자리 표시자가 번역에서 빠졌다면 그 줄은 기록하지 않아요.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox>
+                  <img src="/img/guides/07_ai_ollama_setup.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="대상 언어, 무료 내장 엔진, 선택 가능한 원클릭 AI 프리셋이 있는 번역 설정 화면">
+                </a>
+                <figcaption>
+                  <span data-lang="ko">번역 설정 — 키 없는 무료 체인이 먼저, AI 프리셋은 선택 사항</span>
+                  <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">게임을 실행해서 확인하세요</span></h3>
+              <p data-lang="ko"><strong>게임 실행</strong>을 눌러 첫 장면을 플레이하고, 메뉴를 열고, 전투를 시작해 보세요. RPG Maker에는 별도의 번역 레이어가 없어서 게임 내 언어 전환 기능은 없고, 게임이 처음부터 내 언어로 시작해요. 원본으로 돌아가려면 <strong>백업 및 메모리</strong>에서 첫 번째 백업을 복원하세요.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Fonts and encodings -->
+        <section class="g-block g-prose" aria-labelledby="fonts">
+          <h2 id="fonts"><span data-lang="ko">글꼴, 인코딩, 빠진 글자</span></h2>
+          <p data-lang="ko">많은 RPG Maker 게임은 <code>fonts</code> 폴더에 자체 글꼴을 넣어 두는데, 그 글꼴에 내 언어의 글자가 없을 수 있어요. 그러면 글자가 빈 네모로 보이거나 사라져요. 오래된 2000/2003 게임에는 두 번째 문제도 있어요. 코드 페이지가 그런 글자를 아예 저장하지 못할 수 있거든요.</p>
+          <p data-lang="ko">Lexi는 둘 다 확인해요. 2000/2003은 번역문이 원래 인코딩에 들어맞으면 그대로 유지하고, 아니면 텍스트를 UTF-8로 저장하고 <code>RPG_RT.ini</code>에 기록해요. 게임의 글꼴이나 인코딩에 글자가 빠져 있고 내 언어가 악센트 있는 라틴 문자를 쓴다면, <strong>자동 파일럿</strong> 카드가 빠진 글자를 알려 주고 <strong>스마트 단순화</strong>를 제안해요. 이 기능은 터키어를 위해 만들어졌어요. 대부분의 글꼴에 이미 있는 <em>ç, ö</em>, <em>ü</em>는 그대로 두고, <em>ğ, ş, ı</em>, <em>İ</em>만 <em>g, s, i</em>, <em>I</em>로 기록하며, 태그와 코드는 건드리지 않아요. Lexi는 RPG Maker 글꼴을 자동으로 바꾸지 않으므로, 모든 악센트를 살리고 싶다면 게임 글꼴을 내 언어의 글자가 들어 있는 글꼴로 직접 바꿔야 해요.</p>
+        </section>
+
+        <!-- 5. Tips -->
+        <section class="g-block" aria-labelledby="tips">
+          <h2 id="tips"><span data-lang="ko">더 깔끔하게 번역하는 실전 팁</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="ko">이름 &amp; 용어집</span></dt>
+              <dd><span data-lang="ko">Lexi는 데이터베이스에서 액터 이름(MZ에서는 화자 이름도)을 찾아 그대로 유지하므로, <strong>Rose</strong>라는 영웅이 꽃으로 번역되지 않아요. <strong>용어집</strong>을 사용하면 마을 이름, 주문, 아이템처럼 반복되는 용어를 고정해서 어디서나 똑같이 나오게 할 수 있어요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">번역되지 않고 남는 것</span></dt>
+              <dd><span data-lang="ko">그림에 그려진 글자(타이틀 화면, 간판)는 데이터가 아니라 이미지의 일부예요. 플러그인 <code>.js</code> 코드나 사용자 지정 Ruby 스크립트 안에 쓰인 글자는 코드이므로 Lexi가 건드리지 않아요. VX Ace/VX/XP에서는 스크립트 중 기본 제공 <code>Vocab</code> 메시지만 가져와요. 플러그인 명령과 스크립트 호출은 일부러 건너뛰어요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">품질 &amp; CSV</span></dt>
+              <dd><span data-lang="ko"><strong>품질 및 편집</strong> 페이지에서 비어 있거나, 번역되지 않았거나, 깨진 줄을 찾아 줘요. <strong>문제 재번역</strong>은 그 줄만 다시 보내고, 내장 편집기에서 어떤 줄이든 직접 고치거나 <strong>CSV</strong>를 내보내고 가져와서 Excel이나 LibreOffice로 검토할 수도 있어요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">게임 업데이트</span></dt>
+              <dd><span data-lang="ko">업데이트하면 보통 데이터 파일이 새 원본으로 바뀌어요. 다시 스캔하고 번역하세요. 완료된 줄은 번역 메모리에서 바로 돌아오고, 새로 생기거나 바뀐 줄만 엔진으로 보내져요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">백업</span></dt>
+              <dd><span data-lang="ko"><strong>백업 및 메모리</strong>를 열고 <strong>복원</strong>을 누르면 선택한 날짜의 상태로 파일이 돌아와요. 그 전에 현재 상태의 안전 백업을 먼저 만들어요. 첫 번째 백업은 자동으로 잠기고, 다른 백업도 잠가서 보관할 수 있어요.</span></dd>
+            </div>
+          </dl>
+
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="ko">개인 사용과 공유</span></h2>
+            <p data-lang="ko">이 방법으로 만든 번역은 개인적으로 사용하기 위한 거예요. 게임의 스토리, 텍스트, 아트는 개발자의 저작물이므로, 번역 패치를 공개적으로 공유하기 전에(예: Lexi의 패치 <code>.zip</code> 내보내기) 개발자에게 허락을 구하세요.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ (same text as the FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="ko">FAQ <span>/</span> RPG Maker 번역</span></p>
+          <h2 id="faq-title"><span data-lang="ko">짧은 답변<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="ko">Lexi Game Translator는 무료인가요?</span></summary>
+            <p data-lang="ko">네. Basic 등급은 영구 무료이고, 계정이나 로그인이 필요 없어요. API 키 없이 쓸 수 있는 내장 Google 및 Microsoft Edge 체인(본인 키를 입력하면 Bing과 Yandex도)과, 본인 API 키 또는 로컬 모델(Ollama, LM Studio, llama.cpp)로 쓰는 무료 표준 AI가 포함돼요. 선택 사항인 Lexi Pro(평생 이용 $19.99 일시불 또는 Patreon 월 $6)에서는 최적화된 AI Studio 엔진, 핸즈프리 HD 실시간 화면 OCR, 전체 일괄 이미지 스튜디오를 쓸 수 있고, 컴퓨터당 한 번 3일 무료 Pro 체험도 제공돼요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">어떤 RPG Maker 버전을 지원하나요?</span></summary>
+            <p data-lang="ko">RPG Maker MV, MZ, VX Ace, VX, XP, 2000/2003을 지원해요. Lexi는 게임 폴더에서 버전을 알아봐요. MV/MZ 데이터 파일과 <code>js/plugins.js</code>, NW.js로 패키징된 게임(<code>package.nw</code> 또는 <code>.exe</code>에 붙은 ZIP), XP, VX, VX Ace의 <code>.rgssad</code>, <code>.rgss2a</code>, <code>.rgss3a</code> 아카이브를 바로 읽어요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">Lexi가 게임 파일을 변경하나요?</span></summary>
+            <p data-lang="ko">네. RPG Maker에는 별도의 번역 폴더가 없어서, 번역은 게임 자체 데이터 파일(또는 아카이브)에 기록돼요. 쓰기 전에 Lexi는 바뀌는 모든 파일을 게임 폴더 안의 백업 폴더에 복사해 두고, 첫 번째 백업은 자동으로 잠가요. 백업 및 메모리에서 복원하면 원본이 돌아와요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">원래 언어로 되돌릴 수 있나요?</span></summary>
+            <p data-lang="ko">RPG Maker 번역에는 게임 내 언어 전환 기능이 없어요. 되돌리려면 백업 및 메모리에서 원본 백업을 복원하세요. 완료된 줄은 Lexi의 번역 메모리에 남아 있어서 나중에 다시 번역하지 않아도 돼요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">글자가 네모로 보이거나 빠져요. 어떻게 하나요?</span></summary>
+            <p data-lang="ko">Lexi는 게임의 fonts 폴더에 있는 글꼴을 확인하고, 2000/2003 게임은 텍스트 인코딩도 확인해요. 내 언어의 글자가 빠져 있고 그 언어가 악센트 있는 라틴 문자를 쓴다면 자동 파일럿이 스마트 단순화를 제안해요. ç, ö, ü는 그대로 두고, 터키어 글자 ğ, ş, ı, İ만 g, s, i, I로 기록해요. Lexi는 RPG Maker 글꼴을 자동으로 바꾸지 않아요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">일부 텍스트가 여전히 원래 언어로 남아 있는 이유는 무엇인가요?</span></summary>
+            <p data-lang="ko">그림 속에 그려진 글자, 플러그인이나 스크립트 코드 안에 적힌 글자, 플러그인 명령, 스크립트 호출은 번역되지 않아요. 게임이 계속 작동하도록 Lexi는 일부러 코드를 건너뛰어요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">번역본을 다른 사람과 공유해도 되나요?</span></summary>
+            <p data-lang="ko">Lexi는 번역 패치를 .zip 파일로 내보낼 수 있지만, 게임의 텍스트는 개발자의 저작물이에요. 번역은 개인적으로만 사용하고, 번역 패치를 공개적으로 공유하기 전에는 개발자에게 허락을 구하세요.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="ko">내 언어로 게임을 즐길 준비 되셨나요<em>?</em></span></h2>
+          <p data-lang="ko">Lexi Game Translator는 Windows 10과 11용으로 무료로 다운로드할 수 있어요. 18개 엔진, 키 없이 쓰는 무료 번역, 자동 백업을 지원하고, Basic은 계정이 필요 없어요.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="ko">Windows용 다운로드</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/ko/lexi-game-translator/">
+              <span data-lang="ko"><span lang="en">Lexi Game Translator</span> 소개</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/ko/install-help/">
+              <span data-lang="ko">설치 도움말</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="ko">번역 가이드 더 보기</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py 게임 번역하는 방법</span></a></h3>
+              <p data-lang="ko">비주얼 노벨: 태그, 변수, 글꼴을 지원하고 게임 안에서 언어를 전환할 수 있어요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 게임 번역하는 방법</span></a></h3>
+              <p data-lang="ko">자동 파일럿, BepInEx, XUnity.AutoTranslator, 실시간 브리지로 Mono와 IL2CPP 게임을 번역해요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 게임 번역하는 방법</span></a></h3>
+              <p data-lang="ko">UE4와 UE5: .locres 테이블, 별도의 ~mods 패치, UE4SS 자동 파일럿, 글꼴 패치를 지원해요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG Editor 게임 번역하는 방법</span></a></h3>
+              <p data-lang="ko">Data.wolf, 맵, 커먼 이벤트, 데이터베이스를 Shift-JIS 검사와 함께 번역해요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/supported-engines/"><span data-lang="ko">지원하는 18개 엔진 전체</span></a></h3>
+              <p data-lang="ko">각 엔진을 알아보는 방법, 번역되는 항목, 한계를 정리했어요.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></a></li>
+    <li><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

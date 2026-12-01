@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unreal Engine翻訳ガイド(UE4/UE5) — Lexi Game Translator</title>
+<meta name="description" content="Lexi Game TranslatorでUnreal Engine 4/5を無料翻訳。.locresは別の~modsパッチへ出力、非公開形式のゲームはUE4SSでオートパイロット対応、フォントパッチで文字化け解消。">
+<link rel="canonical" href="https://lexiapps.dev/ja/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/unreal-engine-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/unreal-engine-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Unreal Engineゲームの日本語化・翻訳方法（UE4 &amp; UE5）">
+<meta property="og:description" content="Lexi Game Translatorで、Unreal Engineのゲームを無料で自分の言語に翻訳できます。元の.pakファイルには手を加えず、クローズドなゲームにはワンクリックのUE4SSセットアップを用意し、{PlayerName}のような変数もそのまま保持します。">
+<meta property="og:url" content="https://lexiapps.dev/ja/unreal-engine-translation-guide/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translatorアプリ：翻訳済みゲームの概要画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Unreal Engineゲームの日本語化・翻訳方法（UE4 &amp; UE5）">
+<meta name="twitter:description" content="Lexi Game Translatorで、Unreal Engineのゲームを無料で自分の言語に翻訳できます。元の.pakファイルには手を加えず、クローズドなゲームにはワンクリックのUE4SSセットアップを用意しています。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Unreal Engineゲームの翻訳方法（UE4 & UE5）",
+      "description": "Lexi Game TranslatorでUnreal Engine 4と5のゲームを無料で翻訳する手順ガイド。.locresテーブルは別の~modsパッチに書き込み、クローズドなゲームはオートパイロットとUE4SSで対応し、フォントパッチで表示されない文字も解決します。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/unreal-engine-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ja/unreal-engine-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-11-27",
+      "dateModified": "2026-12-01",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ja/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ja/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Unreal Engine翻訳ガイド",
+          "item": "https://lexiapps.dev/ja/unreal-engine-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translatorは無料ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。Basicは永久に無料で、アカウントやサインインは不要です。キー不要の内蔵GoogleとMicrosoft Edgeの翻訳チェーン（自分のキーを使えばBingとYandexも利用可）に加え、自分のAPIキーまたはローカルモデル（Ollama、LM Studio、llama.cpp）を使う標準AI（無料）も含まれます。任意のLexi Pro（買い切り・永久版 $19.99、またはPatreonで月額 $6）では、最適化AI Studioエンジン、ハンズフリーのHDライブ画面OCR、一括処理に対応した完全版の画像スタジオが利用できます。PCごとに一度だけ、3日間のPro無料試用も利用できます。UE4SSは、無料のオープンソースツール（MITライセンス）です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "どのUnreal Engineゲームに対応していますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows向けのシングルプレイのUnreal Engine 4と5のゲームに対応します。ゲームが読めるローカライズファイル（.locresまたは.po。単体のファイル、または暗号化されていない.pak内）を同梱している場合、Lexiはそれらを直接翻訳します。そうでない場合は、オートパイロットがUE4SS Modローダーをセットアップし、ゲームの実行中にテキストを収集します。この方法には、ゲームの64ビットの*-Win64-Shipping.exeが必要です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexiはゲーム本体のファイルを変更しますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ゲーム本来の.pakアーカイブが書き換えられることはありません。翻訳された.pakの内容は、Content/Paks/~mods/内の別のパッチファイルに入り、UE4SSとLexiのModはゲームの.exeの隣に追加されます。単体の.locresや.poファイルは、その場で編集されます。Lexiが置き換えるファイルは、すべて先にバックアップされ、追加するファイルはすべて記録されるので、あとで削除できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "オンラインゲームやチート対策付きのゲームも翻訳できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。ゲームフォルダ内にEasyAntiCheatやBattlEyeが見つかった場合、UE4SSのセットアップとテキストの自動収集はブロックされ、フォントパッチも提供されません。UE4SSのようなModローダーは、シングルプレイのゲーム向けです。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "文字が四角で表示されます。どうすればいいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多くのUnrealのゲームには、開発者が必要とした文字しか含まれていません。オートパイロットはゲームのフォントを確認し、Lexiの同梱フォントがあなたの言語をカバーしている場合は、フォントパッチを提案します。これは、あなたの文字を含むフォントに入れ替える、~mods/内の追加パッチファイルです。英語や右から左へ書く言語には提供されず、ドット絵のフォントは既定で手を加えません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "UE4SSとパッチを元に戻すには、どうすればいいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ライブ翻訳ブリッジのカードで「アンインストール」を押すと、LexiがインストールしたUE4SSとLexiのファイルが削除され、置き換えていたファイルが元に戻ります。フォントパッチには専用の「フォントパッチをアンインストール」ボタンがあり、翻訳済みのファイルは「バックアップとメモリ」で復元できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "翻訳を他の人と共有できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexiは翻訳パッチを.zipファイルとして書き出せますが、ゲームのテキストの権利は開発者にあります。翻訳は個人利用にとどめ、翻訳パッチを公開して共有する前に開発者の許可を得てください。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホームに戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <a class="nav-home" href="/ja/"><span aria-hidden="true">←</span> <span data-lang="ja">ホーム</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">アプリ</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">ガイド</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">全18エンジン</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ja">ライブOCRと画像スタジオ</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ja">無料AIとOllamaの設定</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/unreal-engine-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/unreal-engine-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/unreal-engine-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/unreal-engine-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/unreal-engine-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/unreal-engine-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/unreal-engine-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/unreal-engine-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ja">Unreal Engine翻訳ガイド</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">ガイド <span>/</span> Unreal Engine <span>/</span> 手順</span></p>
+          <h1 id="g-title"><span data-lang="ja">Unreal Engineゲームの翻訳方法を手順で解説<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="ja">Unreal Engine 4と5のゲームは、テキストをパッケージ化されたアーカイブに保存しているか、ゲームの実行中にしか表示しません。このガイドでは、そのテキストがどこにあるのか、どのUnrealゲームを翻訳できるのか、そして<strong>Lexi Game Translator</strong>で、ゲーム本来の<code>.pak</code>ファイルを書き換えず、<code>{PlayerName}</code>などの変数も壊さずに、自分の言語へ無料で翻訳する方法を説明します。</p>
+          <nav class="g-toc" aria-label="このページの内容">
+            <a href="#why"><span data-lang="ja">なぜ難しいのか</span></a>
+            <a href="#before"><span data-lang="ja">始める前に</span></a>
+            <a href="#steps"><span data-lang="ja">手順</span></a>
+            <a href="#fonts"><span data-lang="ja">フォントと文字</span></a>
+            <a href="#tips"><span data-lang="ja">ヒントと制限事項</span></a>
+            <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+          </nav>
+        </header>
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="g-video-wrap">
+            <video controls playsinline preload="metadata" poster="/img/guides/guide_v2_poster.webp">
+              <source src="/img/guides/guide_v2_unity_unreal_autopilot.mp4" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="ja">26秒の動画ガイド</span></span>
+            <span><span data-lang="ja">Unreal Engine 4/5のオートパイロット：UE4SSライブブリッジ、.ufontグリフの自動パッチ、プレイ中のリアルタイム翻訳。</span></span>
+          </figcaption>
+        </figure>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/img/guides/05_unreal_autopilot.webp" data-lightbox>
+            <img src="/img/guides/05_unreal_autopilot.webp" width="2160" height="1350" decoding="async" alt="UE4SSプラグイン、フォントパッチ、収集したテキスト、翻訳の手順と、「ライブブリッジ付きでゲームを起動」ボタンを表示したオートパイロットカードのある、Unreal Engineゲームを表示したLexi Game Translatorの画面">
+          </a>
+          <figcaption>
+            <span data-lang="ja">Unreal Engine — オートパイロット：プラグイン、フォントパッチ、テキストの収集、翻訳</span>
+            <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why Unreal is tricky -->
+        <section class="g-block g-prose" aria-labelledby="why">
+          <h2 id="why"><span data-lang="ja">Unreal Engineゲームの翻訳が難しい理由</span></h2>
+          <p data-lang="ja">リリースされたUnrealのゲームには、そのまま開けるスクリプトファイルがありません。テキストは二か所のどちらかにあり、Lexiはそれぞれを別の方法で扱います。</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">オープンなローカライズテーブル</span></h3>
+              <p data-lang="ja">多くのゲームは、テキストを<code>Content/Localization/</code>の下のバイナリの<code>.locres</code>テーブル（Gettextの<code>.po</code>ファイルの場合もあります）として同梱しています。ディスク上に単体で置かれているか、<code>Content/Paks/</code>内の<code>.pak</code>アーカイブにまとめられています。アーカイブが暗号化されていなければ、Lexiはこれらを読み取れます。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">クローズドなゲーム</span></h3>
+              <p data-lang="ja">ほかのゲームでは、テキストが暗号化されたアーカイブやIoStoreコンテナ（<code>.utoc</code>/<code>.ucas</code>）に入っていたり、直接開けない圧縮の奥にあったり、<code>.locres</code>が空だったりします。このようなゲームでは、無料の<strong>UE4SS</strong> Modローダーを通じて、ゲームの実行中にLexiがテキストを読み取ります。</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="ja">さらに、Unrealの一つの行には<strong>変数とリッチテキストタグ</strong>が含まれていることがあります。</p>
+          <pre class="g-code"><code><span class="t">&lt;Bold&gt;</span>{PlayerName}<span class="t">&lt;/&gt;</span>, you found <span class="t">{Count}</span> coins!</code></pre>
+          <p data-lang="ja"><code>{PlayerName}</code>や<code>{Count}</code>はゲームが値を埋め込み、<code>&lt;Bold&gt;…&lt;/&gt;</code>はテキストにスタイルを付けます。翻訳で<code>{PlayerName}</code>が翻訳されたり、タグが落ちたりすると、その行は壊れます。Lexiはすべての翻訳行を検査し、こうした変数、タグ、<code>%s</code>形式のプレースホルダーが欠けた行は書き込みません。</p>
+        </section>
+
+        <!-- 2. Before you start -->
+        <section class="g-block g-prose" aria-labelledby="before">
+          <h2 id="before"><span data-lang="ja">始める前に</span></h2>
+          <ul class="notes">
+            <li><span data-lang="ja"><strong>Windows 10または11（64ビット）</strong>のPC。インストーラーに管理者権限は必要ありません。</span></li>
+            <li><span data-lang="ja"><strong>シングルプレイ</strong>のゲーム。チート対策（EasyAntiCheatまたはBattlEye）があるゲームは検出され、プラグインのセットアップはブロックされます。Modローダーはオンラインゲームには向きません。</span></li>
+            <li><span data-lang="ja">PC上のゲームフォルダ。ゲームの<code>.exe</code>と<code>&lt;Game&gt;/Content/Paks</code>フォルダがあるフォルダです。クローズドなゲームでは、Lexiは64ビットの<code>&lt;Game&gt;/Binaries/Win64/…-Win64-Shipping.exe</code>を必要とします。</span></li>
+            <li><span data-lang="ja">オンライン翻訳エンジンのためのインターネット接続。ゲームで必要な場合は、UE4SSを公式のGitHubページからダウンロードするときにも一度だけ必要です。オフラインで翻訳するなら、Ollama、LM Studio、llama.cppのローカルAIモデルも使えます（Basicで無料）。</span></li>
+          </ul>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="ja"><span lang="en">Lexi Game Translator</span>でUnreal Engineゲームを翻訳する</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ja">アプリをダウンロードしてインストール</span></h3>
+              <p data-lang="ja">Lexi Game Translatorは<strong>Windows 10と11（64ビット）</strong>向けの無料アプリです。公式の<a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">GitHub Releasesページ</a>からインストーラーをダウンロードして実行してください。初回にWindows SmartScreenの青い警告が表示された場合は、<a href="/ja/install-help/">インストールヘルプのページ</a>でクリックする場所を確認できます。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">ゲームフォルダを選んで、オートパイロットカードを確認する</span></h3>
+              <p data-lang="ja">ゲームフォルダを選択します（またはウィンドウにドロップします）。Lexiは、<code>Content/Paks</code>、<code>Content/Localization</code>、<code>Engine/Binaries</code>などのフォルダからUnreal Engineを判別し、何も変更せずに、二つの方法のどちらがゲームに必要かを確認します。チート対策の有無とゲームのフォントも調べます。その後、<strong>オートパイロット</strong>カードに計画が表示されます。</p>
+              <div class="g-tier-strip" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ja">オープンなゲーム</span></span>
+                  <p data-lang="ja">読める<code>.locres</code>/<code>.po</code>が見つかった場合：プラグインは不要です。そのまま<strong>翻訳</strong>へ進みます（手順5）。</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ja">クローズドなゲーム</span></span>
+                  <p data-lang="ja">読めるテーブルがない場合：<strong>UE4SSプラグイン</strong> → <strong>フォントパッチ</strong>（必要な場合）→ <strong>テキストを収集</strong> → <strong>翻訳</strong>。</p>
+                </div>
+              </div>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">クローズドなゲーム：プラグインを準備する（ワンクリック）</span></h3>
+              <p data-lang="ja"><strong>1. 準備（プラグイン＋フォントパッチ）</strong>を押します。Lexiは、何かをダウンロードする前に必ず確認します。ご承認いただくと、公式のオープンソース<strong>UE4SS</strong>（MITライセンス）をGitHubのリリースからダウンロードし、ファイルのSHA-256フィンガープリントを確認して、Lexiの小さなLua Modとともに、ゲームの<code>Binaries/Win64</code>フォルダにインストールします。インストールしたすべてのファイルは記録され、置き換えるファイルはバックアップされます。ゲームのフォントにあなたの文字がない場合は、同じ手順でフォントパッチも追加されます（下をご覧ください）。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">クローズドなゲーム：テキストを収集する</span></h3>
+              <p data-lang="ja"><strong>2. 起動してテキストを収集</strong>を押します。Lexiはゲームを短時間だけ一度起動して、再び閉じます。その間に、LexiのModが、ゲームの文字列テーブル、データテーブル、画面上のテキストウィジェットを読み取り専用で読み取り、見つけた行を一覧にします。その行は、翻訳できる状態でLexiに表示されます。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">言語とエンジンを選び、「翻訳」を押す</span></h3>
+              <p data-lang="ja"><strong>30以上の対応言語</strong>から翻訳先の言語を選び、エンジンを選択します。</p>
+              <div class="g-tier-strip">
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ja">1. キー不要の無料翻訳（Basic）</span></span>
+                  <p data-lang="ja"><strong>GoogleとMicrosoft Edge</strong>が並行して動作し、自動でフォールバックします。アカウントもAPIキーも不要で、行数の制限もありません。</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ja">2. 自分のキーを使う翻訳（Basic）</span></span>
+                  <p data-lang="ja">自分のAPIキーを入力すると、<strong>Bing / Microsoft Translator</strong>と<strong>Yandex Translate</strong>もBasicで利用できるようになります。</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ja">3. クラウドAI＆ローカルAI（BasicとPro Studio）</span></span>
+                  <p data-lang="ja">Basicでは、自分のキーまたはオフラインの<strong>Ollama / LM Studio / llama.cpp</strong>で標準AI（無料）を使えます。Lexi Pro（買い切り・永久版 $19.99、または月額 $6）では最適化AI Studioエンジンが加わります。</p>
+                </div>
+              </div>
+              <p data-lang="ja"><strong>翻訳</strong>を押します。結果の保存先は、どの方法かによって異なります。</p>
+              <ul class="notes" style="list-style:none;margin:0 0 12px;padding:0;">
+                <li><span data-lang="ja"><strong><code>.pak</code>内のテーブル：</strong>別のパッチファイル<code>Content/Paks/~mods/zzz_Lexi_&lt;language&gt;_P.pak</code>に書き込まれます。ゲーム本来の<code>.pak</code>アーカイブが書き換えられることはありません。IoStoreのゲームでは、対応する空の<code>.utoc</code>/<code>.ucas</code>の付属ファイルが、その隣に追加されます。</span></li>
+                <li><span data-lang="ja"><strong>単体の<code>.locres</code>/<code>.po</code>ファイル：</strong>バックアップの後、その場で編集されます。ゲームに言語ごとのフォルダがある場合、Lexiは元の言語からあなたの言語のフォルダを作成し、ほかの言語には手を加えません。</span></li>
+                <li><span data-lang="ja"><strong>クローズドなゲーム：</strong>LexiのModの翻訳ファイルに保存されます。ゲームの実行中、Modが画面上のテキストウィジェットの元のテキストを、あなたの翻訳に差し替えます。</span></li>
+              </ul>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox>
+                  <img src="/img/guides/07_ai_ollama_setup.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="翻訳先の言語、無料の内蔵エンジン、ワンクリックのAIプリセットを備えた翻訳設定画面">
+                </a>
+                <figcaption>
+                  <span data-lang="ja">翻訳設定 — まずキー不要の無料チェーン、AIプリセットは任意</span>
+                  <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">プレイして確認 — 新しい行はライブブリッジで</span></h3>
+              <p data-lang="ja">オープンなゲームでは、<strong>ゲームを起動</strong>を押して、メニューとセリフを確認します。クローズドなゲームでは、<strong>ライブブリッジ付きでゲームを起動</strong>を押します。すでに翻訳された行はゲームフォルダ内のファイルから読み込まれ、収集の手順で見つからなかったテキストは、お使いのPC上のLexiのローカルブリッジ（<code>127.0.0.1</code>）に送られて、選択したエンジンと用語集で翻訳され、ゲームに表示されます。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Fonts -->
+        <section class="g-block g-prose" aria-labelledby="fonts">
+          <h2 id="fonts"><span data-lang="ja">フォントと表示されない文字</span></h2>
+          <p data-lang="ja">Unrealのゲームは、開発者が必要とした文字しか含んでいないことがよくあります。その場合、翻訳されたテキストの<em>ğ、ş</em>や<em>ı</em>のような文字が、空の四角で表示されます。</p>
+          <p data-lang="ja">オートパイロットはゲームのフォントを確認します。Lexiの同梱フォントがあなたの言語をカバーしている場合は、<strong>フォントパッチ</strong>を提案します。これは、ゲームのフォントをあなたの文字を含むものに入れ替える、追加の<code>~mods/zzz_Lexi_font_P.pak</code>ファイルで、ここでも元のアーカイブには手を加えません。オープンなゲームでは、パッチを翻訳中に自動で適用できます（<em>翻訳中にフォントパッチを自動適用</em>）。パッチは英語や右から左へ書く言語には提供されず、ドット絵のフォントは既定で手を加えません。<strong>フォントパッチをアンインストール</strong>で元に戻せます。</p>
+        </section>
+
+        <!-- 5. Tips and limits -->
+        <section class="g-block" aria-labelledby="tips">
+          <h2 id="tips"><span data-lang="ja">実践的なヒントと正直な制限事項</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="ja">チート対策</span></dt>
+              <dd><span data-lang="ja">ゲームフォルダ内に<strong>EasyAntiCheat</strong>または<strong>BattlEye</strong>が見つかった場合、オートパイロットは<em>チート対策によりブロック</em>と表示します。UE4SSはインストールされず、テキスト収集のためのゲーム起動も行われず、フォントパッチも提供されません。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ja">暗号化とパッケージ化</span></dt>
+              <dd><span data-lang="ja">Lexiが読み取れるのは、暗号化されていない<code>.pak</code>アーカイブのうち、エントリが非圧縮、またはZlib/Gzipで保存されているものです。AES暗号化されたアーカイブ、OodleやZstdで圧縮されたエントリ、IoStoreだけに入っているテキストは直接読み取れません。そうしたゲームでは、UE4SS方式を使います。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ja">64ビットのみ</span></dt>
+              <dd><span data-lang="ja">UE4SS方式には、ゲームの<code>*-Win64-Shipping.exe</code>が必要で、64ビットのゲームでのみ動作します。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ja">対象外となるもの</span></dt>
+              <dd><span data-lang="ja">エンジン自体の<code>Engine/</code>ローカライズ、セーブフォルダや一時フォルダ、DLSS、FSR、XeSSなどのグラフィックスプラグインは対象外です。クローズドなゲームでは、LexiのModが見られるのは、画面上のテキストウィジェットを通るテキストだけです。テクスチャに描き込まれた文字は、テキストではなく画像のピクセルです。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ja">用語集と品質</span></dt>
+              <dd><span data-lang="ja">名前や繰り返し登場する用語には、<strong>用語集</strong>を使います。<strong>品質と編集</strong>ページでは、空の行、未翻訳の行、壊れた行を見つけられます。内蔵のエディターで任意の行を修正することも、<strong>CSV</strong>で確認することもできます。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ja">すべて元に戻す</span></dt>
+              <dd><span data-lang="ja">ライブ翻訳ブリッジのカードの<strong>アンインストール</strong>は、LexiがインストールしたUE4SSとLexiのファイルを削除し、置き換えていたファイルを元に戻します。<strong>バックアップとメモリ</strong>は翻訳済みのファイルを復元し、最初のバックアップは自動でロックされます。</span></dd>
+            </div>
+          </dl>
+
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="ja">個人利用と共有</span></h2>
+            <p data-lang="ja">この方法で作った翻訳は個人利用向けです。ゲームのストーリー、テキスト、アートの権利は開発者にあります。翻訳パッチを公開して共有する前に（たとえばLexiのパッチ<code>.zip</code>書き出しを使う場合）、開発者の許可を得てください。</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ (same text as the FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="ja">FAQ <span>/</span> Unreal Engine翻訳</span></p>
+          <h2 id="faq-title"><span data-lang="ja">かんたん回答<em>。</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="ja">Lexi Game Translatorは無料ですか？</span></summary>
+            <p data-lang="ja">はい。Basicは永久に無料で、アカウントやサインインは不要です。キー不要の内蔵GoogleとMicrosoft Edgeの翻訳チェーン（自分のキーを使えばBingとYandexも利用可）に加え、自分のAPIキーまたはローカルモデル（Ollama、LM Studio、llama.cpp）を使う標準AI（無料）も含まれます。任意のLexi Pro（買い切り・永久版 $19.99、またはPatreonで月額 $6）では、最適化AI Studioエンジン、ハンズフリーのHDライブ画面OCR、一括処理に対応した完全版の画像スタジオが利用できます。PCごとに一度だけ、3日間のPro無料試用も利用できます。UE4SSは、無料のオープンソースツール（MITライセンス）です。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">どのUnreal Engineゲームに対応していますか？</span></summary>
+            <p data-lang="ja">Windows向けのシングルプレイのUnreal Engine 4と5のゲームに対応します。ゲームが読めるローカライズファイル（<code>.locres</code>または<code>.po</code>。単体のファイル、または暗号化されていない<code>.pak</code>内）を同梱している場合、Lexiはそれらを直接翻訳します。そうでない場合は、オートパイロットがUE4SS Modローダーをセットアップし、ゲームの実行中にテキストを収集します。この方法には、ゲームの64ビットの<code>*-Win64-Shipping.exe</code>が必要です。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">Lexiはゲーム本体のファイルを変更しますか？</span></summary>
+            <p data-lang="ja">ゲーム本来の<code>.pak</code>アーカイブが書き換えられることはありません。翻訳された<code>.pak</code>の内容は、<code>Content/Paks/~mods/</code>内の別のパッチファイルに入り、UE4SSとLexiのModはゲームの<code>.exe</code>の隣に追加されます。単体の<code>.locres</code>や<code>.po</code>ファイルは、その場で編集されます。Lexiが置き換えるファイルは、すべて先にバックアップされ、追加するファイルはすべて記録されるので、あとで削除できます。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">オンラインゲームやチート対策付きのゲームも翻訳できますか？</span></summary>
+            <p data-lang="ja">いいえ。ゲームフォルダ内にEasyAntiCheatやBattlEyeが見つかった場合、UE4SSのセットアップとテキストの自動収集はブロックされ、フォントパッチも提供されません。UE4SSのようなModローダーは、シングルプレイのゲーム向けです。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">文字が四角で表示されます。どうすればいいですか？</span></summary>
+            <p data-lang="ja">多くのUnrealのゲームには、開発者が必要とした文字しか含まれていません。オートパイロットはゲームのフォントを確認し、Lexiの同梱フォントがあなたの言語をカバーしている場合は、フォントパッチを提案します。これは、あなたの文字を含むフォントに入れ替える、<code>~mods/</code>内の追加パッチファイルです。英語や右から左へ書く言語には提供されず、ドット絵のフォントは既定で手を加えません。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">UE4SSとパッチを元に戻すには、どうすればいいですか？</span></summary>
+            <p data-lang="ja">ライブ翻訳ブリッジのカードで「アンインストール」を押すと、LexiがインストールしたUE4SSとLexiのファイルが削除され、置き換えていたファイルが元に戻ります。フォントパッチには専用の「フォントパッチをアンインストール」ボタンがあり、翻訳済みのファイルは「バックアップとメモリ」で復元できます。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">翻訳を他の人と共有できますか？</span></summary>
+            <p data-lang="ja">Lexiは翻訳パッチを.zipファイルとして書き出せますが、ゲームのテキストの権利は開発者にあります。翻訳は個人利用にとどめ、翻訳パッチを公開して共有する前に開発者の許可を得てください。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="ja">あなたの言語でプレイする準備はできましたか<em>？</em></span></h2>
+          <p data-lang="ja">Lexi Game TranslatorはWindows 10と11向けに無料でダウンロードできます。18エンジン対応、キー不要の無料翻訳、自動バックアップ付きで、Basicはアカウント不要です。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="ja">Windows版をダウンロード</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/ja/lexi-game-translator/">
+              <span data-lang="ja"><span lang="en">Lexi Game Translator</span>について</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/ja/install-help/">
+              <span data-lang="ja">インストールヘルプ</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="ja">その他の翻訳ガイド</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyのゲームを翻訳する方法</span></a></h3>
+              <p data-lang="ja">ビジュアルノベル向け：タグ、変数、フォントに対応し、ゲーム内の言語切り替えも可能です。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）のゲームを翻訳する方法</span></a></h3>
+              <p data-lang="ja">MV、MZ、VX Ace、VX、XP、2000/2003：制御文字、プラグイン、文字コードに対応します。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityのゲームを翻訳する方法</span></a></h3>
+              <p data-lang="ja">MonoとIL2CPPのゲームに対応。オートパイロット、BepInEx、XUnity.AutoTranslator、ライブブリッジを利用できます。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">WOLF RPG Editor（ウディタ）のゲームを翻訳する方法</span></a></h3>
+              <p data-lang="ja">Data.wolf、マップ、コモンイベント、データベースに対応し、Shift-JISのチェックも行います。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/supported-engines/"><span data-lang="ja">対応する全18エンジン</span></a></h3>
+              <p data-lang="ja">各エンジンの見分け方、翻訳される内容、制限事項を紹介します。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="/ja/supported-engines/"><span data-lang="ja">対応エンジン</span></a></li>
+    <li><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a></li>
+    <li><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a></li>
+    <li><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a></li>
+    <li><a href="/ja/unreal-engine-translation-guide/"><span data-lang="ja">Unreal Engineガイド</span></a></li>
+    <li><a href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></a></li>
+    <li><a href="/ja/live-ocr-image-studio-guide/"><span data-lang="ja">ライブOCRと画像スタジオ</span></a></li>
+    <li><a href="/ja/ai-ollama-setup-guide/"><span data-lang="ja">AIとOllamaのガイド</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

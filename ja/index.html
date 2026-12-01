@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="ja" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-site-verification" content="2-Ozz49VGwmR-oMvTXfSZKqWav2rCrD_d-03cdCN0z0">
+<meta name="google-site-verification" content="AyXN3gnkWkytdq171KN4DKlQUI12HOnq7dPVPM1uQB0">
+<title>Lexi Apps — Windows用デスクトップソフトをダウンロード</title>
+<meta name="description" content="Windows 10/11向けLexi Apps：ゲーム翻訳ツールLexi Game Translator（18エンジン対応）、Lexi Download Manager、LexiDictateをダウンロード。">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi Apps — 言葉が、動き出す">
+<meta property="og:description" content="Windows向けの三つの特化型デスクトップツール：Lexi Game Translator（18エンジン対応）、Lexi Download Manager、LexiDictate。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://lexiapps.dev/ja/">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="Lexi Apps — 言葉が、動き出す">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lexiapps.dev/img/share.jpg">
+<link rel="canonical" href="https://lexiapps.dev/ja/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://lexiapps.dev/#org","name":"Lexi Apps","url":"https://lexiapps.dev/","logo":"https://lexiapps.dev/logo.svg","email":"lexiapps@protonmail.com","sameAs":["https://github.com/lexi-apps","https://discord.gg/HN9eWThUn2","https://www.patreon.com/cw/LexiApps","https://buymeacoffee.com/lexiapps"]},
+{"@type":"WebSite","@id":"https://lexiapps.dev/#website","name":"Lexi Apps","url":"https://lexiapps.dev/","inLanguage":["en","tr"],"publisher":{"@id":"https://lexiapps.dev/#org"}}
+]}
+</script>
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three-0.160.0/three.module.js" } }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__box">
+    <svg class="mark mark--intro" viewBox="0 0 32 32">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <div class="loader__label" lang="en"><span>LEXI APPS</span><span><span data-lang="ja">レキシコンを組み立て中</span></span></div>
+    <div class="loader__bar"><i></i></div>
+  </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Lexi Apps、ページの先頭に戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>LEXI APPS</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="ja">アプリ</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="ja">ガイド</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">全18エンジン</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <a href="#principles"><span data-lang="ja">基本方針</span></a>
+      <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
+  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
+  <div class="hud__rail"><i id="hud-bar"></i></div>
+</div>
+
+<main id="top" tabindex="-1">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <p class="eyebrow r" style="--i:0">
+        <span data-lang="ja">LEXI APPS <span>/</span> WINDOWS用ソフトウェア</span>
+      </p>
+      <h1 id="hero-title">
+        <span class="line"><span class="r" style="--i:1"><span data-lang="ja">言葉が、</span></span></span>
+        <span class="line"><span class="r" style="--i:2"><span data-lang="ja">いま、</span></span></span>
+        <span class="line"><span class="r" style="--i:3"><span data-lang="ja">動き出す<em>。</em></span></span></span>
+      </h1>
+      <p class="lede r" style="--i:4" data-lang="ja">Lexiは<em>レキシコン</em>（語彙・辞書）に由来します。私たちは、18のゲームエンジンに対応した翻訳ツール、高速ダウンロードマネージャー、システム全体で使える音声入力という、用途を絞った三つのWindowsツールを作っています。</p>
+      <ul class="pick r" style="--i:5" aria-label="アプリ一覧">
+        <li>
+          <a class="pick__item pick__item--main" href="/ja/lexi-game-translator/" target="_blank" rel="noopener">
+            <span class="pick__name" lang="en">Lexi Game Translator</span>
+            <span class="pick__what"><span data-lang="ja">ゲーム翻訳 &middot; 18エンジン &middot; Basicは&nbsp;無料</span></span>
+            <span class="pick__go" aria-hidden="true">&nearr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="pick__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener">
+            <span class="pick__name" lang="en">Lexi Download Manager</span>
+            <span class="pick__what"><span data-lang="ja">ダウンロード高速化 &middot; 100%&nbsp;無料</span></span>
+            <span class="pick__go" aria-hidden="true">&nearr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="pick__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener">
+            <span class="pick__name" lang="en">LexiDictate</span>
+            <span class="pick__what"><span data-lang="ja">音声入力 &middot; フリーウェア</span></span>
+            <span class="pick__go" aria-hidden="true">&nearr;</span>
+          </a>
+        </li>
+      </ul>
+      <a class="more hero__all r" style="--i:6" href="#apps">
+        <span data-lang="ja">3つのアプリを比較</span>
+        <span aria-hidden="true">&darr;</span>
+      </a>
+    </div>
+    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
+      <span data-lang="ja">スクロールして中心部へ</span>
+    </p>
+  </section>
+
+  <section class="flight" aria-label="トランジション">
+    <p class="flight__caption">
+      <span data-lang="ja">ひとつの核 <span>—</span> 三つのツール</span>
+    </p>
+  </section>
+
+  <!-- ============ A. Three Apps Showcase ============ -->
+  <section class="apps" id="apps" aria-labelledby="apps-title">
+    <header class="apps__head reveal">
+      <p class="eyebrow">
+        <span data-lang="ja">アプリ <span>/</span> WINDOWS 10 &amp; 11（64ビット）</span>
+      </p>
+      <h2 id="apps-title">
+        <span data-lang="ja">ツールを選ぶ<em>。</em></span>
+      </h2>
+    </header>
+
+    <div class="apps__grid apps__grid--three">
+      <!-- 01: Lexi Game Translator -->
+      <article class="app reveal" aria-labelledby="app-1">
+        <div class="app__meta"><span>01</span><span><span data-lang="ja">18エンジン &middot; Windows</span></span></div>
+        <a class="app__shot" href="/img/translator/01-overview.webp" data-lightbox><img src="/img/home/translator.webp" width="800" height="500" loading="lazy" decoding="async" alt="Ren&#x27;Pyの翻訳が完了した状態を表示するLexi Game Translatorの概要画面。ライブプレビュー、進捗、バックアップが見える"></a>
+        <h3 id="app-1" lang="en">LEXI GAME TRANSLATOR</h3>
+        <p class="app__lede" data-lang="ja">Ren'PyやRPG MakerからUnity、Unreal、Godotまで、18のエンジンのゲームを翻訳します。さらに、透過オーバーレイ付きのライブ画面OCR、オフラインの画像・CG翻訳スタジオ、オートパイロットによるセットアップ、自動フォントパッチ、自動バックアップを備えています。</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ja">BASIC</span></dt>
+            <dd><span data-lang="ja">永久に無料。18エンジン対応、キー不要のGoogle + Edgeチェーン、標準AI（無料。自分のキーまたはローカルモデル）、クリップボードブリッジ、ワンスキャンOCR、画像スタジオのプレビュー。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">LEXI PRO</span></dt>
+            <dd><span data-lang="ja">買い切り・永久版 $19.99（itch.io、Buy Me a Coffee、Patreon Shop）、またはPatreonで月額 $6。AI Studioエンジン、HDライブOCR、完全版の画像スタジオが使えるようになります。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">エンジン</span></dt>
+            <dd><span data-lang="ja">18のゲームエンジン、オートパイロットとライブブリッジ、ライブ画面OCR、自動フォントパッチ。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">インターフェース</span></dt>
+            <dd><span data-lang="ja">12のインターフェース言語（右から左へ書くアラビア語を含む）、ダークテーマとライトテーマ。</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="/ja/lexi-game-translator/" target="_blank" rel="noopener">
+            <span data-lang="ja">詳細</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+            <span data-lang="ja">Windows版をダウンロード</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+        <p class="app__guides">
+          <span class="app__guides-k"><span data-lang="ja">ガイド</span></span>
+          <a href="/ja/renpy-translation-guide/" aria-label="Ren&#x27;Py翻訳ガイド"><span lang="en">Ren'Py</span></a>
+          <a href="/ja/rpg-maker-translation-guide/" aria-label="RPG Maker（RPGツクール）翻訳ガイド"><span lang="en">RPG Maker</span></a>
+          <a href="/ja/unity-translation-guide/" aria-label="Unity翻訳ガイド"><span lang="en">Unity</span></a>
+          <a href="/ja/unreal-engine-translation-guide/" aria-label="Unreal Engine翻訳ガイド"><span lang="en">Unreal</span></a>
+          <a href="/ja/wolf-rpg-translation-guide/" aria-label="WOLF RPG（ウディタ）翻訳ガイド"><span lang="en">WOLF RPG</span></a>
+          <a href="/ja/supported-engines/" aria-label="対応する全18エンジン"><span data-lang="ja">すべてのエンジン</span></a>
+        </p>
+      </article>
+
+      <!-- 02: Lexi Download Manager -->
+      <article class="app reveal" aria-labelledby="app-2">
+        <div class="app__meta"><span>02</span><span lang="en">Windows</span></div>
+        <a class="app__shot" href="/img/dm/main.png" data-lightbox><img src="/img/home/download-manager.webp" width="800" height="500" loading="lazy" decoding="async" alt="ダウンロード一覧、ステータス、カテゴリのサイドバー、ファイル詳細パネルを表示したLexi Download Managerのメイン画面"></a>
+        <h3 id="app-2" lang="en">LEXI DOWNLOAD MANAGER</h3>
+        <p class="app__lede" data-lang="ja">Windows向けのマルチパート対応ダウンロード高速化ツールです。ブラウザのダウンロードを、ネイティブの「名前を付けて保存」ダイアログなしで取り込み、3段階のフローティング進捗ウィンドウを表示します。25以上の対応ファイルホスト（200以上のミラー）、1,000以上の動画サイト、自動字幕付きの複数話シリーズ一括取得とオプションのロスレスFFmpeg結合、途切れに強いHLSストリーム、スマートなDebridルーティング、複数キュー、広告ゼロのトレントにも対応しています。</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ja">価格</span></dt>
+            <dd><span data-lang="ja">100%無料。広告なし、アカウント不要。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">エンジン</span></dt>
+            <dd><span data-lang="ja">マルチパートaria2c、複数キュー、yt-dlp、HLS、BitTorrent。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">ホスト</span></dt>
+            <dd><span data-lang="ja">Debrid（RD/AD/TorBox）＋ 25以上のネイティブホストと200以上のミラー（Mega、Gofile、Pixeldrain、Buzzheavier、Google Drive、Yandex、Bunkrなど）＋ Click'n'Load 2。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">パッケージ</span></dt>
+            <dd><span data-lang="ja">Windowsインストーラー、Chrome ウェブストア、Firefox アドオン（＋同梱ファイル）。</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="/ja/lexi-download-manager/" target="_blank" rel="noopener">
+            <span data-lang="ja">詳細</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+            <span data-lang="ja">Windows版をダウンロード</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- 03: LexiDictate -->
+      <article class="app reveal" aria-labelledby="app-3">
+        <div class="app__meta"><span>03</span><span lang="en">Windows</span></div>
+        <a class="app__shot" href="/lexi-dictate/assets/screenshots/general.png" data-lightbox><img src="/img/home/dictate.webp" width="800" height="500" loading="lazy" decoding="async" alt="「全般」「ショートカット」「APIキープール」の各セクションを表示したLexiDictateの設定ウィンドウ"></a>
+        <h3 id="app-3" lang="en">LEXIDICTATE</h3>
+        <p class="app__lede" data-lang="ja">Gemini LiveとFlashを活用し、Windowsのあらゆる入力欄で使えるサブ秒の音声入力に対応。さらに、画面上で選択したテキストをすばやく翻訳（フローティングアイコンまたは<code>Alt + Q</code>）、TR/EN音声コマンド、自分のAPIキーを使ったワンクリック再試行も備えています。</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="ja">価格</span></dt>
+            <dd><span data-lang="ja">フリーウェア。ご自身のGoogle AI Studioキーを使います。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">エンジン</span></dt>
+            <dd><span data-lang="ja">サブ秒のライブストリーム＋オプションの全音声検証。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">モード</span></dt>
+            <dd><span data-lang="ja">スマート、逐語、音声コマンド、14言語対応、選択範囲の翻訳。</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="ja">デスクトップ</span></dt>
+            <dd><span data-lang="ja">選択アイコン（Alt + Q）、サイズ変更できるカプセル、RAM再試行、ゲームモード。</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="/ja/lexi-dictate/" target="_blank" rel="noopener">
+            <span data-lang="ja">詳細</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+            <span data-lang="ja">Windows版をダウンロード</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="deep">
+
+  <!-- ============ A2. Translation guides ============ -->
+  <section class="sec guides" id="guides" aria-labelledby="guides-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ja">翻訳ガイド <span>/</span> LEXI GAME TRANSLATOR</span>
+        </p>
+        <h2 id="guides-title">
+          <span data-lang="ja">ゲームを翻訳する手順を、順を追って<em>。</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="ja">Lexi Game Translatorでゲームを自分の言語に翻訳するための、無料のステップバイステップガイドです。</p>
+      </header>
+      <ul class="guides__grid reveal">
+        <li>
+          <a class="guide-card" href="/ja/renpy-translation-guide/">
+            <span class="guide-card__n">01</span>
+            <span class="guide-card__name" lang="en">Ren'Py</span>
+            <span class="guide-card__what"><span data-lang="ja">ビジュアルノベル向け：タグ、変数、フォントに対応し、ゲーム内の言語切り替えも可能です。</span></span>
+            <span class="guide-card__go"><span data-lang="ja">ガイドを読む</span> <span aria-hidden="true">&rarr;</span></span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card" href="/ja/rpg-maker-translation-guide/">
+            <span class="guide-card__n">02</span>
+            <span class="guide-card__name" lang="en">RPG Maker</span>
+            <span class="guide-card__what"><span data-lang="ja">MV、MZ、VX Ace、VX、XP、2000/2003：制御文字、プラグイン、文字コードに対応します。</span></span>
+            <span class="guide-card__go"><span data-lang="ja">ガイドを読む</span> <span aria-hidden="true">&rarr;</span></span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card" href="/ja/unity-translation-guide/">
+            <span class="guide-card__n">03</span>
+            <span class="guide-card__name" lang="en">Unity</span>
+            <span class="guide-card__what"><span data-lang="ja">MonoとIL2CPPのゲームに対応。オートパイロット、BepInEx、XUnity.AutoTranslator、ライブブリッジを利用できます。</span></span>
+            <span class="guide-card__go"><span data-lang="ja">ガイドを読む</span> <span aria-hidden="true">&rarr;</span></span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card" href="/ja/unreal-engine-translation-guide/">
+            <span class="guide-card__n">04</span>
+            <span class="guide-card__name" lang="en">Unreal Engine</span>
+            <span class="guide-card__what"><span data-lang="ja">UE4とUE5：.locresテーブル、別枠の~modsパッチ、UE4SSオートパイロット、フォントパッチに対応します。</span></span>
+            <span class="guide-card__go"><span data-lang="ja">ガイドを読む</span> <span aria-hidden="true">&rarr;</span></span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card" href="/ja/wolf-rpg-translation-guide/">
+            <span class="guide-card__n">05</span>
+            <span class="guide-card__name" lang="en">WOLF RPG</span>
+            <span class="guide-card__what"><span data-lang="ja">Data.wolf、マップ、コモンイベント、データベースに対応し、Shift-JISのチェックも行います。</span></span>
+            <span class="guide-card__go"><span data-lang="ja">ガイドを読む</span> <span aria-hidden="true">&rarr;</span></span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card guide-card--all" href="/ja/supported-engines/">
+            <span class="guide-card__n">18</span>
+            <span class="guide-card__name"><span data-lang="ja">すべてのエンジン</span></span>
+            <span class="guide-card__what"><span data-lang="ja">自分のゲームでも使えますか？ 全18エンジンの見分け方、翻訳される内容、制限事項を紹介します。</span></span>
+            <span class="guide-card__go"><span data-lang="ja">全エンジンを見る</span> <span aria-hidden="true">&rarr;</span></span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ B. Brand Principles ============ -->
+  <section class="sec" id="principles" aria-labelledby="pr-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ja">設計の原則 <span>/</span> LEXI APPS</span>
+        </p>
+        <h2 id="pr-title">
+          <span data-lang="ja">あなたのPCのために<em>。</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="ja">Lexiのツールはどれも、Windows上で同じ設計ルールに従っています。素早い起動、データはローカルで自分のもの、余計な視覚ノイズなし。</p>
+      </header>
+
+      <dl class="index reveal" aria-labelledby="pr-title">
+        <div>
+          <dt><span data-lang="ja">ローカルファースト</span></dt>
+          <dd>
+            <span data-lang="ja">データベース、翻訳メモリ、ダウンロードキュー、保存したキーやパスワードは、すべてあなたのPCの中にあります。作業とあなたの間にクラウド中継はありません。</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ja">広告ゼロ</span></dt>
+          <dd>
+            <span data-lang="ja">バナー、トラッキングピクセル、テレメトリ送信、同梱のサードパーティ製アドウェアは、どのインストーラーにもありません。</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ja">ロックインなし</span></dt>
+          <dd>
+            <span data-lang="ja">Lexi Download Manager、LexiDictate、Lexi Game Translator Basicは、アカウントを作らなくてもインストール後すぐに使えます。</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ja">安全なバックアップ</span></dt>
+          <dd>
+            <span data-lang="ja">ゲームフォルダを変更する前や、データベースのスキーマを移行する前に、Lexiが自動でローカルバックアップを作成するので、作業が失われることはありません。</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ja">自動更新</span></dt>
+          <dd>
+            <span data-lang="ja">各アプリは公式のGitHub Releasesで新しいバージョンを確認し、バックグラウンドできれいに更新します。</span>
+          </dd>
+        </div>
+        <div>
+          <dt><span data-lang="ja">直接サポート</span></dt>
+          <dd>
+            <span data-lang="ja">秘密情報を自動で伏せ字にする診断レポート機能を内蔵。メールでの直接連絡も可能です：<code>lexiapps@protonmail.com</code>。</span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ C. FAQ ============ -->
+  <section class="sec faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="ja">FAQ <span>/</span> LEXI APPS</span>
+        </p>
+        <h2 id="faq-title">
+          <span data-lang="ja">かんたん回答<em>。</em></span>
+        </h2>
+      </header>
+      <div class="faq__list reveal">
+        <details>
+          <summary>
+            <span data-lang="ja">アプリは本当に無料ですか？</span>
+          </summary>
+          <p data-lang="ja">Lexi Download ManagerとLexiDictateは無料で、有料プランはありません。Lexi Game Translator Basicは永久に無料で、18のゲームエンジンに対応し、キー不要のGoogle + Microsoft Edgeチェーン、標準AI（無料。自分のAPIキーまたはローカルのOllama/LM Studio/llama.cpp）、クリップボードブリッジ、0 MBのWindows OCR（ワンスキャン）、画像スタジオのプレビューと単発の高速保存が含まれます。オプションのLexi Proは、買い切り・永久ライセンス（itch.io、Buy Me a Coffee、Patreon Shopでの発売記念価格 $19.99）、またはPatreonで月額 $6で利用でき、最適化AI Studioエンジン、ハンズフリーのHDライブ画面OCR、ローカルLaMa AIによる除去を備えた完全版の画像・CGスタジオの一括処理が使えます（開発を支援する任意の月額 $4のLexi Supporterもあります）。</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ja">Lexiのアプリを使うのにアカウントは必要ですか？</span>
+          </summary>
+          <p data-lang="ja">Lexi Download Manager、LexiDictate、Lexi Game Translator Basicには、アカウントもサインインも不要です。Lexi Pro Lifetimeは、Lexi内で一度だけコードまたは署名付きキーを入力すれば有効になります（月ごとのログインはありません）。Patreonのサインインを使うのは、任意の月額Patreonプランだけです。</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ja">Windowsに「Windows によって PC が保護されました」と表示されます。どうすればいいですか？</span>
+          </summary>
+          <p data-lang="ja">インストーラーを初めて実行するとき、実行ファイルにまだコード署名がないため、Windows SmartScreenがこの警告を表示することがあります（コード署名証明書は有料です）。<strong>詳細情報</strong>をクリックし、<strong>実行</strong>を選んでください。ダウンロードは必ず公式のGitHub Releasesから行ってください。<a href="/ja/install-help/">手順ガイド</a>。</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ja">Lexi Appsを支援するにはどうすればいいですか？</span>
+          </summary>
+          <p data-lang="ja"><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a>（一度きりのチップ）または<a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a>（月額メンバーシップ）で、継続的な開発とコード署名証明書の費用を支援していただけます。</p>
+        </details>
+        <details>
+          <summary>
+            <span data-lang="ja">不具合の報告や質問はどこからできますか？</span>
+          </summary>
+          <p data-lang="ja">どのアプリにも、設定／バージョン情報の中に<strong>問題を報告</strong>ツールが内蔵されており、個人のパスやキーは自動で伏せ字にされます。<strong>lexiapps@protonmail.com</strong>に直接メールを送ることもできます。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+
+<!-- ============ D. Final call + footer ============ -->
+<footer class="final" id="get" aria-labelledby="final-title">
+  <div class="final__inner">
+    <p class="eyebrow reveal">
+      <span data-lang="ja">LEXI APPS <span>/</span> WINDOWS用ソフトウェア</span>
+    </p>
+    <h2 id="final-title" class="reveal">
+      <span data-lang="ja">お好みのツールを<em>。</em></span>
+    </h2>
+    <ul class="final__list reveal">
+      <li>
+        <a href="/ja/lexi-game-translator/" target="_blank" rel="noopener">
+          <span class="final__n">01</span>
+          <span class="final__name" lang="en">LEXI GAME TRANSLATOR</span>
+          <span class="final__meta">
+            <span data-lang="ja">18エンジン &middot; Windows &middot; Basicは無料</span>
+          </span>
+          <span class="final__go">
+            <span data-lang="ja">詳しく見る</span>
+            <span aria-hidden="true">&rarr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="/ja/lexi-download-manager/" target="_blank" rel="noopener">
+          <span class="final__n">02</span>
+          <span class="final__name" lang="en">LEXI DOWNLOAD MANAGER</span>
+          <span class="final__meta">
+            <span data-lang="ja">Windows &middot; 100%無料</span>
+          </span>
+          <span class="final__go">
+            <span data-lang="ja">詳しく見る</span>
+            <span aria-hidden="true">&rarr;</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="/ja/lexi-dictate/" target="_blank" rel="noopener">
+          <span class="final__n">03</span>
+          <span class="final__name" lang="en">LEXIDICTATE</span>
+          <span class="final__meta">
+            <span data-lang="ja">Windows &middot; フリーウェア</span>
+          </span>
+          <span class="final__go">
+            <span data-lang="ja">詳しく見る</span>
+            <span aria-hidden="true">&rarr;</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </div>
+  <div class="foot">
+    <a class="brand" href="#top" aria-label="Lexi Apps、ページの先頭に戻る" lang="en">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+        <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+      </svg>
+      <span>LEXI APPS</span>
+    </a>
+    <ul>
+      <li><a href="/ja/lexi-game-translator/" target="_blank" rel="noopener">Game Translator</a></li>
+      <li><a href="/ja/lexi-download-manager/" target="_blank" rel="noopener">Download Manager</a></li>
+      <li><a href="/ja/lexi-dictate/" target="_blank" rel="noopener" lang="en">LexiDictate</a></li>
+      <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+      <li><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a></li>
+      <li><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a></li>
+      <li><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a></li>
+      <li><a href="/ja/unreal-engine-translation-guide/"><span data-lang="ja">Unreal Engineガイド</span></a></li>
+      <li><a href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></a></li>
+      <li><a href="/ja/supported-engines/"><span data-lang="ja">対応エンジン</span></a></li>
+      <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+      <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+      <li><a href="https://github.com/lexi-apps" rel="noopener" lang="en">GitHub</a></li>
+      <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+    </ul>
+    <p lang="en">&copy; 2026 Lexi Apps</p>
+  </div>
+</footer>
+
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

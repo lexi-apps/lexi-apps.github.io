@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="pt-BR" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unity Auto Translate: traduza jogos Unity (Mono e IL2CPP)</title>
+<meta name="description" content="Guia Unity Auto Translate: o Lexi Game Translator instala BepInEx e XUnity.AutoTranslator com sua aprovação e traduz jogos Unity (Mono/IL2CPP). Grátis.">
+<link rel="canonical" href="https://lexiapps.dev/pt-br/unity-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/unity-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/unity-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/unity-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/unity-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/unity-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/unity-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/unity-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/unity-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/unity-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Unity Auto Translate: traduza jogos Unity (Mono e IL2CPP)">
+<meta property="og:description" content="Guia Unity Auto Translate: o Lexi Game Translator instala BepInEx e XUnity.AutoTranslator com sua aprovação e traduz jogos Unity (Mono/IL2CPP). Grátis.">
+<meta property="og:url" content="https://lexiapps.dev/pt-br/unity-translation-guide/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aplicativo Lexi Game Translator: visão geral de um jogo traduzido">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Unity Auto Translate: traduza jogos Unity (Mono e IL2CPP)">
+<meta name="twitter:description" content="Guia Unity Auto Translate: o Lexi Game Translator instala BepInEx e XUnity.AutoTranslator com sua aprovação e traduz jogos Unity (Mono/IL2CPP). Grátis.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="pt-br">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Como traduzir um jogo Unity, passo a passo",
+      "description": "Um guia grátis, passo a passo, para traduzir jogos Unity com o Lexi Game Translator: o Piloto automático instala o BepInEx e o XUnity.AutoTranslator com a sua aprovação, extrai os textos empacotados em modo somente leitura e traduz as linhas novas ao vivo enquanto você joga.",
+      "inLanguage": "pt-BR",
+      "url": "https://lexiapps.dev/pt-br/unity-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/pt-br/unity-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-11-27",
+      "dateModified": "2026-12-01",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/pt-br/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guia de tradução de Unity",
+          "item": "https://lexiapps.dev/pt-br/unity-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "O Lexi Game Translator é gratuito?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. O nível Basic é grátis para sempre, não exige conta nem login e inclui a cadeia integrada Google e Microsoft Edge, sem chave (além de Bing e Yandex com a sua própria chave), bem como a AI padrão grátis com a sua própria chave de API ou modelos locais (Ollama, LM Studio, llama.cpp). O Lexi Pro opcional ($19.99 pagos uma só vez na versão Vitalícia ou $6/mês no Patreon) libera o Motor AI Studio otimizado, o OCR de tela ao vivo em HD sem as mãos e o Image Studio completo em lote, com um teste grátis único de 3 dias do Pro por computador. O BepInEx e o XUnity.AutoTranslator são ferramentas gratuitas de código aberto."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Funciona com jogos Mono e IL2CPP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. O Lexi detecta se um jogo Unity usa Mono ou IL2CPP e se é de 32 ou 64 bits, e instala os pacotes oficiais correspondentes do BepInEx e do XUnity.AutoTranslator depois que você aprova o download."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O Lexi modifica os arquivos do próprio jogo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Não. Os arquivos .assets, bundle, .dll e global-metadata.dat são apenas lidos, nunca gravados. O Lexi adiciona à pasta do jogo os arquivos do BepInEx e do XUnity.AutoTranslator, registra cada arquivo que instala, faz backup de qualquer arquivo que substituiria e remove todos com Desinstalar, mantendo as suas traduções."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Posso traduzir jogos online ou jogos com anti-cheat?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Não. Se o Lexi encontrar um software anti-cheat, como EasyAntiCheat ou BattlEye, na pasta do jogo, a configuração automática do plugin é bloqueada. Carregadores de mods como o BepInEx são feitos para jogos single-player."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "As letras aparecem como quadradinhos. O que posso fazer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Os jogos Unity só contêm as letras de que o desenvolvedor precisou. A verificação de Unity do Lexi mostra se o jogo usa TextMeshPro e se o XUnity.AutoTranslator tem uma fonte reserva definida. Para jogos com TextMeshPro, você precisa de um asset de fonte TextMeshPro com as suas letras na pasta de fontes do BepInEx; o Lexi não baixa fontes para jogos Unity."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Preciso de internet enquanto jogo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "As linhas já traduzidas são carregadas de arquivos na pasta do jogo. Os textos novos que aparecem enquanto você joga são traduzidos pela Ponte ao vivo com o mecanismo que você escolheu: mecanismos online precisam de internet, enquanto um modelo de IA local (grátis no Basic) funciona offline."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Posso compartilhar minha tradução com outras pessoas?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O Lexi pode exportar um patch de tradução como arquivo .zip, mas o texto do jogo pertence ao desenvolvedor. Traduza para uso próprio e peça permissão ao desenvolvedor antes de compartilhar um patch traduzido publicamente."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="pt-br">Ir para o conteúdo</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps, de volta ao início" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="pt-br">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Principal">
+      <a class="nav-home" href="/pt-br/"><span aria-hidden="true">←</span> <span data-lang="pt-br">Início</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="pt-br">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/pt-br/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="pt-br">Guias</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/pt-br/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="pt-br">Guia do Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="pt-br">Guia do RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/pt-br/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="pt-br">Guia do Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="pt-br">Guia do Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="pt-br">Guia do WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="pt-br">Todas as 18 engines</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="pt-br">OCR ao vivo &amp; Image Studio</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="pt-br">IA grátis &amp; configuração do Ollama</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="pt-br">Apoie</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Entrar na comunidade do Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Apoie no Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="pt-br">Configurações</span></span>
+      <button type="button" class="dd__btn" aria-label="Idioma">
+        <span id="lang-cur">PT</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/unity-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/unity-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/unity-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/pt-br/unity-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/unity-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/unity-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/unity-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/unity-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Cor de destaque">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Trilha de navegação">
+            <p class="g-crumbs"><a href="/pt-br/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="pt-br">Guia de tradução de Unity</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="pt-br">Guia <span>/</span> Unity (Mono &amp; IL2CPP) <span>/</span> Passo a passo</span></p>
+          <h1 id="g-title"><span data-lang="pt-br">Como traduzir um jogo Unity, passo a passo<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="pt-br">O Unity é uma das engines mais populares para jogos indie e comerciais — e uma das mais difíceis de traduzir, porque o texto costuma ficar empacotado dentro de arquivos compilados. Este guia explica o porquê e mostra como o <strong>Piloto automático</strong> do <strong>Lexi Game Translator</strong> configura para você as ferramentas gratuitas de código aberto <strong>BepInEx</strong> e <strong>XUnity.AutoTranslator</strong>, pré-traduz o texto empacotado e traduz as linhas novas ao vivo enquanto você joga — sem editar os arquivos do próprio jogo.</p>
+          <nav class="g-toc" aria-label="Nesta página">
+            <a href="#why"><span data-lang="pt-br">Por que é complicado</span></a>
+            <a href="#before"><span data-lang="pt-br">Antes de começar</span></a>
+            <a href="#steps"><span data-lang="pt-br">Passo a passo</span></a>
+            <a href="#fonts"><span data-lang="pt-br">Fontes</span></a>
+            <a href="#tips"><span data-lang="pt-br">Dicas</span></a>
+            <a href="#faq"><span data-lang="pt-br">Perguntas frequentes</span></a>
+          </nav>
+        </header>
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="g-video-wrap">
+            <video controls playsinline preload="metadata" poster="/img/guides/guide_v2_poster.webp">
+              <source src="/img/guides/guide_v2_unity_unreal_autopilot.mp4" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="pt-br">Guia em vídeo de 26 s</span></span>
+            <span><span data-lang="pt-br">O Piloto automático do Unity em ação: configuração automática do BepInEx + XUnity, extração de textos empacotados e tradução dentro do jogo com a Ponte ao vivo.</span></span>
+          </figcaption>
+        </figure>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/img/guides/04_unity_autopilot.webp" data-lightbox>
+            <img src="/img/guides/04_unity_autopilot.webp" width="2160" height="1350" decoding="async" alt="Cartão do Piloto automático para Unity Mono no Lexi Game Translator, com o plugin BepInEx e XUnity pronto, textos empacotados extraídos e os botões Traduzir agora e Abrir jogo com ponte ao vivo">
+          </a>
+          <figcaption>
+            <span data-lang="pt-br">Piloto automático do Unity — plugin pronto, textos empacotados extraídos, Ponte ao vivo a um clique</span>
+            <span class="g-zoom-hint"><span data-lang="pt-br">Clique para ampliar</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why Unity is tricky -->
+        <section class="g-block g-prose" aria-labelledby="why">
+          <h2 id="why"><span data-lang="pt-br">Por que traduzir um jogo Unity é complicado</span></h2>
+          <p data-lang="pt-br">Um jogo Unity não tem um único arquivo de script que você possa abrir e editar. O texto dele pode estar em três lugares bem diferentes:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">Arquivos de localização</span></h3>
+              <p data-lang="pt-br">Alguns jogos trazem arquivos de idioma legíveis em <code>.po</code>, <code>.csv</code> ou <code>.json</code>, geralmente em <code>&lt;Game&gt;_Data/StreamingAssets</code>. Este é o caso fácil.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">Assets empacotados</span></h3>
+              <p data-lang="pt-br">A maior parte dos diálogos e dos textos de interface é serializada em arquivos binários <code>.assets</code> ou em asset bundles como o <code>data.unity3d</code>, muitas vezes compactados.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">Código compilado</span></h3>
+              <p data-lang="pt-br">O texto escrito direto no código do jogo vai parar no <code>Assembly-CSharp.dll</code> (builds Mono) ou no <code>global-metadata.dat</code>, ao lado do <code>GameAssembly.dll</code> (builds IL2CPP).</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">Fontes</span></h3>
+              <p data-lang="pt-br">Jogos Unity — principalmente os que usam TextMeshPro — costumam incluir só as letras de que o desenvolvedor precisou, então letras novas aparecem como quadradinhos vazios.</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="pt-br">Editar esses arquivos diretamente é arriscado e quebra a cada atualização do jogo. A abordagem consagrada é um tradutor em tempo de execução: o <strong>BepInEx</strong> carrega o <strong>XUnity.AutoTranslator</strong> dentro do jogo, que troca o texto na tela por traduções vindas de arquivos de texto simples. Configurar isso na mão significa escolher a build certa do BepInEx para Mono ou IL2CPP e para 32 ou 64 bits, editar um arquivo INI e coletar o texto — é exatamente isso que o <strong>Piloto automático</strong> do Lexi automatiza.</p>
+        </section>
+
+        <!-- 2. Before you start -->
+        <section class="g-block g-prose" aria-labelledby="before">
+          <h2 id="before"><span data-lang="pt-br">Antes de começar</span></h2>
+          <ul class="notes">
+            <li><span data-lang="pt-br">Um PC com <strong>Windows 10 ou 11 (64 bits)</strong>. O instalador não precisa de direitos de administrador.</span></li>
+            <li><span data-lang="pt-br">O jogo instalado no seu PC — a pasta com o <code>.exe</code> do jogo e a pasta <code>&lt;Game&gt;_Data</code> dele. Você pode soltar a pasta ou o <code>.exe</code> na janela do Lexi.</span></li>
+            <li><span data-lang="pt-br">Um jogo <strong>single-player</strong>. Jogos com anti-cheat (por exemplo EasyAntiCheat ou BattlEye) são detectados e a configuração automática é bloqueada — carregadores de mods não têm lugar em jogos online.</span></li>
+            <li><span data-lang="pt-br">Uma conexão com a internet: uma vez, para baixar o BepInEx e o XUnity.AutoTranslator de suas fontes oficiais depois que você aprovar, e para os mecanismos de tradução online.</span></li>
+          </ul>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="pt-br">Traduza um jogo Unity com o <span lang="en">Lexi Game Translator</span></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Baixe e instale o app</span></h3>
+              <p data-lang="pt-br">O Lexi Game Translator é um app gratuito para <strong>Windows 10 e 11 (64 bits)</strong>. Baixe o instalador na <a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">página oficial de Releases do GitHub</a> e execute-o. Se o Windows SmartScreen mostrar um aviso azul na primeira vez, a <a href="/pt-br/install-help/">página de ajuda de instalação</a> mostra em que clicar.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Escolha ou arraste a pasta do jogo</span></h3>
+              <p data-lang="pt-br">O Lexi reconhece o Unity e se o jogo é uma build <strong>Mono</strong> ou <strong>IL2CPP</strong>, verifica se há anti-cheat e mostra um cartão do <strong>Piloto automático</strong> que diz o que o jogo precisa. Se o jogo já traz arquivos de localização legíveis, nenhum plugin é necessário: o Lexi traduz esses arquivos diretamente — pule para a etapa 3 e clique em <strong>Traduzir</strong>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Escolha o idioma de destino e o mecanismo de tradução</span></h3>
+              <p data-lang="pt-br">Escolha o idioma de destino entre <strong>mais de 30 idiomas compatíveis</strong>. A cadeia <strong>Google + Microsoft Edge</strong>, sem chave, e a <strong>AI padrão grátis</strong> (sua própria chave de API ou Ollama / LM Studio / llama.cpp offline) são grátis no Basic; Bing e Yandex também funcionam com a sua própria chave, e o Lexi Pro acrescenta o Motor AI Studio otimizado. A IA paga na nuvem sempre mostra uma estimativa e espera a sua aprovação antes.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Clique em Preparar e traduzir</span></h3>
+              <p data-lang="pt-br">Em um jogo empacotado, o botão <strong>Preparar e traduzir</strong> do Piloto automático executa três etapas:</p>
+              <div class="g-tier-strip">
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="pt-br">1. Plugin</span></span>
+                  <p data-lang="pt-br">Depois que você aprova o download, os pacotes oficiais correspondentes do <strong>BepInEx</strong> e do <strong>XUnity.AutoTranslator</strong> são baixados, conferidos com impressões digitais SHA-256 conhecidas e instalados na pasta do jogo.</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="pt-br">2. Extrair textos fechados</span></span>
+                  <p data-lang="pt-br">O Lexi lê o texto de arquivos <code>.assets</code> e bundles, do <code>Assembly-CSharp.dll</code> ou do <code>global-metadata.dat</code> — somente leitura — e filtra o ruído técnico.</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="pt-br">3. Traduzir</span></span>
+                  <p data-lang="pt-br">As linhas são traduzidas com o seu mecanismo e gravadas como arquivos de tradução do XUnity em <code>BepInEx/Translation/&lt;language&gt;/Text/</code>.</p>
+                </div>
+              </div>
+              <p data-lang="pt-br">Os arquivos <code>.assets</code>, bundle, <code>.dll</code> e <code>.dat</code> do próprio jogo nunca são gravados. Todo arquivo que a configuração do plugin adiciona é registrado, e qualquer arquivo existente que ela substituiria recebe backup antes.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Abra o jogo com a Ponte ao vivo</span></h3>
+              <p data-lang="pt-br">Nem toda linha pode ser encontrada de antemão — nomes que você digita, mensagens geradas, textos carregados depois. Clique em <strong>Abrir jogo com ponte ao vivo</strong>: um pequeno servidor local é iniciado em <code>127.0.0.1</code> (ele não aceita conexões externas) pelo Lexi, e qualquer texto novo que o XUnity.AutoTranslator encontrar enquanto você joga é traduzido com o mecanismo e o glossário que você escolheu e salvo para a próxima vez. A ponte para automaticamente quando o jogo é fechado.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Fonts -->
+        <section class="g-block g-prose" aria-labelledby="fonts">
+          <h2 id="fonts"><span data-lang="pt-br">Fontes e quadradinhos vazios</span></h2>
+          <p data-lang="pt-br">Se o texto traduzido mostrar quadradinhos vazios, a fonte do jogo não contém as suas letras. O XUnity.AutoTranslator pode trocar fontes em tempo de execução: para o texto de interface clássico do Unity ele usa uma fonte substituta e, para texto <strong>TextMeshPro</strong>, precisa de um asset de fonte TextMeshPro com as suas letras, colocado na pasta de fontes do BepInEx e definido como fonte reserva. No painel <strong>Ponte de tradução ao vivo</strong>, <strong>Inspecionar</strong> mostra se o jogo usa TextMeshPro, quais fontes TextMeshPro existem, se a fonte reserva está definida e se algum arquivo de tradução está com a codificação errada; <strong>Aplicar INI</strong> grava as configurações. O Lexi não baixa fontes para jogos Unity, então uma fonte TextMeshPro com as suas letras é algo que você mesmo adiciona.</p>
+        </section>
+
+        <!-- 5. Tips -->
+        <section class="g-block" aria-labelledby="tips">
+          <h2 id="tips"><span data-lang="pt-br">Dicas práticas</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="pt-br">Jogue um pouco antes</span></dt>
+              <dd><span data-lang="pt-br">A extração encontra a maior parte do texto, mas alguns só aparecem durante o jogo. Uma primeira sessão com a Ponte ao vivo preenche menus, nomes e mensagens; o Lexi guarda essas traduções, então elas não são enviadas ao mecanismo de novo.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Qualidade e CSV</span></dt>
+              <dd><span data-lang="pt-br">A página <strong>Qualidade e edição</strong> encontra linhas vazias, sem tradução ou quebradas; você pode corrigir qualquer linha no editor integrado ou exportar/importar em <strong>CSV</strong>. Tags de rich text como <code>&lt;color=…&gt;</code> e marcadores como <code>{0}</code> são mantidos como estão.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Removendo o plugin</span></dt>
+              <dd><span data-lang="pt-br"><strong>Desinstalar</strong> remove todos os arquivos do BepInEx e do XUnity que o Lexi instalou e devolve qualquer arquivo que ele tenha substituído. As suas traduções em <code>BepInEx/Translation</code> são mantidas.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Atualizações do jogo</span></dt>
+              <dd><span data-lang="pt-br">Depois de uma atualização, abra o jogo no Lexi de novo e execute o Piloto automático. As linhas prontas voltam da memória de tradução, então só o texto novo vai para o mecanismo.</span></dd>
+            </div>
+          </dl>
+
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="pt-br">Uso pessoal e compartilhamento</span></h2>
+            <p data-lang="pt-br">Uma tradução feita assim é para o seu uso pessoal. A história, o texto e a arte do jogo pertencem ao desenvolvedor; por isso, antes de compartilhar publicamente um patch traduzido (por exemplo com a exportação de patch <code>.zip</code> do Lexi), peça permissão ao desenvolvedor. Use carregadores de mods apenas em jogos single-player.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ (same text as the FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="pt-br">FAQ <span>/</span> Tradução de Unity</span></p>
+          <h2 id="faq-title"><span data-lang="pt-br">Respostas rápidas<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="pt-br">O Lexi Game Translator é gratuito?</span></summary>
+            <p data-lang="pt-br">Sim. O nível Basic é grátis para sempre, não exige conta nem login e inclui a cadeia integrada Google e Microsoft Edge, sem chave (além de Bing e Yandex com a sua própria chave), bem como a AI padrão grátis com a sua própria chave de API ou modelos locais (Ollama, LM Studio, llama.cpp). O Lexi Pro opcional ($19.99 pagos uma só vez na versão Vitalícia ou $6/mês no Patreon) libera o Motor AI Studio otimizado, o OCR de tela ao vivo em HD sem as mãos e o Image Studio completo em lote, com um teste grátis único de 3 dias do Pro por computador. O BepInEx e o XUnity.AutoTranslator são ferramentas gratuitas de código aberto.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Funciona com jogos Mono e IL2CPP?</span></summary>
+            <p data-lang="pt-br">Sim. O Lexi detecta se um jogo Unity usa Mono ou IL2CPP e se é de 32 ou 64 bits, e instala os pacotes oficiais correspondentes do BepInEx e do XUnity.AutoTranslator depois que você aprova o download.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">O Lexi modifica os arquivos do próprio jogo?</span></summary>
+            <p data-lang="pt-br">Não. Os arquivos .assets, bundle, .dll e global-metadata.dat são apenas lidos, nunca gravados. O Lexi adiciona à pasta do jogo os arquivos do BepInEx e do XUnity.AutoTranslator, registra cada arquivo que instala, faz backup de qualquer arquivo que substituiria e remove todos com Desinstalar, mantendo as suas traduções.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Posso traduzir jogos online ou jogos com anti-cheat?</span></summary>
+            <p data-lang="pt-br">Não. Se o Lexi encontrar um software anti-cheat, como EasyAntiCheat ou BattlEye, na pasta do jogo, a configuração automática do plugin é bloqueada. Carregadores de mods como o BepInEx são feitos para jogos single-player.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">As letras aparecem como quadradinhos. O que posso fazer?</span></summary>
+            <p data-lang="pt-br">Os jogos Unity só contêm as letras de que o desenvolvedor precisou. A verificação de Unity do Lexi mostra se o jogo usa TextMeshPro e se o XUnity.AutoTranslator tem uma fonte reserva definida. Para jogos com TextMeshPro, você precisa de um asset de fonte TextMeshPro com as suas letras na pasta de fontes do BepInEx; o Lexi não baixa fontes para jogos Unity.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Preciso de internet enquanto jogo?</span></summary>
+            <p data-lang="pt-br">As linhas já traduzidas são carregadas de arquivos na pasta do jogo. Os textos novos que aparecem enquanto você joga são traduzidos pela Ponte ao vivo com o mecanismo que você escolheu: mecanismos online precisam de internet, enquanto um modelo de IA local (grátis no Basic) funciona offline.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Posso compartilhar minha tradução com outras pessoas?</span></summary>
+            <p data-lang="pt-br">O Lexi pode exportar um patch de tradução como arquivo .zip, mas o texto do jogo pertence ao desenvolvedor. Traduza para uso próprio e peça permissão ao desenvolvedor antes de compartilhar um patch traduzido publicamente.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="pt-br">Pronto para jogar no seu idioma<em>?</em></span></h2>
+          <p data-lang="pt-br">O Lexi Game Translator pode ser baixado de graça para Windows 10 e 11 — 18 engines, tradução gratuita sem chave, backups automáticos e sem conta no Basic.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="pt-br">Baixar para Windows</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/pt-br/lexi-game-translator/">
+              <span data-lang="pt-br">Sobre o <span lang="en">Lexi Game Translator</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/pt-br/install-help/">
+              <span data-lang="pt-br">Ajuda de instalação</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="pt-br">Mais guias de tradução</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do Ren'Py</span></a></h3>
+              <p data-lang="pt-br">Visual novels: tags, variáveis e fontes, com troca de idioma dentro do jogo.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do RPG Maker</span></a></h3>
+              <p data-lang="pt-br">MV, MZ, VX Ace, VX, XP e 2000/2003: códigos de controle, plugins e codificações.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/unreal-engine-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do Unreal Engine</span></a></h3>
+              <p data-lang="pt-br">UE4 e UE5: tabelas .locres, um patch ~mods separado, Piloto automático do UE4SS e patch de fonte.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do WOLF RPG Editor</span></a></h3>
+              <p data-lang="pt-br">Data.wolf, mapas, eventos comuns e bancos de dados, com verificação de Shift-JIS.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Todas as 18 engines compatíveis</span></a></h3>
+              <p data-lang="pt-br">Como reconhecer cada engine, o que é traduzido e quais são os limites.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/pt-br/"><span data-lang="pt-br">Site principal</span></a></li>
+    <li><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a></li>
+    <li><a href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Guia do Ren'Py</span></a></li>
+    <li><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia do RPG Maker</span></a></li>
+    <li><a href="/pt-br/unreal-engine-translation-guide/"><span data-lang="pt-br">Guia do Unreal Engine</span></a></li>
+    <li><a href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Guia do WOLF RPG</span></a></li>
+    <li><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Engines compatíveis</span></a></li>
+    <li><a href="/pt-br/live-ocr-image-studio-guide/"><span data-lang="pt-br">OCR ao vivo &amp; Image Studio</span></a></li>
+    <li><a href="/pt-br/ai-ollama-setup-guide/"><span data-lang="pt-br">Guia de IA &amp; Ollama</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="pt-br">Fechar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

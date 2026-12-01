@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="ru" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бесплатный AI, свой API-ключ и Ollama — Lexi Game Translator</title>
+<meta name="description" content="Бесплатный AI-перевод игр в Lexi Game Translator: свой ключ (Gemini, OpenAI, DeepSeek, Claude, Groq) или офлайн Ollama, LM Studio, llama.cpp. И Lexi Pro.">
+<link rel="canonical" href="https://lexiapps.dev/ru/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/ai-ollama-setup-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Бесплатный AI, свой API-ключ и Ollama — Lexi Game Translator">
+<meta property="og:description" content="Пошаговая настройка безлимитного бесплатного Стандартного AI (свой ключ или офлайн Ollama / LM Studio) и оптимизированного движка AI Studio в Lexi Pro.">
+<meta property="og:url" content="https://lexiapps.dev/ru/ai-ollama-setup-guide/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Экран настройки AI и Ollama в Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Бесплатный AI, свой API-ключ и Ollama — Lexi Game Translator">
+<meta name="twitter:description" content="Подключите свой API-ключ или бесплатные офлайн-модели Ollama / LM Studio в Lexi Game Translator и узнайте, как AI Studio в Pro экономит токены и ускоряет перевод целой игры.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Руководство: бесплатный AI, свой API-ключ и настройка локального Ollama",
+      "description": "Как выбрать между бесплатным мгновенным машинным переводом, бесплатным Стандартным AI с вашим API-ключом или офлайн-моделями (Ollama, LM Studio, llama.cpp) и оптимизированным движком AI Studio в Lexi Pro.",
+      "inLanguage": "ru",
+      "url": "https://lexiapps.dev/ru/ai-ollama-setup-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ru/ai-ollama-setup-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-01",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ru/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ru/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Руководство по бесплатному AI и Ollama",
+          "item": "https://lexiapps.dev/ru/ai-ollama-setup-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Нужен ли Lexi Pro, чтобы использовать свой API-ключ или Ollama?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Бесплатный Стандартный AI входит в бесплатный тариф Basic без платных ограничений, дневных лимитов и замедления. Вы можете подключить собственный ключ OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras или OpenCode Go — либо работать полностью офлайн через Ollama, LM Studio или llama.cpp — Lexi ничего за это не берёт."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Что добавляет оптимизированный движок AI Studio в Lexi Pro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Для прогонов AI на целой игре оптимизированный движок AI Studio добавляет кэширование префиксов с учётом модели, чтобы снизить повторяющиеся расходы токенов на промпты, параллельные линии сцен для более быстрой работы, JIT-библию контекста, которая подставляет только нужных для текущей сцены персонажей и термины, автоматическое исправление тегов и языка вторым проходом, локальные защитные проверки сервера, карточку живой экономии и сравнение 10 строк бок о бок со Стандартным AI."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Может ли Lexi потратить деньги на платный API, не спросив меня?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Перед запуском любого платного API Lexi рассчитывает и показывает ориентировочную стоимость в токенах и позволяет задать жёсткий лимит расходов в долларах США. Локальные модели (Ollama, LM Studio) и встроенная цепочка Google + Edge полностью бесплатны."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Где хранятся мои API-ключи?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ваши API-ключи хранятся локально в диспетчере учётных данных Windows на вашем ПК и отправляются напрямую с вашего компьютера выбранному вами AI-провайдеру. Lexi никогда не отправляет ваши ключи ни на какие серверы Lexi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Какая локальная модель Ollama подойдёт для начала?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "В Lexi есть пресеты в один клик для популярных локальных моделей, таких как Qwen и Gemma. На видеокартах с 8 ГБ VRAM квантованные модели от 7B до 9B хорошо сочетают скорость и естественность диалогов; на более мощных видеокартах можно запускать модели 14B и крупнее."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ru/" aria-label="Lexi Apps, на главную" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Основная навигация">
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">←</span> <span data-lang="ru">Главная</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Приложения</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Руководства</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Руководство по Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Руководство по RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Руководство по Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">Руководство по Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Руководство по WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ru">Все 18 движков</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ru/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ru">Живой OCR и студия изображений</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ru/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ru">Бесплатный AI и настройка Ollama</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Поддержка</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Присоединиться к сообществу в Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Поддержать на Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Настройки</span></span>
+      <button type="button" class="dd__btn" aria-label="Язык">
+        <span id="lang-cur">RU</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/ai-ollama-setup-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/ai-ollama-setup-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/ai-ollama-setup-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/ai-ollama-setup-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/ai-ollama-setup-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/ai-ollama-setup-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/ai-ollama-setup-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Акцентный цвет">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Цепочка навигации">
+            <p class="g-crumbs"><a href="/ru/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ru">Руководство по бесплатному AI и настройке Ollama</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ru">Руководство <span>/</span> Бесплатный Стандартный AI, локальный Ollama и AI Studio</span></p>
+          <h1 id="g-title"><span data-lang="ru">Перевод игр через AI: свой ключ, офлайн-Ollama или AI Studio<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ru"><strong>Lexi Game Translator</strong> позволяет начать с безлимитного бесплатного машинного перевода (Google + Edge), подключить свой API-ключ AI или локальные офлайн-модели (<strong>Ollama</strong>, <strong>LM Studio</strong>, <strong>llama.cpp</strong>) бесплатно в <strong>Basic</strong> либо открыть <strong>оптимизированный движок AI Studio</strong> в Lexi Pro для более быстрого и дешёвого перевода целой игры.</p>
+          <nav class="g-toc" aria-label="На этой странице">
+            <a href="#options"><span data-lang="ru">3 способа перевода</span></a>
+            <a href="#byok"><span data-lang="ru">Свой API-ключ</span></a>
+            <a href="#ollama"><span data-lang="ru">Офлайн-Ollama</span></a>
+            <a href="#studio"><span data-lang="ru">AI Studio в Pro</span></a>
+            <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="options">
+          <h2><span data-lang="ru">Выберите подходящий путь перевода</span></h2>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ru">1 · Встроенный бесплатный машинный перевод (Basic)</span></span>
+              <p data-lang="ru"><strong>Цепочка Google + Edge</strong> работает сразу, без API-ключа и аккаунта. Лучше всего для быстрых бесплатных прогонов на любом из 18 движков.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ru">2 · Бесплатный Стандартный AI (Basic)</span></span>
+              <p data-lang="ru">Без ограничений в Basic. Используйте свой ключ (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, OpenCode Go) или бесплатные офлайн Ollama / LM Studio.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ru">3 · Оптимизированный AI Studio (Pro)</span></span>
+              <p data-lang="ru">Создан для прогонов AI на целой игре: кэширование префиксов, параллельные линии сцен, JIT-библия контекста, автоматическое исправление тегов вторым проходом и учёт живой экономии.</p>
+            </div>
+          </div>
+
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox>
+              <img src="/img/guides/07_ai_ollama_setup.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Настройки AI-перевода: Стандартный AI (бесплатно), движок AI Studio (Pro) и пресеты в один клик для Gemini, Ollama, LM Studio и DeepSeek">
+            </a>
+            <figcaption>
+              <span><span data-lang="ru">«Перевод» → настройки AI: пресеты в один клик сами подставляют адрес сервиса и название модели.</span></span>
+              <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="byok">
+          <h2><span data-lang="ru">Вариант A — подключите свой API-ключ (бесплатно в Basic)</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">Выберите пресет провайдера</span></h3>
+              <p data-lang="ru">Откройте <strong>«Перевод»</strong> в левой боковой панели и выберите <strong>Gemini Direct</strong>, <strong>OpenAI</strong> или <strong>«Искусственный интеллект (ИИ)»</strong> для DeepSeek, Claude, Groq, Mistral, OpenRouter, Cerebras или OpenCode Go. Нажмите одну из кнопок <strong>«Быстрая настройка»</strong>, чтобы базовый адрес и модель подставились автоматически.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Вставьте ключ и проверьте подключение</span></h3>
+              <p data-lang="ru">Вставьте ключ в поле ключа и нажмите <strong>«Проверить сервис»</strong>. Ключ хранится локально в диспетчере учётных данных Windows и отправляется напрямую выбранному вами провайдеру. Перед запуском любого платного прогона Lexi показывает ориентировочную стоимость и соблюдает ваш жёсткий лимит расходов.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Защитите имена персонажей и тон в глоссарии</span></h3>
+              <p data-lang="ru">Откройте <strong>«Глоссарий»</strong>, чтобы закрепить имена персонажей и AI никогда не переводил имена вроде <code>Rose</code> или <code>Jack</code>, добавить постоянные замены терминов и при желании написать краткий синопсис истории и заметку о тоне.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/12_glossary_names.webp" data-lightbox>
+                  <img src="/img/guides/12_glossary_names.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Вкладка «Глоссарий» с защищёнными именами персонажей, постоянными переводами и синопсисом библии контекста">
+                </a>
+                <figcaption>
+                  <span><span data-lang="ru">Глоссарий защищает имена во всех 18 движках и помогает AI выдерживать единый тон.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="ollama">
+          <h2><span data-lang="ru">Вариант B — 100% бесплатно и офлайн с Ollama или LM Studio</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">Установите Ollama и загрузите модель</span></h3>
+              <p data-lang="ru">Установите <strong>Ollama</strong> (или <strong>LM Studio</strong>) на ПК с Windows и скачайте компактную диалоговую модель под объём памяти вашей видеокарты (например, модель 7B–9B для карт с 8 ГБ VRAM). Пусть Ollama работает в фоне.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Нажмите пресет Ollama или LM Studio в Lexi</span></h3>
+              <p data-lang="ru">В панели <strong>«Перевод» → «Искусственный интеллект (ИИ)»</strong> в Lexi нажмите карточку быстрой настройки <strong>Ollama</strong> или <strong>LM Studio</strong>. Lexi сама подставит локальный адрес (<code>http://localhost:11434/v1</code> или <code>http://localhost:1234/v1</code>) — API-ключ не нужен, расходов на интернет нет.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="studio">
+          <h2><span data-lang="ru">Вариант C — оптимизированный движок AI Studio в Lexi Pro</span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">При переводе RPG или визуальной новеллы на 10,000+ строк через Стандартный AI запросы уходят по одному, а системные инструкции повторяются в каждом вызове. Переключение на <strong>движок AI Studio</strong> (входит в Lexi Pro и в 3-дневный бесплатный пробный период Pro) оптимизирует прогоны на целой игре: кэширование префиксов, параллельные линии сцен, JIT-библия контекста, автоматическое исправление вторым проходом и измеряемая живая экономия — плюс кнопка <strong>«Сравнить Стандартный и Studio (10 строк)»</strong>, чтобы сначала самому убедиться в разнице на своей игре.</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/08_ai_studio_telemetry.webp" data-lightbox>
+              <img src="/img/guides/08_ai_studio_telemetry.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Обзорный экран с карточкой экономии AI Studio: доля попаданий в кэш префиксов, кэшированные токены, измеренная экономия и кнопка сравнения 10 строк">
+            </a>
+            <figcaption>
+              <span><span data-lang="ru">Живая телеметрия AI Studio отслеживает долю попаданий в кэш префиксов, автоматически исправленные строки и измеренную экономию.</span></span>
+              <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ru">Частые вопросы</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ru">Нужен ли Lexi Pro, чтобы использовать свой API-ключ или Ollama?</span></summary>
+              <p data-lang="ru">Нет. Бесплатный Стандартный AI входит в бесплатный тариф Basic без платных стен, дневных лимитов и замедления. Вы можете подключить собственный ключ OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras или OpenCode Go — либо работать полностью офлайн через Ollama, LM Studio или llama.cpp — Lexi ничего за это не берёт.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Что добавляет оптимизированный движок AI Studio в Lexi Pro?</span></summary>
+              <p data-lang="ru">Для прогонов AI на целой игре оптимизированный движок AI Studio добавляет кэширование префиксов с учётом модели, чтобы снизить повторяющиеся расходы токенов на промпты, параллельные линии сцен для более быстрой работы, JIT-библию контекста, которая подставляет только нужных для текущей сцены персонажей и термины, автоматическое исправление тегов и языка вторым проходом, локальные защитные проверки сервера, карточку живой экономии и сравнение 10 строк бок о бок со Стандартным AI.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Может ли Lexi потратить деньги на платный API, не спросив меня?</span></summary>
+              <p data-lang="ru">Нет. Перед запуском любого платного API Lexi рассчитывает и показывает ориентировочную стоимость в токенах и позволяет задать жёсткий лимит расходов в долларах США. Локальные модели (Ollama, LM Studio) и встроенная цепочка Google + Edge полностью бесплатны.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Где хранятся мои API-ключи?</span></summary>
+              <p data-lang="ru">Ваши API-ключи хранятся локально в диспетчере учётных данных Windows на вашем ПК и отправляются напрямую с вашего компьютера выбранному вами AI-провайдеру. Lexi никогда не отправляет ваши ключи ни на какие серверы Lexi.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Какая локальная модель Ollama подойдёт для начала?</span></summary>
+              <p data-lang="ru">В Lexi есть пресеты в один клик для популярных локальных моделей, таких как Qwen и Gemma. На видеокартах с 8 ГБ VRAM квантованные модели от 7B до 9B хорошо сочетают скорость и естественность диалогов; на более мощных видеокартах можно запускать модели 14B и крупнее.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Скачать Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="ru">Попробуйте бесплатный Стандартный AI или Ollama уже сегодня</span></h2>
+            <p data-lang="ru">Скачайте Lexi Game Translator для Windows 10 и 11 — в комплекте безлимитный бесплатный Стандартный AI, 18 движков и разовый 3-дневный пробный период Pro для проверки AI Studio.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/ru/lexi-game-translator/"><span data-lang="ru">Скачать Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/ru/live-ocr-image-studio-guide/"><span data-lang="ru">Руководство по живому OCR и студии изображений</span></a>
+              <a class="btn btn--ghost" href="/ru/supported-engines/"><span data-lang="ru">Все 18 поддерживаемых движков</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ru/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+    <li><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+    <li><a href="/ru/renpy-translation-guide/"><span data-lang="ru">Руководство по Ren'Py</span></a></li>
+    <li><a href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по RPG Maker</span></a></li>
+    <li><a href="/ru/unity-translation-guide/"><span data-lang="ru">Руководство по Unity</span></a></li>
+    <li><a href="/ru/unreal-engine-translation-guide/"><span data-lang="ru">Руководство по Unreal Engine</span></a></li>
+    <li><a href="/ru/wolf-rpg-translation-guide/"><span data-lang="ru">Руководство по WOLF RPG</span></a></li>
+    <li><a href="/ru/supported-engines/"><span data-lang="ru">Поддерживаемые движки</span></a></li>
+    <li><a href="/ru/live-ocr-image-studio-guide/"><span data-lang="ru">Живой OCR и студия изображений</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

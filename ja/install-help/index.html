@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windowsでのインストール方法｜SmartScreen対処 — Lexi Apps</title>
+<meta name="description" content="Lexiアプリをインストールする際の「Windows によって PC が保護されました」(SmartScreen)画面とブラウザーのダウンロード警告への対処を、手順を追って説明します。">
+<link rel="canonical" href="https://lexiapps.dev/ja/install-help/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/install-help/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/install-help/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/install-help/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/install-help/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/install-help/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/install-help/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/install-help/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/install-help/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/install-help/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Windowsでのインストール方法｜SmartScreen対処 — Lexi Apps">
+<meta property="og:description" content="Windows SmartScreenの警告の意味と、安全に続行する方法を紹介します。">
+<meta property="og:url" content="https://lexiapps.dev/ja/install-help/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/install-help/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホームに戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <a class="nav-home" href="/ja/"><span aria-hidden="true">←</span> <span data-lang="ja">ホーム</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">アプリ</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">ガイド</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">全18エンジン</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/install-help/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/install-help/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/install-help/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/install-help/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/install-help/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/install-help/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/install-help/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/install-help/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1">
+  <div class="deep">
+    <section class="sec" aria-labelledby="ih-title" style="padding-top:140px;">
+      <div class="wrap">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="ja">ヘルプ <span>/</span> Windowsでのインストール</span></p>
+          <h1 id="ih-title"><span data-lang="ja">Windowsに警告されても、それは普通のことです<em>。</em></span></h1>
+          <p class="sec__lede"><span data-lang="ja">当社のWindowsアプリ（Lexi Game Translator、Lexi Download Manager、LexiDictate）はまだコード署名されていないため、初回はWindowsやブラウザーに警告が表示されることがあります。実際に表示される内容と、クリックする場所を説明します。</span></p>
+        </header>
+
+        <h2 class="vh"><span data-lang="ja">手順</span></h2>
+        <ol class="ih-steps">
+          <li class="ih-step">
+            <h3><span data-lang="ja">ダウンロードは公式のGitHub Releasesからのみ</span></h3>
+            <p data-lang="ja">これだけは必ず守ってください。インストーラーは、次の公式ページからのみ入手してください（最新のリリースを開き、「Assets」の下の<code>.exe</code>をダウンロードします）。</p>
+            <ul class="ih-links">
+              <li><a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" target="_blank" rel="noopener"><b>Lexi Game Translator</b>github.com/lexi-apps/lexi-renpy-translator/releases/latest</a></li>
+              <li><a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><b>Lexi Download Manager</b>github.com/lexi-apps/lexi-download-manager/releases/latest</a></li>
+              <li><a href="https://github.com/lexi-apps/lexi-dictate/releases/latest" target="_blank" rel="noopener"><b>LexiDictate</b>github.com/lexi-apps/lexi-dictate/releases/latest</a></li>
+            </ul>
+          </li>
+
+          <li class="ih-step">
+            <h3><span data-lang="ja">ブラウザーの警告：「保存」を選びます</span></h3>
+            <p data-lang="ja">ChromeやEdgeに、このファイルは<strong>「ダウンロード数が少ない」</strong>と表示されることがあります。これは、このファイルをダウンロードした人がまだ少ないという意味にすぎません。ウイルスが検出されたわけではありません。Edgeではダウンロードのパネルを開き、ファイルの横の<strong>&hellip;</strong>メニューから<strong>保存</strong>を選びます。さらに確認が出たら、<strong>詳細表示</strong> &rarr; <strong>保持する</strong>を選びます。Chromeではダウンロードのメニュー（小さな矢印）を開き、<strong>保存</strong>を選びます。</p>
+          </li>
+
+          <li class="ih-step">
+            <h3><span data-lang="ja">SmartScreen：「詳細情報」をクリック</span></h3>
+            <p data-lang="ja">インストーラーを起動すると、青いウィンドウに<strong>「Windows によって PC が保護されました」</strong>と表示されます。最初は<strong>実行しない</strong>だけが見えています。それは押さず、文章内の小さな<strong>詳細情報</strong>のリンクをクリックしてください。</p>
+            <figure class="ih-fig">
+              <p class="ih-tag"><span data-lang="ja">イメージ図</span></p>
+              <div class="ih-win" role="img" aria-label="「詳細情報」をクリックする前のSmartScreenウィンドウのイメージ図">
+                <div class="ih-win__bar" aria-hidden="true">&#x2715;</div>
+                <div class="ih-win__body">
+                  <h4><span data-lang="ja">Windows によって PC が保護されました</span></h4>
+                  <p data-lang="ja">Microsoft Defender SmartScreenは、認識されないアプリの起動を阻止しました。このアプリを実行すると、PCが危険にさらされる可能性があります。</p>
+                  <span class="ih-win__more ih-hl"><span data-lang="ja">詳細情報</span></span>
+                </div>
+                <div class="ih-win__btns"><span class="ih-win__btn"><span data-lang="ja">実行しない</span></span></div>
+              </div>
+              <figcaption><span data-lang="ja">イメージ図 &mdash; 手順3：「詳細情報」をクリック</span></figcaption>
+            </figure>
+          </li>
+
+          <li class="ih-step">
+            <h3><span data-lang="ja">「実行」をクリック</span></h3>
+            <p data-lang="ja"><strong>詳細情報</strong>をクリックすると、アプリの詳細と、<strong>実行しない</strong>の横に新しい<strong>実行</strong>ボタンが表示されます。<strong>実行</strong>をクリックするとインストーラーが始まります。許可されるのはこのファイルだけで、それ以外に対するWindowsの保護は有効なままです。</p>
+            <figure class="ih-fig">
+              <p class="ih-tag"><span data-lang="ja">イメージ図</span></p>
+              <div class="ih-win" role="img" aria-label="「詳細情報」をクリックした後のSmartScreenウィンドウのイメージ図（「実行」を強調表示）">
+                <div class="ih-win__bar" aria-hidden="true">&#x2715;</div>
+                <div class="ih-win__body">
+                  <h4><span data-lang="ja">Windows によって PC が保護されました</span></h4>
+                  <p data-lang="ja">Microsoft Defender SmartScreenは、認識されないアプリの起動を阻止しました。このアプリを実行すると、PCが危険にさらされる可能性があります。</p>
+                  <dl data-lang="ja"><dt>アプリ:</dt><dd>installer.exe</dd><dt>発行元:</dt><dd>不明な発行元</dd></dl>
+                </div>
+                <div class="ih-win__btns"><span class="ih-win__btn ih-hl"><span data-lang="ja">実行</span></span><span class="ih-win__btn"><span data-lang="ja">実行しない</span></span></div>
+              </div>
+              <figcaption><span data-lang="ja">イメージ図 &mdash; 手順4：「実行」をクリック</span></figcaption>
+            </figure>
+            <p class="ih-note"><span data-lang="ja">「実行」ボタンが表示されない場合は、お使いのPCが組織（学校や職場）に管理されていて、実行がブロックされている可能性があります。そうでない場合は、ファイルを右クリックして、プロパティ &rarr; <strong>許可する</strong>にチェック &rarr; OKの順に操作し、もう一度実行してください。</span></p>
+          </li>
+
+          <li class="ih-step">
+            <h3><span data-lang="ja">任意：ファイルのフィンガープリント（SHA-256）を確認する</span></h3>
+            <p data-lang="ja">リリースページにインストーラーのSHA-256値が記載されている場合は、ダウンロードしたファイルと照合できます。PowerShellを開いて次のコマンドを実行してください（パスはお使いのファイルに合わせて変更します）。</p>
+            <code class="ih-cmd">Get-FileHash "$env:USERPROFILE\Downloads\your-installer.exe" -Algorithm SHA256</code>
+            <p data-lang="ja">表示された<code>Hash</code>がリリースページのものと一致すれば、ファイルは改変されていません。なお、Lexi Download Managerのリリースにある<code>SHA256SUMS.txt</code>ファイルは、同梱されているオープンソースツールを対象としたもので、インストーラー自体のものとは限りません。</p>
+          </li>
+
+          <li class="ih-step">
+            <h3><span data-lang="ja">なぜこの警告が出るのですか？</span></h3>
+            <p data-lang="ja">Windows SmartScreenは、ファイルの「評判」で判断します。コード署名証明書は有料で、Lexiアプリはまだ署名されていないため、新しいインストーラーはどれもWindowsから「認識されない」ものに見えます。Windowsがウイルスを見つけたという意味ではありません。評判は実行する人が増えるほど高まるので、警告は時間とともに表示されなくなっていくことがあります。</p>
+            <p data-lang="ja">Lexiアプリは無料で、広告もアカウントも不要です。インストーラーには、トラッキングピクセル、テレメトリビーコン、同梱のサードパーティ製アドウェアは含まれていません。</p>
+            <p data-lang="ja">証明書の費用を支援していただけますか？<a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a>または<a href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" lang="en">Patreon</a>で応援できます。ご質問は<a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a>または<a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a>までどうぞ。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<script type="module">import { setupDropdowns, setupMenu } from '/dropdowns.js'; setupMenu(); setupDropdowns();</script>
+</body>
+</html>
