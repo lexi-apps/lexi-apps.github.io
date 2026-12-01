@@ -3,6 +3,21 @@
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Hidden DOM messages: <span hidden data-msg="name"><span data-lang="en">..</span>...</span>.
+   Source preview holds every language span (pick the one matching <html lang>); a built page holds one. */
+function msgEl(name, lang) {
+  const m = document.querySelector('[data-msg="' + name + '"]');
+  if (!m) return null;
+  const spans = Array.from(m.children).filter((c) => c.hasAttribute('data-lang'));
+  if (!spans.length) return m;
+  const want = lang || (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+  return spans.find((s) => s.getAttribute('data-lang') === want) || spans[0];
+}
+const msgText = (name, lang) => {
+  const e = msgEl(name, lang);
+  return e ? e.textContent.trim() : '';
+};
+
 /* Promo video: player cubugu yok; ekrana girince otomatik oynar, cikinca otomatik durur. */
 function setupPromoVideo() {
   const v = document.querySelector('.promo video');
@@ -68,34 +83,16 @@ const COMPARE_SCENES = {
   ja: {
     before: '/img/compare/once_font_ja.webp',
     after: '/img/compare/diyalog_ja.webp',
-    beforeBadge: { en: 'Before — Missing glyphs', tr: 'Önce — Kırık kutular' },
-    afterBadge: { en: 'With Lexi — Auto Font Patch', tr: 'Lexi ile — Otomatik Font Yaması' },
-    beforeAlt: 'Japanese dialogue showing empty boxes without font patch',
-    afterAlt: 'Japanese dialogue rendered cleanly with Lexi Auto Font Patch',
-    beforeAltTr: 'Font yaması olmadan boş kutular gösteren Japonca diyalog',
-    afterAltTr: 'Lexi Otomatik Font Yaması ile düzgün görünen Japonca diyalog',
     defaultPos: 38,
   },
   ko: {
     before: '/img/compare/once_font_ko.webp',
     after: '/img/compare/diyalog_ko.webp',
-    beforeBadge: { en: 'Before — Missing glyphs', tr: 'Önce — Kırık kutular' },
-    afterBadge: { en: 'With Lexi — Auto Font Patch', tr: 'Lexi ile — Otomatik Font Yaması' },
-    beforeAlt: 'Korean dialogue showing empty boxes without font patch',
-    afterAlt: 'Korean dialogue rendered cleanly with Lexi Auto Font Patch',
-    beforeAltTr: 'Font yaması olmadan boş kutular gösteren Korece diyalog',
-    afterAltTr: 'Lexi Otomatik Font Yaması ile düzgün görünen Korece diyalog',
     defaultPos: 38,
   },
   names: {
     before: '/img/compare/once_ad_tr.webp',
     after: '/img/compare/sonra_ad_tr.webp',
-    beforeBadge: { en: 'Without protection — "Gül"', tr: 'Korumasız — "Gül"' },
-    afterBadge: { en: 'With Lexi — "Rose" kept intact', tr: 'Lexi ile — "Rose" korundu' },
-    beforeAlt: 'Dialogue without name protection where character name Rose was translated as Gül',
-    afterAlt: 'Dialogue with Lexi name protection keeping character name Rose intact',
-    beforeAltTr: 'İsim koruması olmadan karakter adı Rose\'un Gül olarak çevrildiği diyalog',
-    afterAltTr: 'Lexi İsim Koruması ile karakter adı Rose\'un olduğu gibi korunduğu diyalog',
     defaultPos: 22,
   },
 };
@@ -173,23 +170,18 @@ function setupCompare() {
       else if (e.key === 'End') { e.preventDefault(); cancelHint(); setPos(100); }
     });
 
-    const setBadge = (el, textObj) => {
-      if (!el || !textObj) return;
-      const en = el.querySelector('[data-lang="en"]');
-      const tr = el.querySelector('[data-lang="tr"]');
-      if (en) en.textContent = textObj.en;
-      if (tr) {
-        // the brand name "Lexi" gets lang="en": the badge is uppercase, and Turkish rules would print "LEXİ"
-        tr.textContent = '';
-        textObj.tr.split(/(\bLexi\b)/).forEach((part) => {
-          if (!part) return;
-          if (part !== 'Lexi') { tr.appendChild(document.createTextNode(part)); return; }
-          const s = document.createElement('span');
-          s.lang = 'en';
-          s.textContent = part;
-          tr.appendChild(s);
-        });
+    const setBadge = (el, name) => {
+      if (!el) return;
+      const spans = Array.from(el.children).filter((c) => c.hasAttribute('data-lang'));
+      if (!spans.length) {
+        const m = msgEl(name);
+        if (m) el.innerHTML = m.innerHTML;
+        return;
       }
+      spans.forEach((s) => {
+        const m = msgEl(name, s.getAttribute('data-lang'));
+        if (m) s.innerHTML = m.innerHTML;
+      });
     };
 
     const selectScene = (key, focusTab) => {
@@ -202,12 +194,11 @@ function setupCompare() {
         if (on && focusTab) t.focus();
       });
       beforeImg.src = sc.before;
-      const isTr = /^tr/i.test(document.documentElement.lang);
-      beforeImg.alt = isTr ? sc.beforeAltTr : sc.beforeAlt;
+      beforeImg.alt = msgText('cmp-' + key + '-before-alt');
       afterImg.src = sc.after;
-      afterImg.alt = isTr ? sc.afterAltTr : sc.afterAlt;
-      setBadge(beforeBadge, sc.beforeBadge);
-      setBadge(afterBadge, sc.afterBadge);
+      afterImg.alt = msgText('cmp-' + key + '-after-alt');
+      setBadge(beforeBadge, 'cmp-' + key + '-before-badge');
+      setBadge(afterBadge, 'cmp-' + key + '-after-badge');
       if (typeof sc.defaultPos === 'number') setPos(sc.defaultPos);
     };
 
@@ -305,7 +296,6 @@ function setupCryptoCheckout() {
   const newBtn = document.getElementById('cmodal-new');
   const closeEls = Array.from(modal.querySelectorAll('[data-crypto-close]'));
 
-  const isTr = () => /^tr/i.test(document.documentElement.lang);
   let quoteLoaded = false;
   let lastFocused = null;
 
@@ -424,14 +414,17 @@ function setupCryptoCheckout() {
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
-        const en = copyBtn.querySelector('[data-lang="en"]');
-        const tr = copyBtn.querySelector('[data-lang="tr"]');
-        if (en) en.textContent = 'Copied!';
-        if (tr) tr.textContent = 'Kopyalandı!';
-        setTimeout(() => {
-          if (en) en.textContent = 'Copy';
-          if (tr) tr.textContent = 'Kopyala';
-        }, 1800);
+        const spans = Array.from(copyBtn.children).filter((c) => c.hasAttribute('data-lang'));
+        const orig = spans.length ? spans.map((sp) => sp.innerHTML) : [copyBtn.innerHTML];
+        const setAll = (fn) => {
+          if (spans.length) spans.forEach((sp, i) => fn(sp, i));
+          else fn(copyBtn, 0);
+        };
+        setAll((sp) => {
+          const m = msgEl('copied', sp === copyBtn ? undefined : sp.getAttribute('data-lang'));
+          if (m) sp.innerHTML = m.innerHTML;
+        });
+        setTimeout(() => setAll((sp, i) => { sp.innerHTML = orig[i]; }), 1800);
       } catch { /* fallback: code is user-select:all */ }
     });
   }
@@ -451,13 +444,9 @@ function setupCryptoCheckout() {
         if (!res.ok || !data || !data.ok || !data.pay_url || !data.claim_code) {
           const code = data && data.error ? String(data.error) : '';
           if (res.status === 429 || code === 'rate_limited') {
-            showError(isTr()
-              ? 'Çok fazla ödeme isteği gönderildi. Lütfen biraz bekleyip tekrar deneyin.'
-              : 'Too many checkout requests. Please wait a bit and try again.');
+            showError(msgText('err-rate'));
           } else {
-            showError(isTr()
-              ? 'Kripto ödeme bağlantısı şu anda oluşturulamadı. Lütfen biraz sonra tekrar deneyin veya itch.io / Buy Me a Coffee kullanın.'
-              : 'Could not create a crypto invoice right now. Please try again shortly or use itch.io / Buy Me a Coffee.');
+            showError(msgText('err-create'));
           }
           createBtn.disabled = false;
           return;
@@ -465,9 +454,7 @@ function setupCryptoCheckout() {
         saveOrder(data);
         showInvoiceState(data);
       } catch {
-        showError(isTr()
-          ? 'Ödeme sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'
-          : 'Could not reach the checkout server. Check your connection and try again.');
+        showError(msgText('err-network'));
         createBtn.disabled = false;
       }
     });

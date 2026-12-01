@@ -377,6 +377,16 @@ async function boot() {
   scene.start();
 }
 
+/* Hidden DOM message (<span hidden data-msg="close">…): picks the span matching <html lang>, else the first. */
+function closeLabel() {
+  const m = document.querySelector('[data-msg="close"]');
+  if (!m) return '';
+  const spans = Array.from(m.children).filter((c) => c.hasAttribute('data-lang'));
+  if (!spans.length) return m.textContent.trim();
+  const want = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+  return (spans.find((c) => c.getAttribute('data-lang') === want) || spans[0]).textContent.trim();
+}
+
 /* Lightbox: kart ve ekran goruntulerini sayfadan ayrilmadan buyutur (kendi icinde kapali). */
 function setupLightbox() {
   const links = document.querySelectorAll('.cards a.card, a[data-lightbox]');
@@ -391,7 +401,7 @@ function setupLightbox() {
   const x = document.createElement('button');
   x.type = 'button';
   x.className = 'lb__close';
-  x.setAttribute('aria-label', /^tr/i.test(document.documentElement.lang) ? 'Kapat' : 'Close');
+  x.setAttribute('aria-label', closeLabel());
   x.textContent = '×';
   box.append(img, x);
   document.body.appendChild(box);

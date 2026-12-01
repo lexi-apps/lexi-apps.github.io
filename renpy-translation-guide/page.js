@@ -4,6 +4,21 @@ import { setupDropdowns, setupMenu } from '/dropdowns.js';
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Hidden DOM messages: <span hidden data-msg="name"><span data-lang="en">..</span>...</span>.
+   Source preview holds every language span (pick the one matching <html lang>); a built page holds one. */
+function msgEl(name, lang) {
+  const m = document.querySelector('[data-msg="' + name + '"]');
+  if (!m) return null;
+  const spans = Array.from(m.children).filter((c) => c.hasAttribute('data-lang'));
+  if (!spans.length) return m;
+  const want = lang || (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+  return spans.find((s) => s.getAttribute('data-lang') === want) || spans[0];
+}
+const msgText = (name, lang) => {
+  const e = msgEl(name, lang);
+  return e ? e.textContent.trim() : '';
+};
+
 /* Click-to-zoom lightbox (uses .lb / .lb__close styles from /style.css). */
 function setupLightbox() {
   const links = document.querySelectorAll('a[data-lightbox]');
@@ -18,7 +33,7 @@ function setupLightbox() {
   x.type = 'button';
   x.className = 'lb__close';
   const updateCloseLabel = () => {
-    x.setAttribute('aria-label', /^tr/i.test(document.documentElement.lang) ? 'Kapat' : 'Close');
+    x.setAttribute('aria-label', msgText('close'));
   };
   updateCloseLabel();
   x.textContent = '×';
@@ -83,34 +98,16 @@ const COMPARE_SCENES = {
   names: {
     before: '/img/compare/once_ad_tr.webp',
     after: '/img/compare/sonra_ad_tr.webp',
-    beforeBadge: { en: 'Without protection — "Gül"', tr: 'Korumasız — "Gül"' },
-    afterBadge: { en: 'With Lexi — "Rose" kept intact', tr: 'Lexi ile — "Rose" korundu' },
-    beforeAlt: 'Dialogue without name protection where character name Rose was translated as Gül',
-    afterAlt: 'Dialogue with Lexi name protection keeping character name Rose intact',
-    beforeAltTr: 'İsim koruması olmadan karakter adı Rose\'un Gül olarak çevrildiği diyalog',
-    afterAltTr: 'Lexi İsim Koruması ile karakter adı Rose\'un olduğu gibi korunduğu diyalog',
     defaultPos: 30,
   },
   ja: {
     before: '/img/compare/once_font_ja.webp',
     after: '/img/compare/diyalog_ja.webp',
-    beforeBadge: { en: 'Before — Missing glyphs', tr: 'Önce — Kırık kutular' },
-    afterBadge: { en: 'With Lexi — Auto Font Patch', tr: 'Lexi ile — Otomatik Font Yaması' },
-    beforeAlt: 'Japanese dialogue showing empty boxes without font patch',
-    afterAlt: 'Japanese dialogue rendered cleanly with Lexi Auto Font Patch',
-    beforeAltTr: 'Font yaması olmadan boş kutular gösteren Japonca diyalog',
-    afterAltTr: 'Lexi Otomatik Font Yaması ile düzgün görünen Japonca diyalog',
     defaultPos: 38,
   },
   ko: {
     before: '/img/compare/once_font_ko.webp',
     after: '/img/compare/diyalog_ko.webp',
-    beforeBadge: { en: 'Before — Missing glyphs', tr: 'Önce — Kırık kutular' },
-    afterBadge: { en: 'With Lexi — Auto Font Patch', tr: 'Lexi ile — Otomatik Font Yaması' },
-    beforeAlt: 'Korean dialogue showing empty boxes without font patch',
-    afterAlt: 'Korean dialogue rendered cleanly with Lexi Auto Font Patch',
-    beforeAltTr: 'Font yaması olmadan boş kutular gösteren Korece diyalog',
-    afterAltTr: 'Lexi Otomatik Font Yaması ile düzgün görünen Korece diyalog',
     defaultPos: 38,
   },
 };
@@ -188,22 +185,18 @@ function setupCompare() {
       else if (e.key === 'End') { e.preventDefault(); cancelHint(); setPos(100); }
     });
 
-    const setBadge = (el, textObj) => {
-      if (!el || !textObj) return;
-      const en = el.querySelector('[data-lang="en"]');
-      const tr = el.querySelector('[data-lang="tr"]');
-      if (en) en.textContent = textObj.en;
-      if (tr) {
-        tr.textContent = '';
-        textObj.tr.split(/(\bLexi\b)/).forEach((part) => {
-          if (!part) return;
-          if (part !== 'Lexi') { tr.appendChild(document.createTextNode(part)); return; }
-          const s = document.createElement('span');
-          s.lang = 'en';
-          s.textContent = part;
-          tr.appendChild(s);
-        });
+    const setBadge = (el, name) => {
+      if (!el) return;
+      const spans = Array.from(el.children).filter((c) => c.hasAttribute('data-lang'));
+      if (!spans.length) {
+        const m = msgEl(name);
+        if (m) el.innerHTML = m.innerHTML;
+        return;
       }
+      spans.forEach((s) => {
+        const m = msgEl(name, s.getAttribute('data-lang'));
+        if (m) s.innerHTML = m.innerHTML;
+      });
     };
 
     const selectScene = (key, focusTab) => {
@@ -216,12 +209,11 @@ function setupCompare() {
         if (on && focusTab) t.focus();
       });
       beforeImg.src = sc.before;
-      const isTr = /^tr/i.test(document.documentElement.lang);
-      beforeImg.alt = isTr ? sc.beforeAltTr : sc.beforeAlt;
+      beforeImg.alt = msgText('cmp-' + key + '-before-alt');
       afterImg.src = sc.after;
-      afterImg.alt = isTr ? sc.afterAltTr : sc.afterAlt;
-      setBadge(beforeBadge, sc.beforeBadge);
-      setBadge(afterBadge, sc.afterBadge);
+      afterImg.alt = msgText('cmp-' + key + '-after-alt');
+      setBadge(beforeBadge, 'cmp-' + key + '-before-badge');
+      setBadge(afterBadge, 'cmp-' + key + '-after-badge');
       if (typeof sc.defaultPos === 'number') setPos(sc.defaultPos);
     };
 

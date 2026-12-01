@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="tr" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ücretsiz Yapay Zekâ, Kendi API Anahtarınız &amp; Yerel Ollama Kurulum Rehberi — Lexi Game Translator</title>
+<meta name="description" content="Lexi Game Translator&#x27;da ücretsiz Standart AI (kendi Gemini, OpenAI, DeepSeek anahtarınız veya çevrimdışı Ollama / LM Studio) kurulumu ve Lexi Pro Optimize AI Stüdyo Motoru farkı.">
+<link rel="canonical" href="https://lexiapps.dev/tr/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/ai-ollama-setup-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Ücretsiz AI, Kendi API Anahtarınız &amp; Ollama Kurulum Rehberi — Lexi Game Translator">
+<meta property="og:description" content="Kendi API anahtarınızla veya tamamen çevrimdışı yerel Ollama / LM Studio modelleriyle oyun çevirisi kurulumu ve AI Stüdyo önek önbelleği rehberi.">
+<meta property="og:url" content="https://lexiapps.dev/tr/ai-ollama-setup-guide/">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator Yapay Zekâ ve Ollama kurulum ekranı">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ücretsiz AI, Kendi API Anahtarınız &amp; Ollama Kurulum Rehberi — Lexi Game Translator">
+<meta name="twitter:description" content="Kendi API anahtarınız veya çevrimdışı yerel Ollama / LM Studio ile ücretsiz yapay zekâ oyun çevirisi rehberi.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="tr">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Ücretsiz Yapay Zekâ, Kendi API Anahtarınız ve Yerel Ollama Kurulum Rehberi",
+      "description": "Lexi Game Translator'da ücretsiz Standart AI (kendi Gemini, OpenAI, DeepSeek anahtarınız veya çevrimdışı Ollama / LM Studio) kurulumu ve Lexi Pro Optimize AI Stüdyo Motoru farkı.",
+      "inLanguage": "tr",
+      "url": "https://lexiapps.dev/tr/ai-ollama-setup-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/tr/ai-ollama-setup-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-01",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/tr/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/tr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/tr/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Ücretsiz AI ve Ollama rehberi",
+          "item": "https://lexiapps.dev/tr/ai-ollama-setup-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Kendi API anahtarımı veya Ollama'yı kullanmak için Lexi Pro gerekli mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır. Ücretsiz Standart AI süresiz ücretsiz Basic sürümde dahildir; günlük sınır, ödeme duvarı veya yavaşlatma yoktur. Kendi OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras veya OpenCode Go anahtarınızı bağlayabilir ya da Ollama, LM Studio ve llama.cpp ile tamamen çevrimdışı çalışabilirsiniz."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Pro'daki Optimize AI Stüdyo Motoru ne ekler?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tam oyun yapay zekâ çevirileri için Optimize AI Stüdyo Motoru tekrarlanan sistem istemlerini düşüren modele uyumlu önek önbelleği, daha hızlı çeviri için paralel sahne şeritleri, yalnız o sahnedeki karakterleri enjekte eden JIT Bağlam İncili, otomatik 2. geçiş etiket ve dil onarımı, yerel sunucu korumaları, canlı tasarruf kartı ve Standart AI ile 10 satırlık kıyaslama ekler."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi ücretli bir API'de benden habersiz para harcayabilir mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır. Ücretli bir API çevirisi başlamadan önce tahmini tutarı ekranda gösterir ve kesin harcama tavanı belirlemenize izin verir. Yerel modeller (Ollama, LM Studio) ve yerleşik Google + Edge zinciri tamamen ücretsizdir."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "API anahtarlarım nerede saklanır?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "API anahtarlarınız yalnızca kendi bilgisayarınızdaki Windows Kimlik Bilgileri Yöneticisinde tutulur ve doğrudan seçtiğiniz yapay zekâ sağlayıcısına gider. Lexi anahtarlarınızı hiçbir Lexi sunucusuna göndermez."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Yerel Ollama için hangi modelle başlamalıyım?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi içinde Qwen ve Gemma gibi popüler yerel modeller için tek tık ön ayarlar hazırdır. 8 GB VRAM ekran kartlarında 7B–9B nicelenmiş modeller hız ve doğal diyalog arasında iyi denge kurar; daha yüksek bellekli kartlarda 14B+ modeller seçilebilir."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="tr">İçeriğe geç</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps, ana sayfaya dön" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="tr">Menü</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Ana menü">
+      <a class="nav-home" href="/tr/"><span aria-hidden="true">←</span> <span data-lang="tr">Ana Sayfa</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Uygulamalar</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/tr/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Rehberler</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/tr/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="tr"><span lang="en">Unreal Engine</span> rehberi</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="tr"><span lang="en">WOLF RPG</span> rehberi</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="tr">18 motorun tamamı</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="tr">Canlı <span lang="en">OCR</span> &amp; Görsel Stüdyo</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/tr/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="tr">Ücretsiz <span lang="en">AI</span> &amp; <span lang="en">Ollama</span></span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Destek</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discord topluluğuna katıl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Bana bir kahve ısmarla">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreon&#x27;da destek ol">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Ayarlar</span></span>
+      <button type="button" class="dd__btn" aria-label="Dil">
+        <span id="lang-cur">TR</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/ai-ollama-setup-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/tr/ai-ollama-setup-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Vurgu rengi">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Sayfa yolu">
+            <p class="g-crumbs"><a href="/tr/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/tr/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="tr">Ücretsiz <span lang="en">AI</span> &amp; <span lang="en">Ollama</span> rehberi</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="tr">Rehber <span>/</span> Ücretsiz Standart <span lang="en">AI</span>, Yerel <span lang="en">Ollama</span> &amp; <span lang="en">AI</span> Stüdyo</span></p>
+          <h1 id="g-title"><span data-lang="tr">Yapay zekâ ile oyun çevirisi: kendi anahtarınız, çevrimdışı <span lang="en">Ollama</span> veya <span lang="en">AI</span> Stüdyo<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="tr"><strong>Lexi Game Translator</strong> ile sınırsız ücretsiz makine çevirisiyle (Google + Edge) hemen başlayabilir, <strong>Basic</strong> sürümde kendi yapay zekâ API anahtarınızı veya çevrimdışı yerel modellerinizi (<strong>Ollama</strong>, <strong>LM Studio</strong>, <strong>llama.cpp</strong>) ücretsiz bağlayabilir ya da büyük oyunlarda daha hızlı ve ekonomik çalışan <strong>Lexi Pro Optimize AI Stüdyo Motorunu</strong> açabilirsiniz.</p>
+          <nav class="g-toc" aria-label="Bu sayfada">
+            <a href="#options"><span data-lang="tr">3 çeviri yolu</span></a>
+            <a href="#byok"><span data-lang="tr">Kendi <span lang="en">API</span> anahtarınız</span></a>
+            <a href="#ollama"><span data-lang="tr">Çevrimdışı <span lang="en">Ollama</span></span></a>
+            <a href="#studio"><span data-lang="tr"><span lang="en">Pro AI</span> Stüdyo</span></a>
+            <a href="#faq"><span data-lang="tr">SSS</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="options">
+          <h2><span data-lang="tr">Size uygun çeviri yolunu seçin</span></h2>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="tr">1 · Yerleşik Ücretsiz (<span lang="en">Basic</span>)</span></span>
+              <p data-lang="tr"><strong>Google + Edge zinciri</strong> anahtarsız ve hesapsız hemen çalışır. 18 motorun tamamında hızlı ve ücretsiz başlangıç için idealdir.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="tr">2 · Ücretsiz Standart <span lang="en">AI</span> (<span lang="en">Basic</span>)</span></span>
+              <p data-lang="tr">Basic'te sınırsızdır. Kendi anahtarınız (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, OpenCode Go) veya ücretsiz çevrimdışı Ollama / LM Studio ile çalışır.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="tr">3 · Optimize <span lang="en">AI</span> Stüdyo (<span lang="en">Pro</span>)</span></span>
+              <p data-lang="tr">Tam oyun AI çevirileri için: önek önbelleği, paralel sahne şeritleri, JIT Bağlam İncili, otomatik 2. geçiş onarımı ve canlı tasarruf ölçümü.</p>
+            </div>
+          </div>
+
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox>
+              <img src="/img/guides/07_ai_ollama_setup.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Ücretsiz Standart AI, Pro AI Stüdyo Motoru ve Gemini, Ollama, LM Studio, DeepSeek tek tık ön ayarlarını gösteren ekran">
+            </a>
+            <figcaption>
+              <span><span data-lang="tr">Çeviri → Yapay Zekâ ayarları: tek tık ön ayarlar adresi ve model adını kendisi doldurur.</span></span>
+              <span class="g-zoom-hint"><span data-lang="tr">Büyütmek için tıklayın</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="byok">
+          <h2><span data-lang="tr">Seçenek A — Kendi <span lang="en">API</span> anahtarınızı bağlayın (<span lang="en">Basic</span>'te ücretsiz)</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="tr">Bir sağlayıcı ön ayarı seçin</span></h3>
+              <p data-lang="tr">Sol menüden <strong>Çeviri</strong> sekmesine geçip <strong>Gemini Direct</strong>, <strong>OpenAI</strong> ya da DeepSeek, Claude, Groq, Mistral, OpenRouter, Cerebras ve OpenCode Go için <strong>Yapay Zekâ (AI)</strong> kartını seçin. <strong>Hızlı kurulum</strong> düğmelerinden birine tıklayınca adres ve model adı kendiliğinden dolar.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Anahtarınızı yapıştırın ve bağlantıyı sınayın</span></h3>
+              <p data-lang="tr">Anahtarınızı ilgili kutuya yapıştırıp <strong>Servisi sına</strong> düğmesine basın. Anahtarınız yalnızca bilgisayarınızdaki Windows Kimlik Bilgileri Yöneticisinde saklanır ve doğrudan seçtiğiniz sağlayıcıya gider. Ücretli çeviri başlamadan önce Lexi tahmini tutarı gösterir ve harcama tavanınıza uyar.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Sözlük ekranında karakter adlarını ve üslubu koruyun</span></h3>
+              <p data-lang="tr"><strong>Sözlük</strong> sekmesinde karakter adlarını kilitleyerek yapay zekânın <code>Rose</code> veya <code>Jack</code> gibi isimleri çevirmesini engelleyin, sabit terim eşlemeleri ekleyin ve isterseniz kısa bir hikâye özeti ile üslup notu girin.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/12_glossary_names.webp" data-lightbox>
+                  <img src="/img/guides/12_glossary_names.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Korunan karakter adları, sabit terim eşlemeleri ve Bağlam İncili özetini gösteren Sözlük sekmesi">
+                </a>
+                <figcaption>
+                  <span><span data-lang="tr">Sözlük 18 motorun tamamında karakter adlarını korur ve yapay zekâ üslubunu tutarlı tutar.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="tr">Büyütmek için tıklayın</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="ollama">
+          <h2><span data-lang="tr">Seçenek B — <span lang="en">Ollama</span> veya <span lang="en">LM Studio</span> ile tamamen ücretsiz ve çevrimdışı</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="tr"><span lang="en">Ollama</span> kurun ve bir model indirin</span></h3>
+              <p data-lang="tr">Windows bilgisayarınıza <strong>Ollama</strong> (ya da <strong>LM Studio</strong>) kurun ve ekran kartı belleğinize uygun bir model indirin (örneğin 8 GB VRAM kartlar için 7B–9B boyutunda bir model). Ollama arka planda açık kalsın.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr"><span lang="en">Lexi</span> içinde <span lang="en">Ollama</span> veya <span lang="en">LM Studio</span> ön ayarına tıklayın</span></h3>
+              <p data-lang="tr">Lexi'de <strong>Çeviri → Yapay Zekâ (AI)</strong> panelinde bir <strong>Ollama</strong> veya <strong>LM Studio</strong> hızlı kurulum kartına tıklayın. Lexi yerel adresi (<code>http://localhost:11434/v1</code> veya <code>http://localhost:1234/v1</code>) kendisi doldurur — API anahtarı gerekmez, tamamen çevrimdışı ve ücretsizdir.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="studio">
+          <h2><span data-lang="tr">Seçenek C — <span lang="en">Lexi Pro</span> Optimize <span lang="en">AI</span> Stüdyo Motoru</span></h2>
+          <div class="g-prose">
+            <p data-lang="tr">10.000+ satırlık bir RPG ya da görsel romanı Standart AI ile çevirirken istekler tek tek gider ve sistem yönergeleri her çağrıda yeniden ödenir. <strong>AI Stüdyo Motoru</strong> (Lexi Pro ve 3 günlük ücretsiz Pro denemesinde açık) önek önbelleği, paralel sahne şeritleri, JIT Bağlam İncili, otomatik 2. geçiş onarımı ve canlı ölçülen tasarruf kartıyla büyük çevirileri hızlandırır ve maliyeti düşürür — ayrıca kendi oyununuzda farkı görmeniz için <strong>10 satırlık kıyaslama</strong> düğmesi sunar.</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/08_ai_studio_telemetry.webp" data-lightbox>
+              <img src="/img/guides/08_ai_studio_telemetry.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Önek önbellek isabeti, önbellekten gelen token, ölçülen tasarruf ve 10 satırlık kıyaslama düğmesini gösteren AI Stüdyo tasarruf kartı">
+            </a>
+            <figcaption>
+              <span><span data-lang="tr">Canlı <span lang="en">AI</span> Stüdyo kartı önek önbellek isabetini, otomatik onarılan satırları ve ölçülen tasarrufu gösterir.</span></span>
+              <span class="g-zoom-hint"><span data-lang="tr">Büyütmek için tıklayın</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="tr">Sık sorulan sorular</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="tr">Kendi <span lang="en">API</span> anahtarımı veya <span lang="en">Ollama</span>'yı kullanmak için <span lang="en">Lexi Pro</span> gerekli mi?</span></summary>
+              <p data-lang="tr">Hayır. Ücretsiz Standart AI süresiz ücretsiz Basic sürümde dahildir; günlük sınır, ödeme duvarı veya yavaşlatma yoktur. Kendi OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras veya OpenCode Go anahtarınızı bağlayabilir ya da Ollama, LM Studio ve llama.cpp ile tamamen çevrimdışı çalışabilirsiniz.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">Lexi Pro</span>'daki Optimize <span lang="en">AI</span> Stüdyo Motoru ne ekler?</span></summary>
+              <p data-lang="tr">Tam oyun yapay zekâ çevirileri için Optimize AI Stüdyo Motoru tekrarlanan sistem istemlerini düşüren modele uyumlu önek önbelleği, daha hızlı çeviri için paralel sahne şeritleri, yalnız o sahnedeki karakterleri enjekte eden JIT Bağlam İncili, otomatik 2. geçiş etiket ve dil onarımı, yerel sunucu korumaları, canlı tasarruf kartı ve Standart AI ile 10 satırlık kıyaslama ekler.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">Lexi</span> ücretli bir <span lang="en">API</span>'de benden habersiz para harcayabilir mi?</span></summary>
+              <p data-lang="tr">Hayır. Ücretli bir API çevirisi başlamadan önce tahmini tutarı ekranda gösterir ve kesin harcama tavanı belirlemenize izin verir. Yerel modeller (Ollama, LM Studio) ve yerleşik Google + Edge zinciri tamamen ücretsizdir.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">API</span> anahtarlarım nerede saklanır?</span></summary>
+              <p data-lang="tr">API anahtarlarınız yalnızca kendi bilgisayarınızdaki Windows Kimlik Bilgileri Yöneticisinde tutulur ve doğrudan seçtiğiniz yapay zekâ sağlayıcısına gider. Lexi anahtarlarınızı hiçbir Lexi sunucusuna göndermez.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Yerel <span lang="en">Ollama</span> için hangi modelle başlamalıyım?</span></summary>
+              <p data-lang="tr">Lexi içinde Qwen ve Gemma gibi popüler yerel modeller için tek tık ön ayarlar hazırdır. 8 GB VRAM ekran kartlarında 7B–9B nicelenmiş modeller hız ve doğal diyalog arasında iyi denge kurar; daha yüksek bellekli kartlarda 14B+ modeller seçilebilir.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Lexi Game Translator indir">
+          <div class="g-cta__box">
+            <h2><span data-lang="tr">Ücretsiz Standart <span lang="en">AI</span> veya <span lang="en">Ollama</span>'yı bugün deneyin</span></h2>
+            <p data-lang="tr">Windows 10 ve 11 için Lexi Game Translator'ı indirin — sınırsız Ücretsiz Standart AI, 18 motor ve AI Stüdyo'yu denemek için bilgisayar başı 1 kez 3 günlük ücretsiz Pro denemesi dahildir.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/tr/lexi-game-translator/"><span data-lang="tr"><span lang="en">Lexi Game Translator</span>'ı indir</span></a>
+              <a class="btn btn--ghost" href="/tr/live-ocr-image-studio-guide/"><span data-lang="tr">Canlı <span lang="en">OCR</span> &amp; Görsel Stüdyo rehberi</span></a>
+              <a class="btn btn--ghost" href="/tr/supported-engines/"><span data-lang="tr">Desteklenen 18 motor</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/tr/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/tr/"><span data-lang="tr">Ana Site</span></a></li>
+    <li><a href="/tr/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span></a></li>
+    <li><a href="/tr/renpy-translation-guide/"><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></a></li>
+    <li><a href="/tr/rpg-maker-translation-guide/"><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></a></li>
+    <li><a href="/tr/unity-translation-guide/"><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></a></li>
+    <li><a href="/tr/unreal-engine-translation-guide/"><span data-lang="tr"><span lang="en">Unreal Engine</span> rehberi</span></a></li>
+    <li><a href="/tr/wolf-rpg-translation-guide/"><span data-lang="tr"><span lang="en">WOLF RPG</span> rehberi</span></a></li>
+    <li><a href="/tr/supported-engines/"><span data-lang="tr">Desteklenen motorlar</span></a></li>
+    <li><a href="/tr/live-ocr-image-studio-guide/"><span data-lang="tr">Canlı <span lang="en">OCR</span> &amp; Görsel Stüdyo</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="tr">Kapat</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
