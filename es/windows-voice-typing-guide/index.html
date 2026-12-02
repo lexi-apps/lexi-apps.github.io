@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="es" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escritura por voz en Windows: dicta donde quieras — LexiDictate</title>
+<meta name="description" content="Guía gratis de escritura por voz en Windows 10 y 11 con LexiDictate: instalación, clave Gemini, comparativa Win + H, traducción Alt + Q / Alt + W y FAQ.">
+<link rel="canonical" href="https://lexiapps.dev/es/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/windows-voice-typing-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/windows-voice-typing-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Escritura por voz en Windows: dicta donde quieras — LexiDictate">
+<meta property="og:description" content="Guía paso a paso de escritura por voz rápida en Windows con LexiDictate: instalación, dónde funciona, comparativa honesta con Win + H, traducción instantánea con Alt + W y preguntas sobre privacidad.">
+<meta property="og:url" content="https://lexiapps.dev/es/windows-voice-typing-guide/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-hero-en.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Escritura por voz y traducción instantánea de LexiDictate para Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Escritura por voz en Windows: dicta donde quieras — LexiDictate">
+<meta name="twitter:description" content="Guía paso a paso de escritura por voz en Windows: instala LexiDictate, añade tu clave de API de Gemini, compara con Win + H y traduce mensajes en el mismo lugar con Alt + W.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-hero-en.png">
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Escritura por voz en Windows: habla en cualquier cuadro de texto",
+      "description": "Guía paso a paso para configurar gratis la escritura por voz y el dictado en todo el sistema en Windows 10 y 11 con LexiDictate, con traducción instantánea Alt + Q / Alt + W, comparativa honesta con Win + H y respuestas sobre privacidad.",
+      "inLanguage": "es",
+      "url": "https://lexiapps.dev/es/windows-voice-typing-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/es/windows-voice-typing-guide/",
+      "image": "https://lexiapps.dev/lexi-dictate/assets/cards/card-hero-en.png",
+      "datePublished": "2026-12-02",
+      "dateModified": "2026-12-02",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "LexiDictate",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/es/lexi-dictate/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LexiDictate",
+          "item": "https://lexiapps.dev/es/lexi-dictate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guía de escritura por voz",
+          "item": "https://lexiapps.dev/es/windows-voice-typing-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿LexiDictate funciona bien en turco y al mezclar turco e inglés al hablar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. LexiDictate incluye ajustes de idioma dedicados para Turco + Inglés (predeterminado), Solo turco, Solo inglés y Automático (multilingüe). También puedes añadir hasta 1,000 términos personalizados y 500 reglas locales de reemplazo de palabras de 0 ms (conservando los sufijos con apóstrofo del turco) para nombres técnicos o de marcas."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿LexiDictate es gratis?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. LexiDictate es de uso gratuito, sin cuenta de Lexi y sin planes de pago. La app muestra una insignia opcional de apoyo (Buy Me a Coffee) una vez al día aproximadamente, que puedes descartar; no hay otros anuncios. Conectas tu propia clave de API de Google AI Studio (Gemini) y puedes añadir varias claves al grupo de claves de API para que la app cambie automáticamente si una alcanza el límite de frecuencia 429."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿A dónde va el audio de mi voz?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tu micrófono solo se abre mientras dictas y el audio se envía directamente desde tu equipo a Google AI Studio (Gemini) usando tu propia clave de API. El audio del dictado y las claves de API nunca van a un servidor de Lexi. En el pulido Smart y Verbatim y en la traducción, el texto transcrito también se envía a Gemini, que Google procesa según sus propios términos; los únicos datos que recibe Lexi son un informe de errores opcional que envías tú mismo. Tus claves de API se cifran localmente en Windows con DPAPI y el historial de dictado se queda en tu equipo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Puedo traducir con un solo atajo texto que ya escribí en un cuadro de chat?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Pulsa Alt + W dentro de cualquier cuadro de chat o de entrada editable para traducir el texto seleccionado —o todo el cuadro de mensaje compacto cuando no hay nada seleccionado (hasta 1,500 caracteres)— y reemplazarlo directamente en el mismo lugar. Su idioma de destino (inglés por defecto, 14 idiomas compatibles) es independiente de la traducción de lectura con Alt + Q, nunca pulsa Enter automáticamente y Ctrl + Z restaura tu texto original."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿LexiDictate funciona sin conexión a internet?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. LexiDictate requiere conexión a internet y una clave de API de Google AI Studio porque la transcripción de voz, el pulido y la traducción se ejecutan en modelos Gemini. Actualmente no incluye un motor de voz local sin conexión."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Interfiere con los juegos o con las teclas AltGr del teclado turco?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. El modo juego pausa automáticamente los atajos y la ventana emergente flotante en juegos en pantalla completa, sin bordes y en ventana (además de cualquier .exe personalizado que añadas a Aplicaciones excluidas), y las combinaciones turcas con AltGr como AltGr + Q (@) pasan sin conflicto."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/es/" aria-label="Lexi Apps, volver al inicio" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Principal">
+      <a class="nav-home" href="/es/"><span aria-hidden="true">&larr;</span> <span data-lang="es">Inicio</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="es">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/es/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/es/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/es/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="es">Guías</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item is-on" href="/es/windows-voice-typing-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="es">Escritura por voz en Windows</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/download-manager-comparison/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="es">Comparar gestor de descargas</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="es">Guía de Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/es/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="es">Los 18 motores de juegos</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="es">Apoyo</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Únete a la comunidad de Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Apoya en Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="es">Ajustes</span></span>
+      <button type="button" class="dd__btn" aria-label="Idioma">
+        <span id="lang-cur">ES</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/windows-voice-typing-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/windows-voice-typing-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/windows-voice-typing-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/windows-voice-typing-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/windows-voice-typing-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/windows-voice-typing-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/windows-voice-typing-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/windows-voice-typing-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Color de acento">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Ruta de navegación">
+            <p class="g-crumbs"><a href="/es/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/es/lexi-dictate/" lang="en">LexiDictate</a><span aria-hidden="true">/</span><span><span data-lang="es">Guía de escritura por voz</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="es">Guía <span>/</span> Windows 10 y 11 <span>/</span> Voz a texto</span></p>
+          <h1 id="g-title"><span data-lang="es">Escritura por voz en Windows: habla en cualquier cuadro de texto<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="es">¿Quieres pasar de voz a texto de forma rápida y limpia en Discord, navegadores, Word, correo y cualquier otra app de Windows, sin cambiar de pestaña ni corregir puntuaciones desordenadas? Esta guía te explica cómo configurar <strong>LexiDictate</strong>, cómo se compara con honestidad frente a la escritura por voz integrada de Windows (<code>Win + H</code>) y cómo traducir mensajes directamente dentro de los cuadros de chat con <code>Alt + W</code>.</p>
+          <nav class="g-toc" aria-label="En esta página">
+            <a href="#steps"><span data-lang="es">Configuración paso a paso</span></a>
+            <a href="#where"><span data-lang="es">Dónde funciona</span></a>
+            <a href="#translate"><span data-lang="es">Traducir (Alt + Q / W)</span></a>
+            <a href="#compare"><span data-lang="es">vs. Win + H</span></a>
+            <a href="#privacy"><span data-lang="es">Privacidad y límites</span></a>
+            <a href="#faq"><span data-lang="es">Preguntas frecuentes</span></a>
+          </nav>
+        </header>
+
+        <!-- 1. Step-by-step setup -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="es">Configura la escritura por voz en Windows en 4 pasos</span></h2>
+          <p data-lang="es">LexiDictate funciona en silencio en la bandeja del sistema en <strong>Windows 10 y 11 (64 bits)</strong>. La configuración lleva unos dos minutos y no requiere permisos de administrador ni cuenta de Lexi.</p>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="es">Descarga e instala LexiDictate</span></h3>
+              <p data-lang="es">Descarga el instalador oficial de Windows (<code>LexiDictate-Setup</code>) desde la <a href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">página de versiones de GitHub</a> y ejecútalo. Si aparece Windows SmartScreen la primera vez que lo inicias, consulta la <a href="/es/install-help/">guía de ayuda de instalación</a>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Añade tu clave de API de Google AI Studio (Gemini)</span></h3>
+              <p data-lang="es">Crea una clave de API gratuita en Google AI Studio, abre <strong>Settings → API Key Pool</strong>, pégala y haz clic en <strong>Add Key</strong>. LexiDictate verifica la clave con una comprobación de cero tokens y la cifra localmente mediante Windows DPAPI. También puedes añadir varias claves para que la app cambie automáticamente si una alcanza el límite de frecuencia <code>429</code>.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/lexi-dictate/assets/screenshots/api-pool.png" data-lightbox>
+                  <img src="/lexi-dictate/assets/screenshots/api-pool.png" width="1200" height="800" loading="lazy" decoding="async" alt="Pantalla API Key Pool de LexiDictate con las claves guardadas, los preajustes de modelos y el vocabulario personalizado">
+                </a>
+                <figcaption>
+                  <span data-lang="es">API Key Pool — añade una o varias claves de Gemini, elige modelos rápidos y agrega vocabulario personalizado o correcciones de palabras en 0 ms</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Elige tu micrófono, el idioma de voz y el atajo</span></h3>
+              <p data-lang="es">En <strong>General</strong>, elige tu micrófono (con una prueba de nivel en vivo) y la indicación de idioma (<strong>Turkish + English</strong>, <strong>Turkish Only</strong>, <strong>English Only</strong> o <strong>Automatic Multilingual</strong>). En <strong>Shortcuts</strong>, conserva los valores predeterminados —<code>Right Alt</code> para pulsar para hablar y <code>F9</code> para alternar— o haz clic una vez para asignar cualquier tecla, combinación o botón lateral del ratón (<code>Mouse 3/4/5</code>).</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/lexi-dictate/assets/screenshots/shortcuts.png" data-lightbox>
+                  <img src="/lexi-dictate/assets/screenshots/shortcuts.png" width="1200" height="800" loading="lazy" decoding="async" alt="Pantalla de ajustes de Atajos y Modo juego de LexiDictate">
+                </a>
+                <figcaption>
+                  <span data-lang="es">Atajos y Modo juego — asigna teclas o botones del ratón, protege el AltGr del teclado turco y pausa automáticamente en juegos</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Haz clic en cualquier cuadro de texto, mantén tu tecla, habla y suelta</span></h3>
+              <p data-lang="es">Haz clic dentro de cualquier cuadro de entrada, mantén pulsada <code>Right Alt</code> (o pulsa <code>F9</code>), habla con naturalidad y suelta. En el modo <strong>Verbatim</strong>, el texto en vivo aparece en aproximadamente medio segundo; en el modo <strong>Smart</strong>, se eliminan las muletillas y autocorrecciones con puntuación natural. Los dictados seguidos añaden automáticamente un espacio entre frases.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/lexi-dictate/assets/screenshots/popup-states.png" data-lightbox>
+                  <img src="/lexi-dictate/assets/screenshots/popup-states.png" width="1200" height="800" loading="lazy" decoding="async" alt="Estados de la cápsula flotante y ventana emergente de traducción de selección de LexiDictate">
+                </a>
+                <figcaption>
+                  <span data-lang="es">Cápsula flotante que no activa la ventana — nunca roba el foco, escala del 65 % al 120 % y permanece fijada o sigue tu cuadro de texto</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 2. Where it works -->
+        <section class="g-block g-prose" aria-labelledby="where">
+          <h2 id="where"><span data-lang="es">Dónde funciona la escritura por voz en Windows</span></h2>
+          <p data-lang="es">Como LexiDictate inserta el texto terminado mediante pegado seguro en el portapapeles (conservando el texto que ya tenías y ocultando los pegados temporales del historial de <code>Win + V</code>) o escritura directa Unicode, funciona en prácticamente cualquier campo editable de Windows:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Navegadores y correo</span></h3>
+              <p data-lang="es">Gmail, Outlook, formularios web, chats de IA, Google Docs, Reddit, comentarios de YouTube y barras de búsqueda en Chrome, Edge, Firefox o Brave.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Apps de chat y mensajería</span></h3>
+              <p data-lang="es">Discord, WhatsApp Desktop, Slack, Microsoft Teams, Telegram y chats de juegos, sin perder el foco ni estropear los caracteres turcos.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Documentos y editores de código</span></h3>
+              <p data-lang="es">Microsoft Word, Bloc de notas, Obsidian, Notion y VS Code, con comandos de voz en TR/EN (<code>new line</code>, <code>new paragraph</code>, <code>undo dictation</code>, <code>press enter</code>, <code>select all</code>) y hasta 1,000 términos personalizados.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Vocabulario personalizado y correcciones en 0 ms</span></h3>
+              <p data-lang="es">Añade reglas locales de reemplazo de palabras (por ejemplo, para corregir en 0 ms nombres de marcas o herramientas mal transcritos en todos los modos, incluido Verbatim, conservando los sufijos con apóstrofo del turco como <code>GitHub'a</code>).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Three translation workflows -->
+        <section class="g-block g-prose" aria-labelledby="translate">
+          <h2 id="translate"><span data-lang="es">Más que dictado: 3 atajos de traducción integrados</span></h2>
+          <p data-lang="es">Si chateas, trabajas o juegas en varios idiomas, LexiDictate elimina el ciclo de copiar, pegar y traducir de tres maneras distintas, todas con el mismo grupo de claves de Gemini:</p>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">1. Habla y traduce (14 idiomas)</span></span>
+              <p data-lang="es">Cambia el modo de dictado a <strong>Translate</strong> y elige entre 14 idiomas de destino (inglés, turco, alemán, francés, español, italiano, ruso, japonés, coreano, chino simplificado, árabe, portugués, neerlandés y polaco). Habla en tu idioma nativo y pega texto fluido directamente en el idioma de destino.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">2. Lee texto en pantalla (Alt + Q)</span></span>
+              <p data-lang="es">Selecciona un mensaje extranjero en Discord, un navegador o una app y haz clic en el pequeño icono flotante —o pulsa <code>Alt + Q</code>. Una tarjeta compacta muestra la traducción con cambio rápido <code>TR &harr; EN</code>, caché en RAM de 20 elementos y cero llamadas a la API hasta que lo actives.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">3. Traduce y reemplaza en el mismo lugar (Alt + W)</span></span>
+              <p data-lang="es">Escribe una respuesta en tu propio idioma dentro de cualquier cuadro de chat y pulsa <code>Alt + W</code>. LexiDictate traduce tu selección —o todo el cuadro de mensaje compacto cuando no hay nada seleccionado (hasta 1,500 caracteres)— y pega la traducción directamente en el mismo lugar. Su idioma de destino (inglés por defecto) es independiente de <code>Alt + Q</code>, nunca pulsa Enter por su cuenta y <code>Ctrl + Z</code> recupera tu texto original.</p>
+            </div>
+          </div>
+          <p style="margin-top:16px;" data-lang="es">Protecciones integradas en <code>Alt + W</code>: solo se ejecuta dentro de cuadros de texto editables, bloquea terminales y el Explorador de archivos, protege documentos largos contra un <code>Ctrl + A</code> accidental, admite cancelar a mitad con <code>Esc</code> y copia la traducción al portapapeles en lugar de pegarla si cambias de ventana o empiezas a escribir mientras esperas.</p>
+        </section>
+
+        <!-- 4. Honest comparison vs Win + H -->
+        <section class="g-block" aria-labelledby="compare" style="max-width:1100px;">
+          <h2 id="compare"><span data-lang="es">LexiDictate frente a la escritura por voz integrada de Windows (<code>Win + H</code>)</span></h2>
+          <p class="cmp-table-hint"><span data-lang="es">Nota de transparencia: las filas de LexiDictate se basan en el código fuente de LexiDictate; la columna de <code>Win + H</code> usa únicamente lo que indica la página de soporte oficial de Microsoft. La escritura por voz de Windows 11 está integrada, es gratuita, no necesita clave de API y admite muchos idiomas.</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Comparativa entre LexiDictate y la escritura por voz Win + H de Windows" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="es">Área</span></th>
+                  <th scope="col" class="is-lexi" lang="en">LexiDictate</th>
+                  <th scope="col"><span data-lang="es">Escritura por voz de Windows (<code>Win + H</code>)</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="es">Instalación y cuenta</span></th>
+                  <td class="is-lexi"><span data-lang="es">Instalador gratuito; requiere tu propia clave de API de Google AI Studio (Gemini), sin cuenta de Lexi</span></td>
+                  <td><span data-lang="es">Integrada en Windows y gratuita; no hay que configurar ninguna app ni clave de API aparte</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Internet y uso sin conexión</span></th>
+                  <td class="is-lexi"><span data-lang="es">Sin modo sin conexión: requiere conexión a internet (modelos en la nube de Gemini)</span></td>
+                  <td><span data-lang="es">Requiere conexión a internet; usa reconocimiento de voz en línea con tecnología de los servicios Azure Speech</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Limpieza, puntuación y comandos</span></th>
+                  <td class="is-lexi"><span data-lang="es">El modo Smart elimina muletillas y autocorrecciones; unos 0,4 s en modo de transmisión en vivo (estimación del desarrollador)</span></td>
+                  <td><span data-lang="es">Interruptor de puntuación automática, puntuación hablada y comandos de voz como "delete that" o "press enter"; en los PC Copilot+, dictado fluido (configuraciones regionales en inglés, modelos de lenguaje pequeños en el dispositivo, activado por defecto)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Idiomas</span></th>
+                  <td class="is-lexi"><span data-lang="es">Ajustes de voz: turco + inglés (por defecto), solo turco, solo inglés, automático (multilingüe); traducción a 14 idiomas</span></td>
+                  <td><span data-lang="es">Muchos idiomas admitidos en Windows 11 (lista completa en la página de Microsoft)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cmp-table-hint" style="margin-top:12px;"><span data-lang="es">Fuentes: <a href="https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f" rel="noopener" target="_blank">Soporte de Microsoft — Use voice typing to talk instead of type on your PC</a>, consultado el 2 de diciembre de 2026.</span></p>
+          <p style="margin-top:16px;" data-lang="es"><strong>¿Cuál te conviene?</strong> Si solo dictas de vez en cuando y quieres cero configuración sin clave de API, la escritura por voz integrada de Windows, <code>Win + H</code>, ya está en tu PC. Elige <strong>LexiDictate</strong> si quieres dictar con Push-to-Talk o con un botón del ratón, ajustes de idioma turco + inglés, vocabulario personalizado y correcciones de palabras (hasta 1.000 términos y 500 reglas), modo juego o traducción integrada con <code>Alt + Q</code> / <code>Alt + W</code>. Estas funciones de LexiDictate no se comparan con <code>Win + H</code> más arriba.</p>
+        </section>
+
+        <!-- 5. Privacy & honest limits -->
+        <section class="g-block g-prose" aria-labelledby="privacy">
+          <h2 id="privacy"><span data-lang="es">Privacidad y límites reales</span></h2>
+          <ul class="notes">
+            <li><span data-lang="es"><strong>Directo a Gemini:</strong> el audio se captura solo mientras dictas y se envía directamente desde tu equipo a Google AI Studio (Gemini) usando tu propia clave de API. En el pulido Smart y Verbatim y en la traducción, el texto transcrito también se envía directamente a Google Gemini. Google procesa estos datos según sus propios términos. El audio del dictado y las claves de API nunca van a un servidor de Lexi. <a href="/lexi-dictate/privacy.html">Lee la política de privacidad de LexiDictate</a>.</span></li>
+            <li><span data-lang="es"><strong>Informes de errores y comprobación de actualizaciones:</strong> los informes de errores son opcionales y solo se envían cuando pulsas Enviar en el cuadro de informe de la app; van a un worker de Cloudflare de Lexi. La app también consulta GitHub Releases para buscar nuevas versiones (el ajuste "Buscar actualizaciones automáticamente al iniciar" está activado por defecto y se puede desactivar).</span></li>
+            <li><span data-lang="es"><strong>Cuotas de Gemini:</strong> el nivel gratuito de Gemini tiene cuotas de uso y Google puede responder con errores de límite de frecuencia 429. El grupo de claves de API rota entre tus propias claves cuando una alcanza el límite, pero no aumenta los límites de Google.</span></li>
+            <li><span data-lang="es"><strong>Claves cifradas con DPAPI e historial local:</strong> tus claves de API guardadas se cifran en disco con Windows DPAPI (CurrentUser) dentro de <code>%APPDATA%\LexiDictate\config.json</code>. Las capturas de audio fallidas para reintento permanecen estrictamente en RAM (límite de 15 MB) y se borran automáticamente tras 10 minutos.</span></li>
+            <li><span data-lang="es"><strong>Lo que LexiDictate no hace:</strong> requiere Windows 10 u 11 (64 bits), conexión a internet y tu propia clave de API de Google AI Studio. No incluye motor local de voz a texto sin conexión ni versión para macOS o Linux.</span></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="es">Preguntas frecuentes <span>/</span> Escritura por voz en Windows</span></p>
+          <h2 id="faq-title"><span data-lang="es">Respuestas breves<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="es">¿LexiDictate funciona bien en turco y al mezclar turco e inglés al hablar?</span></summary>
+            <p data-lang="es">Sí. LexiDictate incluye ajustes de idioma dedicados para Turco + Inglés (predeterminado), Solo turco, Solo inglés y Automático (multilingüe). También puedes añadir hasta 1,000 términos personalizados y 500 reglas locales de reemplazo de palabras de 0 ms (conservando los sufijos con apóstrofo del turco) para nombres técnicos o de marcas.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿LexiDictate es gratis?</span></summary>
+            <p data-lang="es">Sí. LexiDictate es de uso gratuito, sin cuenta de Lexi y sin planes de pago. La app muestra una insignia opcional de apoyo (Buy Me a Coffee) una vez al día aproximadamente, que puedes descartar; no hay otros anuncios. Conectas tu propia clave de API de Google AI Studio (Gemini) y puedes añadir varias claves al grupo de claves de API para que la app cambie automáticamente si una alcanza el límite de frecuencia 429.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿A dónde va el audio de mi voz?</span></summary>
+            <p data-lang="es">Tu micrófono solo se abre mientras dictas y el audio se envía directamente desde tu equipo a Google AI Studio (Gemini) usando tu propia clave de API. El audio del dictado y las claves de API nunca van a un servidor de Lexi. En el pulido Smart y Verbatim y en la traducción, el texto transcrito también se envía a Gemini, que Google procesa según sus propios términos; los únicos datos que recibe Lexi son un informe de errores opcional que envías tú mismo. Tus claves de API se cifran localmente en Windows con DPAPI y el historial de dictado se queda en tu equipo.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Puedo traducir con un solo atajo texto que ya escribí en un cuadro de chat?</span></summary>
+            <p data-lang="es">Sí. Pulsa Alt + W dentro de cualquier cuadro de chat o de entrada editable para traducir el texto seleccionado —o todo el cuadro de mensaje compacto cuando no hay nada seleccionado (hasta 1,500 caracteres)— y reemplazarlo directamente en el mismo lugar. Su idioma de destino (inglés por defecto, 14 idiomas compatibles) es independiente de la traducción de lectura con Alt + Q, nunca pulsa Enter automáticamente y Ctrl + Z restaura tu texto original.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿LexiDictate funciona sin conexión a internet?</span></summary>
+            <p data-lang="es">No. LexiDictate requiere conexión a internet y una clave de API de Google AI Studio porque la transcripción de voz, el pulido y la traducción se ejecutan en modelos Gemini. Actualmente no incluye un motor de voz local sin conexión.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Interfiere con los juegos o con las teclas AltGr del teclado turco?</span></summary>
+            <p data-lang="es">No. El modo juego pausa automáticamente los atajos y la ventana emergente flotante en juegos en pantalla completa, sin bordes y en ventana (además de cualquier .exe personalizado que añadas a Aplicaciones excluidas), y las combinaciones turcas con AltGr como AltGr + Q (@) pasan sin conflicto.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="es">¿Listo para escribir con tu voz<em>?</em></span></h2>
+          <p data-lang="es">LexiDictate se puede descargar gratis para Windows 10 y 11: dictado con una latencia de unos 0,4 s en transmisión en vivo (estimación del desarrollador), traducción de voz y chat en 14 idiomas (Alt + Q / Alt + W), modo juego y cifrado de claves con DPAPI.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="es">Descargar para Windows</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/es/lexi-dictate/">
+              <span data-lang="es">Acerca de <span lang="en">LexiDictate</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/es/install-help/">
+              <span data-lang="es">Ayuda de instalación</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/es/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+    <li><a href="/es/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-dictate/privacy.html"><span data-lang="es">Política de privacidad</span></a></li>
+    <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+    <li><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/es/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="es">Cerrar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

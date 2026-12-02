@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>免费 IDM 替代品与下载器对比 — Lexi Apps</title>
+<meta name="description" content="诚实对比 Lexi Download Manager、IDM、FDM、XDM 与 JDownloader 2：价格、功能、局限、从 IDM 迁移步骤与常见问题。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/download-manager-comparison/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/download-manager-comparison/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/download-manager-comparison/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/download-manager-comparison/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/download-manager-comparison/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/download-manager-comparison/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/download-manager-comparison/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/download-manager-comparison/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/download-manager-comparison/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/download-manager-comparison/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="免费 IDM 替代品与下载管理器对比">
+<meta property="og:description" content="诚实对比 Lexi Download Manager、IDM、Free Download Manager、XDM 与 JDownloader 2：价格、功能、取舍及迁移指南。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/download-manager-comparison/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager 界面概览">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="免费 IDM 替代品与下载管理器对比">
+<meta name="twitter:description" content="诚实对比 Lexi Download Manager、IDM、FDM、XDM 与 JDownloader 2：价格、功能、不足与从 IDM 迁移。">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "免费 IDM 替代品与下载管理器对比",
+      "description": "基于官方来源核实的诚实对比：Lexi Download Manager、Internet Download Manager (IDM)、Free Download Manager (FDM)、XDM 与 JDownloader 2，包括 IDM 和其他工具的优势。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/download-manager-comparison/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/download-manager-comparison/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-02",
+      "dateModified": "2026-12-02",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/zh-hans/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "下载管理器对比",
+          "item": "https://lexiapps.dev/zh-hans/download-manager-comparison/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager 真的免费吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "是的。Lexi Download Manager 100% 免费，无广告、无捆绑推广、不限速且无需账号。通过 Buy Me a Coffee 或 Patreon 的支持完全自愿，不会锁定任何功能。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager 安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi 在你的电脑本地运行，使用 Windows DPAPI 加密保存的凭据，为已下载文件添加 Windows Mark of the Web 标记，并可在完成后触发 Windows Defender 扫描。无广告和追踪器；崩溃报告仅在你主动选择发送时提交。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么安装时会出现 Windows SmartScreen 警告？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi 是独立的免费项目，目前尚未购买付费的 Windows 代码签名证书。Windows SmartScreen 默认会对新发布或未签名的安装程序发出提醒。你可以在 GitHub 发布页核对 SHA-256 校验值，并查看我们的分步安装帮助指南。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi 比 IDM 更快吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "我们不声称 Lexi 比 IDM 更快。实际下载速度取决于你的宽带、服务器是否允许并发连接以及服务器端限速。IDM 与 Lexi 均采用多线程分段下载，在服务器允许时尽量跑满带宽。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi 和 IDM 可以同时安装在同一台电脑上吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。两款软件可以共存，不会互相干扰文件。为避免点击链接时冲突，建议在浏览器中同一时间仅启用其中一个接管扩展。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager 支持 macOS 或 Linux 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不支持。Lexi Download Manager 目前仅支持 Windows 10 和 Windows 11（64 位）。如果你需要 macOS、Linux 或 Android，Free Download Manager (FDM)、XDM 或 JDownloader 2 更合适。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，返回首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="主导航">
+      <a class="nav-home" href="/zh-hans/"><span aria-hidden="true">←</span> <span data-lang="zh-hans">首页</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">应用</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/zh-hans/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">指南</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item is-on" href="/zh-hans/download-manager-comparison/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">DM</span><span><span data-lang="zh-hans">IDM 与下载管理器</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/install-help/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">WIN</span><span><span data-lang="zh-hans">安装帮助</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Ren'Py 指南</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">全部 18 种引擎</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">支持我们</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="加入 Discord 社区">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="在 Patreon 上支持">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">设置</span></span>
+      <button type="button" class="dd__btn" aria-label="语言">
+        <span id="lang-cur">中文</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/download-manager-comparison/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/download-manager-comparison/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/download-manager-comparison/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/download-manager-comparison/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/download-manager-comparison/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/download-manager-comparison/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/download-manager-comparison/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/download-manager-comparison/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="主题色">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">下载管理器对比</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">对比 <span>/</span> 免费 IDM 替代品 <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">免费 IDM 替代品与下载管理器对比<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans"><strong>Lexi Download Manager</strong> 是面向 Windows 10 和 11 的免费、无广告 <strong>Internet Download Manager (IDM)</strong> 替代工具。下面将它与 IDM、Free Download Manager (FDM)、XDM 及 JDownloader 2 进行诚实对比——包括 Lexi 的不足以及何时应选择其他工具。</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="zh-hans">数据与价格于 2026 年 12 月 02 日核自各官方网站。Lexi 功能直接核自源代码。</span>
+          </p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="zh-hans">适合选择 Lexi 的情况</span></span>
+              <ul>
+                <li><span data-lang="zh-hans">你想要 100% 免费、无广告、免账号的 Windows 下载器，并保留类似 IDM 的悬浮下载窗口。</span></li>
+                <li><span data-lang="zh-hans">你希望在一个应用内同时处理 BitTorrent、Debrid（Real-Debrid、AllDebrid、TorBox）、网盘（MEGA、Gofile、Pixeldrain、Buzzheavier）或 VOD HLS / 剧集批量下载。</span></li>
+                <li><span data-lang="zh-hans">你需要 SOCKS5 / SOCKS5h 代理路由，或通过你自己的 Tor（Tor Browser 或 tor 服务）并启用 .onion 隔离。</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="zh-hans">不适合的情况</span></span>
+              <ul>
+                <li><span data-lang="zh-hans">你需要 macOS、Linux、Android 或 32 位 / 旧版 Windows（Lexi 仅支持 Windows 10/11 64 位）。</span></li>
+                <li><span data-lang="zh-hans">你需要不触发 Windows SmartScreen 提示的安装包，或要求应用本体完全开源。</span></li>
+                <li><span data-lang="zh-hans">你需要录制 HLS 直播流、整站镜像（Site Grabber）或依赖数百个老牌网盘插件。</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="/zh-hans/lexi-download-manager/"><span data-lang="zh-hans">了解 Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="zh-hans">下载 Windows 版</span><span aria-hidden="true">&nearr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#table"><span data-lang="zh-hans">功能对比表</span></a>
+            <a href="#missing"><span data-lang="zh-hans">Lexi 缺少的功能</span></a>
+            <a href="#choose"><span data-lang="zh-hans">如何选择</span></a>
+            <a href="#switch"><span data-lang="zh-hans">从 IDM 迁移</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="table" aria-labelledby="t-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1240px;">
+          <h2 id="t-head"><span data-lang="zh-hans">横向对比<em>。</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="zh-hans">提示：小屏幕可左右滑动查看表格。所有竞品信息均来自其官方网站（2026 年 12 月 02 日核实）。</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="下载管理器对比表" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">功能</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Download Manager</th>
+                  <th scope="col" lang="en">IDM</th>
+                  <th scope="col" lang="en">FDM</th>
+                  <th scope="col" lang="en">XDM</th>
+                  <th scope="col" lang="en">JDownloader 2</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">价格与许可</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>免费</strong>（应用闭源；每次发布均附带内置开源工具的源码归档）</span></td>
+                  <td><span data-lang="zh-hans"><strong>付费</strong>：30 天免费试用（最新许可价格请查看官方网站）</span></td>
+                  <td><span data-lang="zh-hans"><strong>免费</strong>（许可详情请查看官方网站）</span></td>
+                  <td><span data-lang="zh-hans"><strong>免费且开源</strong>（GPL v3）</span></td>
+                  <td><span data-lang="zh-hans"><strong>免费</strong>（由 AppWork 维护的开源组件）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">广告、捆绑与账号</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">无广告、无捆绑推广、无需账号</span></td>
+                  <td><span data-lang="zh-hans">无广告、无捆绑；试用期后需输入许可证密钥</span></td>
+                  <td><span data-lang="zh-hans">无广告、无捆绑推广、无需账号</span></td>
+                  <td><span data-lang="zh-hans">无广告、无捆绑推广、无需账号</span></td>
+                  <td><span data-lang="zh-hans">标准安装程序可能包含可选第三方推广（官方另提供纯净安装包）；本地使用无需账号（远程/扩展可选 MyJDownloader）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">操作系统</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">仅 Windows 10 / 11（64 位）</span></td>
+                  <td><span data-lang="zh-hans">仅 Windows（Windows 7 – 11）</span></td>
+                  <td><span data-lang="zh-hans">Windows、macOS、Linux、Android</span></td>
+                  <td><span data-lang="zh-hans">Windows（x64 与 ARM64）、macOS、Linux</span></td>
+                  <td><span data-lang="zh-hans">Windows、macOS、Linux（Java、无界面/NAS）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">多线程加速与断点续传</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">支持（aria2c + 原生引擎）</span></td>
+                  <td><span data-lang="zh-hans">支持（动态文件分段）</span></td>
+                  <td><span data-lang="zh-hans">支持</span></td>
+                  <td><span data-lang="zh-hans">支持</span></td>
+                  <td><span data-lang="zh-hans">支持</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">浏览器扩展</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">官方 Chrome Web Store 与 Firefox Add-ons（含离线内置包）；可选悬浮下载窗口</span></td>
+                  <td><span data-lang="zh-hans">支持 Chrome、Firefox、Edge、Opera 等的官方扩展；经典接管对话框</span></td>
+                  <td><span data-lang="zh-hans">Chrome、Firefox、Edge 官方扩展（其他浏览器请查看官方网站）</span></td>
+                  <td><span data-lang="zh-hans">支持 Chrome、Firefox、Edge、Brave、Opera、Vivaldi</span></td>
+                  <td><span data-lang="zh-hans">MyJDownloader 扩展（Chrome、Firefox、Edge、Opera）+ 剪贴板 LinkGrabber + Click'n'Load</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">视频与 HLS 捕获</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">yt-dlp + 片段裁剪；内置 <strong>VOD HLS (.m3u8)</strong> 引擎、自动字幕、剧集批量扫描与可选无损 FFmpeg 合并（不支持 HLS 直播）</span></td>
+                  <td><span data-lang="zh-hans">成熟的网页播放器视频/音频与流媒体捕获面板</span></td>
+                  <td><span data-lang="zh-hans">支持部分视频站点（当前站点支持请查看官方网站）</span></td>
+                  <td><span data-lang="zh-hans">支持 HTTP、HLS (.m3u8) 与 MPEG-DASH (.mpd) 捕获、.srt 字幕及自动合并 MP4</span></td>
+                  <td><span data-lang="zh-hans">丰富的视频插件（流媒体格式详情请查看官方网站）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">BitTorrent 与磁力链接</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">支持（文件选择、磁力、做种与上传限速）</span></td>
+                  <td><span data-lang="zh-hans">不支持（仅 HTTP、HTTPS、FTP、MMS）</span></td>
+                  <td><span data-lang="zh-hans">支持（内置 BitTorrent、磁力、文件优先级）</span></td>
+                  <td><span data-lang="zh-hans">支持（.torrent、磁力、文件选择、做种限制）</span></td>
+                  <td><span data-lang="zh-hans">无原生 P2P BitTorrent 客户端（详情请查看官方网站）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">网盘与 Debrid</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">内置支持覆盖约 200 个域名（MEGA、Gofile、Pixeldrain、Buzzheavier、Google Drive、Yandex、1Fichier、Bunkr…）+ Real-Debrid、AllDebrid、TorBox + 可选 Click'n'Load 2</span></td>
+                  <td><span data-lang="zh-hans">标准直链下载；无内置网盘/Debrid 解析包</span></td>
+                  <td><span data-lang="zh-hans">标准直链下载；无内置网盘/Debrid 解析包</span></td>
+                  <td><span data-lang="zh-hans">标准直链下载；无内置网盘/Debrid 解析包</span></td>
+                  <td><span data-lang="zh-hans">覆盖最广：数百个网盘、.dlc/.ccf 容器、Click'n'Load 与高级/多网盘账号（支持的服务请查看官方网站）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">代理、SOCKS5 与 Tor</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">HTTP/HTTPS/SOCKS5/SOCKS5h + 通过你自己的 Tor（Tor Browser 或 tor 服务）并启用 .onion 隔离 + 单任务代理</span></td>
+                  <td><span data-lang="zh-hans">HTTP/HTTPS/FTP 代理 + 继承浏览器代理 + 排除列表（其他代理类型请查看官方网站）</span></td>
+                  <td><span data-lang="zh-hans">代理设置（支持的类型请见官方网站）</span></td>
+                  <td><span data-lang="zh-hans">HTTP / 企业代理（支持 NTLM 认证）</span></td>
+                  <td><span data-lang="zh-hans">支持 HTTP、SOCKS5 与多代理列表的连接管理器</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">队列与自动化</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">多队列、定时计划、速度方案、规则、7z 自动解压、RSS、监视文件夹、路由器重连</span></td>
+                  <td><span data-lang="zh-hans">多队列、定时计划、限速、Site Grabber（整站抓取）</span></td>
+                  <td><span data-lang="zh-hans">优先级、分类、定时计划、蜗牛模式限速</span></td>
+                  <td><span data-lang="zh-hans">队列、定时计划、限速、下载后命令、无界面 CLI</span></td>
+                  <td><span data-lang="zh-hans">LinkGrabber、定时计划、自动解压、路由器重连、远程控制</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="zh-hans">核实的官方来源（2026 年 12 月 02 日）：</span></strong>
+            <span lang="en">internetdownloadmanager.com</span> · <span lang="en">freedownloadmanager.org</span> · <span lang="en">github.com/subhra74/xdm</span> · <span lang="en">jdownloader.org</span> / <span lang="en">support.jdownloader.org</span>.
+            <span data-lang="zh-hans">第三方产品的价格与功能可能在此日期后发生变化。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="missing" aria-labelledby="m-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="m-head"><span data-lang="zh-hans">IDM 与其他工具具备、而 Lexi 缺少的地方<em>。</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">只有如实列出自家产品的不足，对比才有价值。安装 Lexi Download Manager 前请了解以下实际取舍：</p>
+          </div>
+          <div class="cmp-cards">
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">尚无付费 Windows 代码签名证书</span></h3>
+              <p data-lang="zh-hans">Lexi 作为免费独立项目尚未购买付费 Windows 代码签名证书，首次运行会触发 Windows SmartScreen 提醒。可在<a href="/zh-hans/install-help/">安装帮助指南</a>中查看 SHA-256 校验与安全继续步骤。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">仅 Windows 10 / 11（64 位）</span></h3>
+              <p data-lang="zh-hans">Lexi 不支持 macOS、Linux、Android 或旧版 32 位 Windows，且没有原生 ARM64 版本。若你需要跨系统使用，FDM、XDM 或 JDownloader 2 更合适；IDM 也仍支持 Windows 7 和 8。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">项目较年轻、HLS 仅支持点播且无 Site Grabber</span></h3>
+              <p data-lang="zh-hans">IDM 拥有二十余年的流媒体站点兼容积累，并内置整站下载工具 Site Grabber。Lexi 内置的 HLS 引擎有意仅支持有限长度的 VOD 点播流（不支持 HLS 直播），并提供链接抓取器与剧集扫描器而非整站镜像。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">应用闭源，且网盘列表少于 JDownloader 2</span></h3>
+              <p data-lang="zh-hans">Lexi 免费但本体闭源（每次发布均包含 aria2c、FFmpeg、7-Zip 等开源工具的源码归档）。如果你坚持完全开源，请选择 XDM；如果你需要数百个冷门网盘或 .dlc 容器，JDownloader 2 依然无可替代。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="choose" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="zh-hans">应该选择哪款下载管理器？</span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="zh-hans">选择 Lexi Download Manager，如果你…</span></h3>
+              <p data-lang="zh-hans">使用 Windows 10/11，想要免费、无广告且类似 IDM 的体验（可选悬浮下载窗替代浏览器弹窗），同时需要 BitTorrent、常用网盘（MEGA、Gofile、Pixeldrain、Buzzheavier）、Debrid、VOD HLS / 剧集批量下载与 SOCKS5 / Tor。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">选择 IDM，如果你…</span></h3>
+              <p data-lang="zh-hans">愿意付费购买许可，看重经过数十年验证的经典 Windows 下载器、广泛站点捕获、Site Grabber 及旧版 Windows 支持（且不需要 BitTorrent）。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">选择 Free Download Manager (FDM)，如果你…</span></h3>
+              <p data-lang="zh-hans">想要覆盖 Windows、macOS、Linux 和 Android 并内置 BitTorrent 的免费工具，且不需要内置 Debrid 或网盘解析器。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">选择 XDM 或 JDownloader 2，如果你…</span></h3>
+              <p data-lang="zh-hans">看重完全开源（GPL v3）、macOS/Linux/ARM64、MPEG-DASH 捕获或无界面 CLI，可选 <strong>XDM</strong>；若日常重度依赖数百个网盘、.dlc 容器与 MyJDownloader 远程控制，可选 <strong>JDownloader 2</strong>（建议使用官方纯净安装包以跳过第三方推广）。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="switch" aria-labelledby="s-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="s-head"><span data-lang="zh-hans">如何从 IDM 切换到 Lexi<em>。</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">安装 Lexi Download Manager</span></h3>
+              <p data-lang="zh-hans">从 <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载 Windows 安装包并运行。若出现 Windows SmartScreen 蓝色提示，请参阅<a href="/zh-hans/install-help/">安装帮助指南</a>。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">添加官方浏览器扩展</span></h3>
+              <p data-lang="zh-hans">在 <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a>（Chrome、Edge、Brave、Opera、Vivaldi）或 <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> 一键安装扩展；应用内<strong>设置 → 浏览器扩展</strong>中也附带离线安装包。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">关闭 IDM 浏览器扩展以避免冲突</span></h3>
+              <p data-lang="zh-hans">无需立刻卸载 IDM。打开浏览器扩展管理页面并暂时关闭 <strong>IDM Integration Module</strong>，防止两个扩展同时拦截同一下载。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">设置目录与熟悉的 IDM 风格窗口</span></h3>
+              <p data-lang="zh-hans">在 Lexi 中设置默认下载文件夹，并可开启 <strong>Ask where to save each download (Save as)</strong> 和 <strong>Show floating progress window for downloads</strong> 以使用紧凑的 IDM 风格窗口（确认保存位置、实时速度与分段、打开文件/文件夹）。若有导出的 <code>.txt</code> 链接列表，可通过批量下载导入。</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="zh-hans">常见问题<em>。</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Download Manager 真的免费吗？</span></summary>
+              <p data-lang="zh-hans">是的。Lexi Download Manager 100% 免费，无广告、无捆绑推广、不限速且无需账号。通过 Buy Me a Coffee 或 Patreon 的支持完全自愿，不会锁定任何功能。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Download Manager 安全吗？</span></summary>
+              <p data-lang="zh-hans">Lexi 在你的电脑本地运行，使用 Windows DPAPI 加密保存的凭据，为已下载文件添加 Windows Mark of the Web 标记，并可在完成后触发 Windows Defender 扫描。无广告和追踪器；崩溃报告仅在你主动选择发送时提交。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">为什么安装时会出现 Windows SmartScreen 警告？</span></summary>
+              <p data-lang="zh-hans">Lexi 是独立的免费项目，目前尚未购买付费的 Windows 代码签名证书。Windows SmartScreen 默认会对新发布或未签名的安装程序发出提醒。你可以在 GitHub 发布页核对 SHA-256 校验值，并按照<a href="/zh-hans/install-help/">安装帮助指南</a>分步操作。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi 比 IDM 更快吗？</span></summary>
+              <p data-lang="zh-hans">我们不声称 Lexi 比 IDM 更快。实际下载速度取决于你的宽带、服务器是否允许并发连接以及服务器端限速。IDM 与 Lexi 均采用多线程分段下载，在服务器允许时尽量跑满带宽。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi 和 IDM 可以同时安装在同一台电脑上吗？</span></summary>
+              <p data-lang="zh-hans">可以。两款软件可以共存，不会互相干扰文件。为避免点击链接时冲突，建议在浏览器中同一时间仅启用其中一个接管扩展。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Download Manager 支持 macOS 或 Linux 吗？</span></summary>
+              <p data-lang="zh-hans">不支持。Lexi Download Manager 目前仅支持 Windows 10 和 Windows 11（64 位）。如果你需要 macOS、Linux 或 Android，Free Download Manager (FDM)、XDM 或 JDownloader 2 更合适。</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="zh-hans">免费试用 Lexi Download Manager<em>。</em></span></h2>
+          <p data-lang="zh-hans">Windows 10 和 11（64 位）免费使用。无广告、免账号、无付费墙——无需卸载 IDM 即可并排试用 Lexi。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="zh-hans">下载 Windows 版</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/zh-hans/lexi-download-manager/"><span data-lang="zh-hans">查看全部功能</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <p class="cmp-legal">
+            <span data-lang="zh-hans">商标声明：Internet Download Manager (IDM) 为 Tonec FZE 产品；Free Download Manager (FDM)、Xtreme Download Manager (XDM) 与 JDownloader 2 (AppWork GmbH) 均为其各自所有者的商标。Lexi Apps 与上述任何项目均无关联或背书关系，提及名称仅用于客观对比。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy.html"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

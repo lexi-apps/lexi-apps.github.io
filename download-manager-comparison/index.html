@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free IDM Alternative &amp; Download Manager Comparison — Lexi Apps</title>
+<meta name="description" content="Honest comparison of Lexi Download Manager, IDM, FDM, XDM and JDownloader 2: prices, features, limitations, migration steps and FAQ.">
+<link rel="canonical" href="https://lexiapps.dev/download-manager-comparison/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/download-manager-comparison/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/download-manager-comparison/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/download-manager-comparison/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/download-manager-comparison/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/download-manager-comparison/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/download-manager-comparison/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/download-manager-comparison/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/download-manager-comparison/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/download-manager-comparison/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Free IDM Alternative &amp; Download Manager Comparison">
+<meta property="og:description" content="Honest side-by-side comparison of Lexi Download Manager, IDM, Free Download Manager, XDM and JDownloader 2: prices, features, trade-offs and migration steps.">
+<meta property="og:url" content="https://lexiapps.dev/download-manager-comparison/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager interface overview">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free IDM Alternative &amp; Download Manager Comparison">
+<meta name="twitter:description" content="Honest comparison of Lexi Download Manager, IDM, FDM, XDM and JDownloader 2: pricing, features, limitations and how to switch from IDM.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="en">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Free IDM alternative & download manager comparison",
+      "description": "An honest, source-checked comparison of Lexi Download Manager, Internet Download Manager (IDM), Free Download Manager (FDM), XDM and JDownloader 2, including what IDM and other tools do better.",
+      "inLanguage": "en",
+      "url": "https://lexiapps.dev/download-manager-comparison/",
+      "mainEntityOfPage": "https://lexiapps.dev/download-manager-comparison/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-02",
+      "dateModified": "2026-12-02",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Download Manager", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-download-manager/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Lexi Download Manager", "item": "https://lexiapps.dev/lexi-download-manager/" },
+        { "@type": "ListItem", "position": 3, "name": "Download manager comparison", "item": "https://lexiapps.dev/download-manager-comparison/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is Lexi Download Manager really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Lexi Download Manager is 100% free with no ads, no bundled installer offers, no speed caps and no account requirement. Optional support via Buy Me a Coffee or Patreon is voluntary and does not lock any feature." } },
+        { "@type": "Question", "name": "Is Lexi Download Manager safe?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi runs locally on your PC, stores saved credentials encrypted via Windows DPAPI, tags downloaded files with Windows Mark of the Web and can trigger Windows Defender scans after completion. There are no ads or telemetry trackers; crash reports are sent only if you explicitly choose to send them." } },
+        { "@type": "Question", "name": "Why does Windows SmartScreen show a warning during installation?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi is an independent free project and does not yet have a paid Windows code-signing certificate. Windows SmartScreen flags new or unsigned installers by default. You can check the SHA-256 hash on the GitHub release page and follow our install help guide for step-by-step instructions." } },
+        { "@type": "Question", "name": "Is Lexi faster than IDM?", "acceptedAnswer": { "@type": "Answer", "text": "We do not claim Lexi is faster than IDM. Real download speed depends on your internet connection, whether the server allows multiple connections and server-side rate limits. Both IDM and Lexi use multi-part segmented downloading to saturate your line when the server permits it." } },
+        { "@type": "Question", "name": "Can Lexi and IDM stay installed on the same PC?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Both apps can remain installed side by side without interfering with each other's files. To prevent conflicts when clicking links, keep only one browser integration extension enabled at a time in your browser." } },
+        { "@type": "Question", "name": "Does Lexi Download Manager work on macOS or Linux?", "acceptedAnswer": { "@type": "Answer", "text": "No. Lexi Download Manager currently supports Windows 10 and Windows 11 (64-bit) only. If you need macOS, Linux or Android support, Free Download Manager (FDM), XDM or JDownloader 2 are better choices." } }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="en">Skip to content</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Lexi Apps, back to home" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="en">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Primary">
+      <a class="nav-home" href="/"><span aria-hidden="true">←</span> <span data-lang="en">Home</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Guides</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item is-on" href="/download-manager-comparison/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">DM</span><span><span data-lang="en">IDM &amp; download managers</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/install-help/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">WIN</span><span><span data-lang="en">Install help</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Ren'Py guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">All 18 engines</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Support</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Join Discord Community">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Support on Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Settings</span></span>
+      <button type="button" class="dd__btn" aria-label="Language">
+        <span id="lang-cur">EN</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item is-on" href="/download-manager-comparison/" hreflang="en" lang="en" data-set-lang="en" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/download-manager-comparison/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/download-manager-comparison/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/download-manager-comparison/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/download-manager-comparison/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/download-manager-comparison/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/download-manager-comparison/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/download-manager-comparison/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Accent color">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Breadcrumb">
+            <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="en">Download manager comparison</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="en">Comparison <span>/</span> Free IDM Alternative <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="en">Free IDM alternative &amp; download manager comparison<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en"><strong>Lexi Download Manager</strong> is a free, ad-free alternative to <strong>Internet Download Manager (IDM)</strong> for Windows 10 and 11. Below is an honest comparison with IDM, Free Download Manager (FDM), XDM and JDownloader 2 — including where Lexi falls short and when another tool is the smarter choice.</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="en">Facts and prices verified from official websites (2026-12-02). Lexi features verified directly from its source code.</span>
+          </p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="en">Good fit for Lexi</span></span>
+              <ul>
+                <li><span data-lang="en">You want a 100% free, ad-free Windows manager with no account and an IDM-style floating download dialog.</span></li>
+                <li><span data-lang="en">You use BitTorrent, Debrid (Real-Debrid, AllDebrid, TorBox), file hosts (MEGA, Gofile, Pixeldrain, Buzzheavier) or VOD HLS / series batch downloads in one app.</span></li>
+                <li><span data-lang="en">You need SOCKS5 / SOCKS5h proxy routing, or routing through your own Tor (Tor Browser or tor service) with .onion isolation.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="en">Not the right fit if</span></span>
+              <ul>
+                <li><span data-lang="en">You need macOS, Linux, Android or 32-bit / older Windows support (Lexi is Windows 10/11 64-bit only).</span></li>
+                <li><span data-lang="en">You require an installer with no Windows SmartScreen warning, or fully open-source application code.</span></li>
+                <li><span data-lang="en">You rely on live HLS stream recording, full-website mirroring (Site Grabber) or hundreds of legacy hosters.</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="/lexi-download-manager/"><span data-lang="en">Explore Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="en">Download for Windows</span><span aria-hidden="true">&nearr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="On this page">
+            <a href="#table"><span data-lang="en">Comparison table</span></a>
+            <a href="#missing"><span data-lang="en">What Lexi lacks</span></a>
+            <a href="#choose"><span data-lang="en">Which to choose</span></a>
+            <a href="#switch"><span data-lang="en">Switch from IDM</span></a>
+            <a href="#faq"><span data-lang="en">FAQ</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="table" aria-labelledby="t-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1240px;">
+          <h2 id="t-head"><span data-lang="en">Side-by-side comparison<em>.</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="en">Tip: scroll horizontally on smaller screens. All competitor details come from their official websites (checked 2026-12-02).</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Download manager comparison table" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="en">Feature</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Download Manager</th>
+                  <th scope="col" lang="en">IDM</th>
+                  <th scope="col" lang="en">FDM</th>
+                  <th scope="col" lang="en">XDM</th>
+                  <th scope="col" lang="en">JDownloader 2</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="en">Price &amp; license</span></th>
+                  <td class="is-lexi"><span data-lang="en"><strong>Free</strong> (closed-source app; source archives for bundled open-source tools included in releases)</span></td>
+                  <td><span data-lang="en"><strong>Paid</strong>: 30-day free trial (check official site for current license pricing)</span></td>
+                  <td><span data-lang="en"><strong>Free</strong> (check official site for license details)</span></td>
+                  <td><span data-lang="en"><strong>Free &amp; open source</strong> (GPL v3)</span></td>
+                  <td><span data-lang="en"><strong>Free</strong> (open-source components managed by AppWork)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Ads, offers &amp; account</span></th>
+                  <td class="is-lexi"><span data-lang="en">No ads, no bundled offers, no account</span></td>
+                  <td><span data-lang="en">No ads, no bundled offers; license key after trial</span></td>
+                  <td><span data-lang="en">No ads, no bundled offers, no account</span></td>
+                  <td><span data-lang="en">No ads, no bundled offers, no account</span></td>
+                  <td><span data-lang="en">Standard installer may show optional third-party offers (clean installer also offered); local use needs no account (optional MyJDownloader for remote/extensions)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Operating systems</span></th>
+                  <td class="is-lexi"><span data-lang="en">Windows 10 / 11 (64-bit) only</span></td>
+                  <td><span data-lang="en">Windows only (Windows 7 – 11)</span></td>
+                  <td><span data-lang="en">Windows, macOS, Linux, Android</span></td>
+                  <td><span data-lang="en">Windows (x64 &amp; ARM64), macOS, Linux</span></td>
+                  <td><span data-lang="en">Windows, macOS, Linux (Java, headless/NAS)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Multi-part &amp; resume</span></th>
+                  <td class="is-lexi"><span data-lang="en">Yes (aria2c + native engine)</span></td>
+                  <td><span data-lang="en">Yes (dynamic file segmentation)</span></td>
+                  <td><span data-lang="en">Yes</span></td>
+                  <td><span data-lang="en">Yes</span></td>
+                  <td><span data-lang="en">Yes</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Browser extensions</span></th>
+                  <td class="is-lexi"><span data-lang="en">Official Chrome Web Store &amp; Firefox Add-ons (+ bundled files); optional floating download dialog</span></td>
+                  <td><span data-lang="en">Official extensions for Chrome, Firefox, Edge, Opera and more; classic capture dialog</span></td>
+                  <td><span data-lang="en">Official extensions for Chrome, Firefox, Edge (check official site for other browsers)</span></td>
+                  <td><span data-lang="en">Extensions for Chrome, Firefox, Edge, Brave, Opera, Vivaldi</span></td>
+                  <td><span data-lang="en">MyJDownloader extensions (Chrome, Firefox, Edge, Opera) + clipboard LinkGrabber + Click'n'Load</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Video &amp; HLS capture</span></th>
+                  <td class="is-lexi"><span data-lang="en">yt-dlp + clip trimming; built-in <strong>VOD HLS (.m3u8)</strong> engine, auto subtitles, series batch scanner &amp; optional lossless FFmpeg merge (no live HLS)</span></td>
+                  <td><span data-lang="en">Mature web player video/audio and stream capture panel</span></td>
+                  <td><span data-lang="en">Supported video sites (check official site for current site support)</span></td>
+                  <td><span data-lang="en">HTTP, HLS (.m3u8) &amp; MPEG-DASH (.mpd) capture, .srt subtitles, auto MP4 merge</span></td>
+                  <td><span data-lang="en">Broad video plugins (check official site for streaming format details)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">BitTorrent &amp; magnet</span></th>
+                  <td class="is-lexi"><span data-lang="en">Yes (file picker, magnet, seed &amp; upload limit)</span></td>
+                  <td><span data-lang="en">No (HTTP, HTTPS, FTP, MMS only)</span></td>
+                  <td><span data-lang="en">Yes (built-in BitTorrent, magnet, file priority)</span></td>
+                  <td><span data-lang="en">Yes (.torrent, magnet, file selection, seed limits)</span></td>
+                  <td><span data-lang="en">No native P2P BitTorrent client (check official site for details)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">File hosts &amp; Debrid</span></th>
+                  <td class="is-lexi"><span data-lang="en">Built-in support covering around 200 domains (MEGA, Gofile, Pixeldrain, Buzzheavier, Google Drive, Yandex, 1Fichier, Bunkr…) + Real-Debrid, AllDebrid, TorBox + optional Click'n'Load 2</span></td>
+                  <td><span data-lang="en">Standard direct downloads; no built-in hoster/Debrid pack</span></td>
+                  <td><span data-lang="en">Standard direct downloads; no built-in hoster/Debrid pack</span></td>
+                  <td><span data-lang="en">Standard direct downloads; no built-in hoster/Debrid pack</span></td>
+                  <td><span data-lang="en">Broadest support: hundreds of file hosters, .dlc/.ccf containers, Click'n'Load &amp; premium/multihoster accounts (check official site for supported services)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Proxy, SOCKS5 &amp; Tor</span></th>
+                  <td class="is-lexi"><span data-lang="en">HTTP/HTTPS/SOCKS5/SOCKS5h + routes through your own Tor (Tor Browser or tor service) with .onion isolation + per-task proxy</span></td>
+                  <td><span data-lang="en">HTTP/HTTPS/FTP proxy + inherit browser proxy + bypass list (check official site for other proxy types)</span></td>
+                  <td><span data-lang="en">Proxy settings (see official site for supported types)</span></td>
+                  <td><span data-lang="en">HTTP / corporate proxy with NTLM auth</span></td>
+                  <td><span data-lang="en">Connection Manager with HTTP, SOCKS5 &amp; multi-proxy lists</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="en">Queues &amp; automation</span></th>
+                  <td class="is-lexi"><span data-lang="en">Multiple queues, scheduler, speed profiles, rules, 7z auto-extract, RSS, watch folders, modem reconnect</span></td>
+                  <td><span data-lang="en">Multiple queues, scheduler, speed limiter, Site Grabber (full-site mirroring)</span></td>
+                  <td><span data-lang="en">Priorities, categories, scheduler, bandwidth Snail Mode</span></td>
+                  <td><span data-lang="en">Queues, scheduler, speed limit, post-download commands, headless CLI</span></td>
+                  <td><span data-lang="en">LinkGrabber, scheduler, auto-extract, router reconnect, remote control</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="en">Official sources checked (2026-12-02):</span></strong>
+            <span lang="en">internetdownloadmanager.com</span> · <span lang="en">freedownloadmanager.org</span> · <span lang="en">github.com/subhra74/xdm</span> · <span lang="en">jdownloader.org</span> / <span lang="en">support.jdownloader.org</span>.
+            <span data-lang="en">Prices and features may change on third-party sites after this date.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="missing" aria-labelledby="m-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="m-head"><span data-lang="en">What IDM and other tools have that Lexi does not<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="en">A comparison is only useful if it tells you what our own app is missing. Here are the real trade-offs to weigh before installing Lexi Download Manager:</p>
+          </div>
+          <div class="cmp-cards">
+            <div class="cmp-card">
+              <h3><span data-lang="en">No paid Windows code-signing certificate yet</span></h3>
+              <p data-lang="en">Lexi is a free independent project without a paid Windows code-signing certificate yet, so Windows SmartScreen warns on first run. Our <a href="/install-help/">install help guide</a> explains how to verify the SHA-256 hash and proceed safely.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">Windows 10 / 11 (64-bit) only</span></h3>
+              <p data-lang="en">Lexi does not run on macOS, Linux, Android or older 32-bit Windows systems, and has no native ARM64 build. If you switch across operating systems, FDM, XDM or JDownloader 2 cover those platforms; IDM also still supports Windows 7 and 8.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">Younger project, VOD-only HLS &amp; no Site Grabber</span></h3>
+              <p data-lang="en">IDM has over two decades of compatibility work across edge-case streaming sites and includes a full-website Site Grabber. Lexi's built-in HLS engine intentionally supports finite VOD streams only (live HLS is not supported), and Lexi offers a link grabber and series scanner rather than full-site mirroring.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">Closed-source app &amp; narrower hoster list than JDownloader 2</span></h3>
+              <p data-lang="en">Lexi is free, but its application source code is not open source (source archives for the open-source tools it bundles, such as aria2c, FFmpeg and 7-Zip, are included with every release). If you strictly want open-source code, choose XDM; if you need hundreds of niche file hosters or .dlc containers, JDownloader 2 remains unmatched.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="choose" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="en">Which download manager should you choose?</span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="en">Choose Lexi Download Manager if…</span></h3>
+              <p data-lang="en">You are on Windows 10/11 and want a free, ad-free IDM-style workflow (optional floating download dialog instead of browser prompts) combined with BitTorrent, popular file hosts (MEGA, Gofile, Pixeldrain, Buzzheavier), Debrid, VOD HLS / series batch downloads and SOCKS5 / Tor support.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">Choose IDM if…</span></h3>
+              <p data-lang="en">You do not mind paying for a license and prefer a long-established Windows download manager with decades of site-capture compatibility, Site Grabber and older Windows support (and you do not need BitTorrent).</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">Choose Free Download Manager (FDM) if…</span></h3>
+              <p data-lang="en">You want a free tool that works across Windows, macOS, Linux and Android with built-in BitTorrent, and you do not need built-in Debrid or file-host resolvers.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">Choose XDM or JDownloader 2 if…</span></h3>
+              <p data-lang="en">Pick <strong>XDM</strong> if fully open-source code (GPL v3), macOS/Linux/ARM64 support, MPEG-DASH capture or a headless CLI matters most. Pick <strong>JDownloader 2</strong> if your workflow centers on hundreds of file hosters, .dlc containers and remote MyJDownloader control (use the clean installer if you want to skip third-party offers).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="switch" aria-labelledby="s-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="s-head"><span data-lang="en">How to switch from IDM to Lexi<em>.</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="en">Install Lexi Download Manager</span></h3>
+              <p data-lang="en">Download the Windows installer from <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> and run it. If Windows SmartScreen displays a blue warning screen, see our <a href="/install-help/">install help guide</a>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Add the official browser extension</span></h3>
+              <p data-lang="en">Install the extension in one click from the <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) or <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a>. Offline extension files are also bundled inside the app under <strong>Settings → Browser Extension</strong>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Disable the IDM browser extension to avoid conflicts</span></h3>
+              <p data-lang="en">You do not have to uninstall IDM right away. Open your browser's Extensions page and toggle off <strong>IDM Integration Module</strong> so both extensions do not try to intercept the same download at once.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Pick your folder &amp; familiar IDM-style dialog</span></h3>
+              <p data-lang="en">In Lexi, set your default download folder and optionally enable <strong>Ask where to save each download (Save as)</strong> and <strong>Show floating progress window for downloads</strong> for a compact IDM-style dialog (confirm location, live speed &amp; segments, open file/folder). If you exported a list of URLs to a <code>.txt</code> file, you can import them via Batch Download.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="en">Frequently asked questions<em>.</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="en">Is Lexi Download Manager really free?</span></summary>
+              <p data-lang="en">Yes. Lexi Download Manager is 100% free with no ads, no bundled installer offers, no speed caps and no account requirement. Optional support via Buy Me a Coffee or Patreon is voluntary and does not lock any feature.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Is Lexi Download Manager safe?</span></summary>
+              <p data-lang="en">Lexi runs locally on your PC, stores saved credentials encrypted via Windows DPAPI, tags downloaded files with Windows Mark of the Web and can trigger Windows Defender scans after completion. There are no ads or telemetry trackers; crash reports are sent only if you explicitly choose to send them.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Why does Windows SmartScreen show a warning during installation?</span></summary>
+              <p data-lang="en">Lexi is an independent free project and does not yet have a paid Windows code-signing certificate. Windows SmartScreen flags new or unsigned installers by default. You can check the SHA-256 hash on the GitHub release page and follow our <a href="/install-help/">install help guide</a> for step-by-step instructions.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Is Lexi faster than IDM?</span></summary>
+              <p data-lang="en">We do not claim Lexi is faster than IDM. Real download speed depends on your internet connection, whether the server allows multiple connections and server-side rate limits. Both IDM and Lexi use multi-part segmented downloading to saturate your line when the server permits it.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Can Lexi and IDM stay installed on the same PC?</span></summary>
+              <p data-lang="en">Yes. Both apps can remain installed side by side without interfering with each other's files. To prevent conflicts when clicking links, keep only one browser integration extension enabled at a time in your browser.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Does Lexi Download Manager work on macOS or Linux?</span></summary>
+              <p data-lang="en">No. Lexi Download Manager currently supports Windows 10 and Windows 11 (64-bit) only. If you need macOS, Linux or Android support, Free Download Manager (FDM), XDM or JDownloader 2 are better choices.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="en">Try Lexi Download Manager for free<em>.</em></span></h2>
+          <p data-lang="en">Free for Windows 10 &amp; 11 (64-bit). No ads, no account, and no feature paywalls — keep IDM installed while you test Lexi side by side.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="en">Download for Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/lexi-download-manager/"><span data-lang="en">All features</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/install-help/"><span data-lang="en">Install help</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <p class="cmp-legal">
+            <span data-lang="en">Trademark notice: Internet Download Manager (IDM) is a product of Tonec FZE; Free Download Manager (FDM), Xtreme Download Manager (XDM) and JDownloader 2 (AppWork GmbH) are trademarks of their respective owners. Lexi Apps is not affiliated with or endorsed by any of these projects. All names are used solely for factual comparison.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/"><span data-lang="en">Main Site</span></a></li>
+    <li><a href="/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy.html"><span data-lang="en">Privacy Policy</span></a></li>
+    <li><a href="/install-help/"><span data-lang="en">Install help</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="en">Close</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

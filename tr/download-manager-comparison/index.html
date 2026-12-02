@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="tr" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ücretsiz IDM Alternatifi ve İndirme Yöneticisi Karşılaştırması</title>
+<meta name="description" content="Lexi Download Manager, IDM, FDM, XDM ve JDownloader 2 dürüst karşılaştırması: fiyatlar, özellikler, eksikler, geçiş rehberi ve SSS.">
+<link rel="canonical" href="https://lexiapps.dev/tr/download-manager-comparison/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/download-manager-comparison/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/download-manager-comparison/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/download-manager-comparison/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/download-manager-comparison/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/download-manager-comparison/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/download-manager-comparison/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/download-manager-comparison/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/download-manager-comparison/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/download-manager-comparison/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Ücretsiz IDM Alternatifi ve İndirme Yöneticisi Karşılaştırması">
+<meta property="og:description" content="Lexi Download Manager, IDM, Free Download Manager, XDM ve JDownloader 2 yan yana dürüst karşılaştırması: fiyatlar, özellikler, eksikler ve geçiş adımları.">
+<meta property="og:url" content="https://lexiapps.dev/tr/download-manager-comparison/">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager arayüz genel görünümü">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ücretsiz IDM Alternatifi ve İndirme Yöneticisi Karşılaştırması">
+<meta name="twitter:description" content="Lexi Download Manager, IDM, FDM, XDM ve JDownloader 2 dürüst karşılaştırması: fiyatlar, özellikler, eksikler ve IDM&#x27;den geçiş.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="tr">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Ücretsiz IDM alternatifi ve indirme yöneticisi karşılaştırması",
+      "description": "Lexi Download Manager, IDM, FDM, XDM ve JDownloader 2 dürüst karşılaştırması: fiyatlar, özellikler, eksikler, geçiş rehberi ve SSS.",
+      "inLanguage": "tr",
+      "url": "https://lexiapps.dev/tr/download-manager-comparison/",
+      "mainEntityOfPage": "https://lexiapps.dev/tr/download-manager-comparison/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-02",
+      "dateModified": "2026-12-02",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/tr/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/tr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/tr/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "İndirme yöneticisi karşılaştırması",
+          "item": "https://lexiapps.dev/tr/download-manager-comparison/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager gerçekten ücretsiz mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet. Lexi Download Manager %100 ücretsizdir; reklam, ek yazılım teklifi, hız kısıtlaması veya hesap zorunluluğu yoktur. Buy Me a Coffee veya Patreon desteği tamamen isteğe bağlıdır ve hiçbir özelliği kilitlemez."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager güvenli mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi tamamen bilgisayarınızda yerel çalışır, kaydedilen şifre ve anahtarları Windows DPAPI ile şifreler, indirilen dosyalara Windows Mark of the Web işareti ekler ve indirme sonrası Windows Defender taraması başlatabilir. Reklam veya takipçi yoktur; hata raporları yalnızca siz açıkça göndermeyi seçerseniz iletilir."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kurulumda Windows SmartScreen uyarısı neden çıkıyor?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi bağımsız ve ücretsiz bir proje olduğu için henüz ücretli bir Windows kod imzalama sertifikasına sahip değildir. Windows SmartScreen yeni veya imzasız kurulumlarda varsayılan olarak uyarı gösterir. GitHub sürüm sayfasındaki SHA-256 doğrulama kodunu kontrol edebilir ve adım adım kurulum yardımı rehberimizi izleyebilirsiniz."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi, IDM'den daha hızlı mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi'nin IDM'den daha hızlı olduğuna dair bir iddia ileri sürmüyoruz. Gerçek indirme hızı internet hattınıza, sunucunun çoklu bağlantıya izin verip vermemesine ve sunucu taraflı hız sınırlarına bağlıdır. Hem IDM hem Lexi, sunucu izin verdiğinde hattı doldurmak için çok parçalı indirme kullanır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi ve IDM aynı bilgisayarda birlikte kurulu kalabilir mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet. İki program da aynı bilgisayarda birbirinin dosyalarını bozmadan kurulu kalabilir. Bağlantılara tıklarken çakışma olmaması için tarayıcınızda aynı anda yalnızca birinin eklentisini etkin tutmanız yeterlidir."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager macOS veya Linux'ta çalışır mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır. Lexi Download Manager şu an yalnızca Windows 10 ve Windows 11 (64-bit) destekler. macOS, Linux veya Android desteğine ihtiyacınız varsa Free Download Manager (FDM), XDM veya JDownloader 2 daha uygun seçimlerdir."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="tr">İçeriğe geç</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps, ana sayfaya dön" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="tr">Menü</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Ana menü">
+      <a class="nav-home" href="/tr/"><span aria-hidden="true">←</span> <span data-lang="tr">Ana Sayfa</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Uygulamalar</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/tr/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Rehberler</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item is-on" href="/tr/download-manager-comparison/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">DM</span><span><span data-lang="tr"><span lang="en">IDM</span> ve indirme yöneticileri</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/install-help/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">WIN</span><span><span data-lang="tr">Kurulum yardımı</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tr/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr">18 motorun tamamı</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Destek</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discord topluluğuna katıl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Bana bir kahve ısmarla">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreon&#x27;da destek ol">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Ayarlar</span></span>
+      <button type="button" class="dd__btn" aria-label="Dil">
+        <span id="lang-cur">TR</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/download-manager-comparison/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/tr/download-manager-comparison/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/download-manager-comparison/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/download-manager-comparison/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/download-manager-comparison/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/download-manager-comparison/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/download-manager-comparison/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/download-manager-comparison/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Vurgu rengi">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Sayfa yolu">
+            <p class="g-crumbs"><a href="/tr/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/tr/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="tr">İndirme yöneticisi karşılaştırması</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="tr">Karşılaştırma <span>/</span> Ücretsiz <span lang="en">IDM</span> Alternatifi <span>/</span> <span lang="en">Windows</span></span></p>
+          <h1 id="g-title"><span data-lang="tr">Ücretsiz <span lang="en">IDM</span> alternatifi ve indirme yöneticisi karşılaştırması<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="tr"><strong>Lexi Download Manager</strong>, Windows 10 ve 11 için <strong>Internet Download Manager (IDM)</strong> yerine kullanılabilecek ücretsiz ve reklamsız bir indirme yöneticisidir. Aşağıda IDM, Free Download Manager (FDM), XDM ve JDownloader 2 ile dürüst bir karşılaştırma bulacaksınız — Lexi'nin eksik kaldığı noktalar ve başka bir aracın daha doğru olduğu durumlar dâhil.</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="tr">Bilgiler ve fiyatlar 2 Aralık 2026 tarihinde resmî sitelerden kontrol edildi. Lexi özellikleri doğrudan kaynak kodundan doğrulandı.</span>
+          </p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="tr"><span lang="en">Lexi</span> ne zaman iyi bir seçim?</span></span>
+              <ul>
+                <li><span data-lang="tr">Reklamsız, hesapsız, %100 ücretsiz bir Windows aracı ve IDM tarzı yüzen indirme penceresi istiyorsanız.</span></li>
+                <li><span data-lang="tr">BitTorrent, Debrid (Real-Debrid, AllDebrid, TorBox), dosya siteleri (MEGA, Gofile, Pixeldrain, Buzzheavier) veya VOD HLS / seri toplu indirmeyi tek uygulamada istiyorsanız.</span></li>
+                <li><span data-lang="tr">SOCKS5 / SOCKS5h vekil yönlendirmesine veya kendi Tor'unuz (Tor Browser veya tor servisi) üzerinden, .onion yalıtımıyla indirmeye ihtiyacınız varsa.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="tr">Ne zaman başka bir araç seçmeli?</span></span>
+              <ul>
+                <li><span data-lang="tr">macOS, Linux, Android veya eski/32-bit Windows desteğine ihtiyacınız varsa (Lexi yalnızca Windows 10/11 64-bit içindir).</span></li>
+                <li><span data-lang="tr">Windows SmartScreen uyarısı çıkarmayan bir kurulum ya da tamamen açık kaynak kodlu bir uygulama arıyorsanız.</span></li>
+                <li><span data-lang="tr">Canlı HLS kaydı, tam web sitesi indirme (Site Grabber) veya yüzlerce klasik dosya sitesi eklentisine güveniyorsanız.</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="/tr/lexi-download-manager/"><span data-lang="tr"><span lang="en">Lexi Download Manager</span>'ı İncele</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="tr"><span lang="en">Windows</span> için İndir</span><span aria-hidden="true">&nearr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="Bu sayfada">
+            <a href="#table"><span data-lang="tr">Karşılaştırma tablosu</span></a>
+            <a href="#missing"><span data-lang="tr"><span lang="en">Lexi</span>'de olmayanlar</span></a>
+            <a href="#choose"><span data-lang="tr">Hangisini seçmeli?</span></a>
+            <a href="#switch"><span data-lang="tr"><span lang="en">IDM</span>'den geçiş</span></a>
+            <a href="#faq"><span data-lang="tr">SSS</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="table" aria-labelledby="t-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1240px;">
+          <h2 id="t-head"><span data-lang="tr">Yan yana karşılaştırma<em>.</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="tr">İpucu: dar ekranlarda tabloyu yana kaydırabilirsiniz. Rakip bilgileri yalnızca resmî sitelerinden alınmıştır (2 Aralık 2026).</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="İndirme yöneticisi karşılaştırma tablosu" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="tr">Özellik</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Download Manager</th>
+                  <th scope="col" lang="en">IDM</th>
+                  <th scope="col" lang="en">FDM</th>
+                  <th scope="col" lang="en">XDM</th>
+                  <th scope="col" lang="en">JDownloader 2</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Fiyat ve lisans</span></th>
+                  <td class="is-lexi"><span data-lang="tr"><strong>Ücretsiz</strong> (kapalı kaynak uygulama; gömülü açık kaynak araçların kaynak arşivleri sürümlerle paylaşılır)</span></td>
+                  <td><span data-lang="tr"><strong>Ücretli</strong>: 30 gün ücretsiz deneme (güncel lisans fiyatları için resmî siteye bakın)</span></td>
+                  <td><span data-lang="tr"><strong>Ücretsiz</strong> (lisans ayrıntıları için resmî siteye bakın)</span></td>
+                  <td><span data-lang="tr"><strong>Ücretsiz ve açık kaynak</strong> (GPL v3)</span></td>
+                  <td><span data-lang="tr"><strong>Ücretsiz</strong> (AppWork yönetiminde açık kaynak bileşenler)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Reklam, teklif ve hesap</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Reklam yok, ek yazılım yok, hesap gerekmez</span></td>
+                  <td><span data-lang="tr">Reklam yok, ek yazılım yok; deneme sonrası lisans anahtarı</span></td>
+                  <td><span data-lang="tr">Reklam yok, ek yazılım yok, hesap gerekmez</span></td>
+                  <td><span data-lang="tr">Reklam yok, ek yazılım yok, hesap gerekmez</span></td>
+                  <td><span data-lang="tr">Standart kurulumda isteğe bağlı yazılım teklifleri çıkabilir (resmî temiz alternatif kurulum da var); yerel kullanımda hesap gerekmez (uzaktan erişim/eklenti için isteğe bağlı MyJDownloader)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">İşletim sistemleri</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Yalnızca Windows 10 / 11 (64-bit)</span></td>
+                  <td><span data-lang="tr">Yalnızca Windows (Windows 7 – 11)</span></td>
+                  <td><span data-lang="tr">Windows, macOS, Linux, Android</span></td>
+                  <td><span data-lang="tr">Windows (x64 ve ARM64), macOS, Linux</span></td>
+                  <td><span data-lang="tr">Windows, macOS, Linux (Java, başsız/NAS)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Çok parçalı hızlandırma ve devam</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Var (aria2c + yerel motor)</span></td>
+                  <td><span data-lang="tr">Var (dinamik dosya bölme)</span></td>
+                  <td><span data-lang="tr">Var</span></td>
+                  <td><span data-lang="tr">Var</span></td>
+                  <td><span data-lang="tr">Var</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Tarayıcı eklentisi</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Resmî Chrome Web Store ve Firefox Add-ons (+ gömülü dosyalar); isteğe bağlı kayan indirme penceresi</span></td>
+                  <td><span data-lang="tr">Chrome, Firefox, Edge, Opera vb. için resmî eklentiler; klasik yakalama penceresi</span></td>
+                  <td><span data-lang="tr">Chrome, Firefox ve Edge için resmî eklentiler (diğer tarayıcılar için resmî siteye bakın)</span></td>
+                  <td><span data-lang="tr">Chrome, Firefox, Edge, Brave, Opera, Vivaldi eklentileri</span></td>
+                  <td><span data-lang="tr">MyJDownloader eklentileri (Chrome, Firefox, Edge, Opera) + pano LinkGrabber + Click'n'Load</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Video ve HLS yakalama</span></th>
+                  <td class="is-lexi"><span data-lang="tr">yt-dlp ve klip kesme; yerleşik <strong>VOD HLS (.m3u8)</strong> motoru, otomatik altyazı, seri tarayıcı ve isteğe bağlı kayıpsız FFmpeg birleştirme (canlı HLS yok)</span></td>
+                  <td><span data-lang="tr">Olgun web oynatıcı video/ses ve akış yakalama paneli</span></td>
+                  <td><span data-lang="tr">Desteklenen video siteleri (güncel site desteği için resmî siteye bakın)</span></td>
+                  <td><span data-lang="tr">HTTP, HLS (.m3u8) ve MPEG-DASH (.mpd) yakalama, .srt altyazı, otomatik MP4 birleştirme</span></td>
+                  <td><span data-lang="tr">Geniş video eklentileri (akış biçimi ayrıntıları için resmî siteye bakın)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">BitTorrent ve magnet</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Var (dosya seçici, magnet, paylaşım ve yükleme hızı sınırı)</span></td>
+                  <td><span data-lang="tr">Yok (yalnızca HTTP, HTTPS, FTP, MMS)</span></td>
+                  <td><span data-lang="tr">Var (yerleşik BitTorrent, magnet, dosya önceliği)</span></td>
+                  <td><span data-lang="tr">Var (.torrent, magnet, dosya seçimi, seed sınırları)</span></td>
+                  <td><span data-lang="tr">Yerleşik P2P BitTorrent istemcisi yok (ayrıntılar için resmî siteye bakın)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Dosya siteleri ve Debrid</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Yaklaşık 200 alan adını kapsayan yerleşik destek (MEGA, Gofile, Pixeldrain, Buzzheavier, Google Drive, Yandex, 1Fichier, Bunkr…) + Real-Debrid, AllDebrid, TorBox + isteğe bağlı Click'n'Load 2</span></td>
+                  <td><span data-lang="tr">Standart doğrudan indirme; yerleşik hoster/Debrid paketi yok</span></td>
+                  <td><span data-lang="tr">Standart doğrudan indirme; yerleşik hoster/Debrid paketi yok</span></td>
+                  <td><span data-lang="tr">Standart doğrudan indirme; yerleşik hoster/Debrid paketi yok</span></td>
+                  <td><span data-lang="tr">En geniş destek: yüzlerce dosya sitesi, .dlc/.ccf konteynerleri, Click'n'Load ve premium/çoklu hoster hesapları (desteklenen servisler için resmî siteye bakın)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Proxy, SOCKS5 ve Tor</span></th>
+                  <td class="is-lexi"><span data-lang="tr">HTTP/HTTPS/SOCKS5/SOCKS5h + kendi Tor'unuz (Tor Browser veya tor servisi) üzerinden, .onion yalıtımıyla + görev bazlı vekil</span></td>
+                  <td><span data-lang="tr">HTTP/HTTPS/FTP vekil + tarayıcı vekilini devralma + istisna listesi (diğer vekil türleri için resmî siteye bakın)</span></td>
+                  <td><span data-lang="tr">Vekil ayarları (desteklenen türler için resmî siteye bakın)</span></td>
+                  <td><span data-lang="tr">HTTP / kurumsal vekil ve NTLM kimlik doğrulama</span></td>
+                  <td><span data-lang="tr">HTTP, SOCKS5 ve çoklu vekil listeli Bağlantı Yöneticisi</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Sıralar ve otomasyon</span></th>
+                  <td class="is-lexi"><span data-lang="tr">Çoklu sıra, zamanlayıcı, hız profilleri, kurallar, 7z otomatik çıkarma, RSS, izlenen klasörler, modem yeniden bağlanma</span></td>
+                  <td><span data-lang="tr">Çoklu sıra, zamanlayıcı, hız sınırlayıcı, Site Grabber (tam site indirme)</span></td>
+                  <td><span data-lang="tr">Öncelikler, kategoriler, zamanlayıcı, bant genişliği kısıtlama (Snail Mode)</span></td>
+                  <td><span data-lang="tr">Sıralar, zamanlayıcı, hız limiti, indirme sonrası komutlar, komut satırı (CLI)</span></td>
+                  <td><span data-lang="tr">LinkGrabber, zamanlayıcı, otomatik arşiv açma, modem yeniden bağlanma, uzaktan kontrol</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="tr">Kontrol edilen resmî kaynaklar (2 Aralık 2026):</span></strong>
+            <span lang="en">internetdownloadmanager.com</span> · <span lang="en">freedownloadmanager.org</span> · <span lang="en">github.com/subhra74/xdm</span> · <span lang="en">jdownloader.org</span> / <span lang="en">support.jdownloader.org</span>.
+            <span data-lang="tr">Üçüncü taraf ürünlerin fiyat ve özellikleri bu tarihten sonra değişebilir.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="missing" aria-labelledby="m-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="m-head"><span data-lang="tr"><span lang="en">IDM</span> ve diğer araçlarda olup <span lang="en">Lexi</span>'de olmayanlar<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="tr">Bir karşılaştırma ancak kendi uygulamamızın eksiklerini de açıkça söylediğinde işe yarar. Lexi Download Manager'ı kurmadan önce bilmeniz gereken gerçek sınırlar:</p>
+          </div>
+          <div class="cmp-cards">
+            <div class="cmp-card">
+              <h3><span data-lang="tr">Henüz ücretli Windows kod imzası yok</span></h3>
+              <p data-lang="tr">Lexi ücretsiz ve bağımsız bir proje olduğu için henüz ücretli bir Windows kod imzalama sertifikasına sahip değildir; ilk çalıştırmada Windows SmartScreen uyarısı çıkar. <a href="/tr/install-help/">Kurulum yardımı</a> sayfasında SHA-256 doğrulama ve güvenli devam adımlarını bulabilirsiniz.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="tr">Yalnızca Windows 10 / 11 (64-bit)</span></h3>
+              <p data-lang="tr">Lexi; macOS, Linux, Android veya eski 32-bit Windows sistemlerde çalışmaz ve yerel ARM64 sürümü yoktur. Farklı işletim sistemleri arasında geçiş yapıyorsanız FDM, XDM veya JDownloader 2 bunları destekler; IDM ayrıca Windows 7 ve 8'de de çalışır.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="tr">Daha genç proje, yalnız VOD HLS ve Site Grabber yok</span></h3>
+              <p data-lang="tr">IDM, karmaşık akış sitelerinde yirmi yılı aşkın bir olgunluğa ve tam site indiren Site Grabber aracına sahiptir. Lexi'nin yerleşik HLS motoru bilerek yalnızca sonlu (VOD) yayınları destekler (canlı HLS desteklenmez); tam site aynalama yerine bağlantı toplayıcı ve seri/bölüm tarayıcısı sunar.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="tr">Kapalı kaynak uygulama ve JDownloader 2'den daha dar hoster listesi</span></h3>
+              <p data-lang="tr">Lexi ücretsizdir ancak uygulama kaynak kodu açık değildir (gömülü aria2c, FFmpeg ve 7-Zip gibi açık kaynak araçların kaynak arşivleri her sürümle paylaşılır). Mutlaka açık kaynak istiyorsanız XDM, yüzlerce niş dosya sitesi veya .dlc paketi gerekiyorsa JDownloader 2 bu alanda hâlâ rakipsizdir.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="choose" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="tr">Hangisini seçmeli?</span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="tr"><span lang="en">Lexi Download Manager</span>'ı seçin, eğer…</span></h3>
+              <p data-lang="tr">Windows 10/11 kullanıyorsanız ve ücretsiz, reklamsız, IDM tarzı akışın (tarayıcı pencereleri yerine isteğe bağlı kayan indirme penceresi) yanında BitTorrent, popüler dosya siteleri (MEGA, Gofile, Pixeldrain, Buzzheavier), Debrid, VOD HLS / seri toplu indirme ve SOCKS5 / Tor desteğini tek yerde istiyorsanız.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="tr"><span lang="en">IDM</span>'yi seçin, eğer…</span></h3>
+              <p data-lang="tr">Lisans ücreti ödemeyi sorun etmiyor ve yıllardır kendini kanıtlamış, çok geniş site yakalama olgunluğuna, Site Grabber'a ve eski Windows desteğine sahip klasik bir Windows aracı arıyorsanız (ve BitTorrent gerekmiyorsa).</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="tr"><span lang="en">Free Download Manager (FDM)</span>'yi seçin, eğer…</span></h3>
+              <p data-lang="tr">Windows, macOS, Linux ve Android'de çalışan, yerleşik BitTorrent'li ücretsiz bir araç istiyorsanız ve yerleşik Debrid ya da dosya sitesi çözücülerine ihtiyacınız yoksa.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="tr"><span lang="en">XDM</span> veya <span lang="en">JDownloader 2</span>'yi seçin, eğer…</span></h3>
+              <p data-lang="tr">Tamamen açık kaynak kod (GPL v3), macOS/Linux/ARM64 desteği, MPEG-DASH yakalama veya komut satırı (CLI) önceliğinizse <strong>XDM</strong>'yi seçin. İşiniz yüzlerce dosya barındırma sitesi, .dlc konteynerleri ve MyJDownloader uzaktan yönetimi etrafında dönüyorsa <strong>JDownloader 2</strong>'yi seçin (ek yazılım tekliflerinden kaçınmak için resmî alternatif temiz kurulumu kullanın).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="switch" aria-labelledby="s-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="s-head"><span data-lang="tr"><span lang="en">IDM</span>'den <span lang="en">Lexi</span>'ye nasıl geçilir?</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="tr"><span lang="en">Lexi Download Manager</span>'ı kurun</span></h3>
+              <p data-lang="tr">Windows kurulum dosyasını <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> üzerinden indirip çalıştırın. Windows SmartScreen mavi uyarı ekranı çıkarsa <a href="/tr/install-help/">kurulum yardımı rehberimize</a> göz atın.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Resmî tarayıcı eklentisini ekleyin</span></h3>
+              <p data-lang="tr">Eklentiyi tek tıkla <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) veya <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> üzerinden ekleyin. Çevrimdışı kurulum dosyaları ayrıca uygulama içinde <strong>Ayarlar → Tarayıcı eklentisi</strong> altında yer alır.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Çakışmayı önlemek için <span lang="en">IDM</span> eklentisini kapatın</span></h3>
+              <p data-lang="tr">IDM'yi hemen kaldırmanız gerekmez. Tarayıcınızın Uzantılar sayfasını açıp <strong>IDM Integration Module</strong> eklentisini geçici olarak kapatın; böylece iki eklenti aynı indirmeyi aynı anda yakalamaya çalışmaz.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Klasörünüzü ve IDM tarzı pencereyi ayarlayın</span></h3>
+              <p data-lang="tr">Lexi'de varsayılan indirme klasörünüzü seçin; IDM'ye benzer kompakt pencere akışı için isteğe bağlı olarak <strong>Her indirmede nereye kaydedileceğini sor (Farklı kaydet)</strong> ve <strong>İndirmeler için kayan takip penceresi göster</strong> ayarlarını açabilirsiniz (konum onayı, canlı hız ve parçalar, dosya/klasör aç). Dışa aktardığınız bir <code>.txt</code> bağlantı listeniz varsa Toplu İndirme ile tek seferde ekleyebilirsiniz.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="tr">Sık sorulan sorular<em>.</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="tr">Lexi Download Manager gerçekten ücretsiz mi?</span></summary>
+              <p data-lang="tr">Evet. Lexi Download Manager %100 ücretsizdir; reklam, ek yazılım teklifi, hız kısıtlaması veya hesap zorunluluğu yoktur. Buy Me a Coffee veya Patreon desteği tamamen isteğe bağlıdır ve hiçbir özelliği kilitlemez.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Lexi Download Manager güvenli mi?</span></summary>
+              <p data-lang="tr">Lexi tamamen bilgisayarınızda yerel çalışır, kaydedilen şifre ve anahtarları Windows DPAPI ile şifreler, indirilen dosyalara Windows Mark of the Web işareti ekler ve indirme sonrası Windows Defender taraması başlatabilir. Reklam veya takipçi yoktur; hata raporları yalnızca siz açıkça göndermeyi seçerseniz iletilir.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Kurulumda Windows SmartScreen uyarısı neden çıkıyor?</span></summary>
+              <p data-lang="tr">Lexi bağımsız ve ücretsiz bir proje olduğu için henüz ücretli bir Windows kod imzalama sertifikasına sahip değildir. Windows SmartScreen yeni veya imzasız kurulumlarda varsayılan olarak uyarı gösterir. GitHub sürüm sayfasındaki SHA-256 doğrulama kodunu kontrol edebilir ve adım adım <a href="/tr/install-help/">kurulum yardımı rehberimizi</a> izleyebilirsiniz.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Lexi, IDM'den daha hızlı mı?</span></summary>
+              <p data-lang="tr">Lexi'nin IDM'den daha hızlı olduğuna dair bir iddia ileri sürmüyoruz. Gerçek indirme hızı internet hattınıza, sunucunun çoklu bağlantıya izin verip vermemesine ve sunucu taraflı hız sınırlarına bağlıdır. Hem IDM hem Lexi, sunucu izin verdiğinde hattı doldurmak için çok parçalı indirme kullanır.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Lexi ve IDM aynı bilgisayarda birlikte kurulu kalabilir mi?</span></summary>
+              <p data-lang="tr">Evet. İki program da aynı bilgisayarda birbirinin dosyalarını bozmadan kurulu kalabilir. Bağlantılara tıklarken çakışma olmaması için tarayıcınızda aynı anda yalnızca birinin eklentisini etkin tutmanız yeterlidir.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Lexi Download Manager macOS veya Linux'ta çalışır mı?</span></summary>
+              <p data-lang="tr">Hayır. Lexi Download Manager şu an yalnızca Windows 10 ve Windows 11 (64-bit) destekler. macOS, Linux veya Android desteğine ihtiyacınız varsa Free Download Manager (FDM), XDM veya JDownloader 2 daha uygun seçimlerdir.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="tr"><span lang="en">Lexi Download Manager</span>'ı ücretsiz deneyin<em>.</em></span></h2>
+          <p data-lang="tr">Windows 10 ve 11 (64-bit) için ücretsiz. Reklam, hesap veya kilitli özellik yok — IDM'yi kaldırmadan Lexi'yi yan yana deneyebilirsiniz.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="tr"><span lang="en">Windows</span> için İndir</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/tr/lexi-download-manager/"><span data-lang="tr">Tüm özellikler</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <p class="cmp-legal">
+            <span data-lang="tr">Ticari marka bildirimi: Internet Download Manager (IDM) Tonec FZE ürünüdür; Free Download Manager (FDM), Xtreme Download Manager (XDM) ve JDownloader 2 (AppWork GmbH) ilgili sahiplerinin ticari markalarıdır. Lexi Apps bu projelerin hiçbiriyle bağlantılı değildir. Tüm adlar yalnızca olgusal karşılaştırma amacıyla geçmektedir.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/tr/"><span data-lang="tr">Ana Site</span></a></li>
+    <li><a href="/tr/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy.html"><span data-lang="tr">Gizlilik Politikası</span></a></li>
+    <li><a href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="tr">Kapat</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
