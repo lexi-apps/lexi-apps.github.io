@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="pt-BR" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como traduzir um jogo TyranoBuilder — Lexi Game Translator</title>
+<meta name="description" content="Traduza jogos TyranoBuilder e TyranoScript grátis com o Lexi Game Translator: scripts .ks e pacotes app.asar do Electron com proteção de tags e backup.">
+<link rel="canonical" href="https://lexiapps.dev/pt-br/tyrano-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/tyrano-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/tyrano-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/tyrano-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/tyrano-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/tyrano-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/tyrano-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/tyrano-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/tyrano-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/tyrano-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Como traduzir um jogo TyranoBuilder / TyranoScript">
+<meta property="og:description" content="Traduza visual novels TyranoBuilder e TyranoScript (scripts .ks e pacotes app.asar do Electron) de graça com o Lexi Game Translator, mantendo as tags Tyrano intactas.">
+<meta property="og:url" content="https://lexiapps.dev/pt-br/tyrano-translation-guide/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aplicativo Lexi Game Translator: visão geral de um jogo traduzido">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Como traduzir um jogo TyranoBuilder / TyranoScript">
+<meta name="twitter:description" content="Traduza visual novels TyranoBuilder e TyranoScript (.ks e app.asar) de graça com o Lexi Game Translator.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="pt-br">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Como traduzir um jogo TyranoBuilder / TyranoScript",
+      "description": "Um guia grátis, passo a passo, para traduzir visual novels TyranoBuilder e TyranoScript com o Lexi Game Translator: scripts data/scenario/*.ks soltos e arquivos app.asar do Electron, mantendo as tags e scripts Tyrano intactos com backups automáticos.",
+      "inLanguage": "pt-BR",
+      "url": "https://lexiapps.dev/pt-br/tyrano-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/pt-br/tyrano-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-02",
+      "dateModified": "2026-12-02",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/pt-br/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guia de tradução de TyranoBuilder",
+          "item": "https://lexiapps.dev/pt-br/tyrano-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "O Lexi Game Translator é gratuito?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. A versão Basic é gratuita para sempre, não exige conta nem login e inclui a cadeia gratuita integrada, sem chave, do Google e do Microsoft Edge (além de Bing e Yandex com a sua própria chave), assim como a AI padrão (grátis) com a sua própria chave de API ou modelos locais (Ollama, LM Studio, llama.cpp). O Lexi Pro opcional ($19.99 pagos uma única vez na versão Vitalícia, ou $6/mês no Patreon) libera o Motor AI Studio otimizado, o OCR de tela ao vivo em HD sem as mãos e o Image Studio completo em lote, com um teste gratuito do Pro de 3 dias, uma única vez por computador."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O Lexi oferece suporte a jogos TyranoBuilder em Electron app.asar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. O Lexi lê diretamente tanto pastas Tyrano soltas (data/scenario/*.ks ao lado de tyrano/ ou resources/app/) quanto arquivos resources/app.asar do Electron — nenhuma ferramenta externa de descompactação ASAR é necessária."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quais partes de um arquivo TyranoScript são traduzidas?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O Lexi traduz linhas de diálogo e atributos visíveis text=\"...\" nas tags [glink], [mtext], [ptext] e [ch]. Linhas #Personagem reais (excluindo variáveis como f.* ou sf.*) são lidas como contexto do falante em vez de traduzidas, e tags de controle ([if], [eval], [jump], [call], [macro]) e blocos JavaScript permanecem intactos para manter a lógica do jogo funcionando."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Letras acentuadas, turco, cirílico ou CJK funcionam no TyranoBuilder?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. O TyranoScript roda em HTML5 / Electron com suporte completo a UTF-8, então caracteres latinos acentuados, turco, cirílico, árabe e do Leste Asiático aparecem diretamente sem conversão de página de código."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O Lexi faz backup dos meus arquivos app.asar e .ks originais?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. Antes de gravar qualquer alteração em arquivos .ks soltos ou aplicar patch em resources/app.asar, o Lexi salva uma cópia de backup dentro da pasta do jogo e trava automaticamente o seu primeiro backup. Restaurar em Backups e memória devolve o jogo ao estado original."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Por que alguns botões ou gráficos da tela de título continuam no idioma original?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No TyranoBuilder, botões de título e rótulos de menu costumam ser imagens PNG em vez de texto [glink]. Abra Ferramentas -> Image Studio para detectar e traduzir o texto desenhado nessas imagens."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Posso compartilhar meu patch de tradução de TyranoBuilder com outras pessoas?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O Lexi pode exportar um patch de tradução como arquivo .zip, mas a história e os recursos do jogo pertencem ao desenvolvedor. Traduza para uso pessoal e peça permissão ao desenvolvedor antes de compartilhar um patch publicamente."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="pt-br">Ir para o conteúdo</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps, de volta ao início" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="pt-br">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Principal">
+      <a class="nav-home" href="/pt-br/"><span aria-hidden="true">←</span> <span data-lang="pt-br">Início</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="pt-br">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/pt-br/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="pt-br">Guias</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/pt-br/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="pt-br">Guia do Ren'Py</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="pt-br">Guia do RPG Maker</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="pt-br">Guia do Unity</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="pt-br">Guia do Unreal Engine</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="pt-br">Guia do WOLF RPG</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/godot-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="pt-br">Guia de Godot</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/kirikiri-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="pt-br">Guia de KiriKiri</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/pt-br/tyrano-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="pt-br">Guia de TyranoBuilder</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="pt-br">Todas as 18 engines</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="pt-br">OCR ao vivo &amp; Image Studio</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/pt-br/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="pt-br">IA grátis &amp; configuração do Ollama</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="pt-br">Apoie</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Entrar na comunidade do Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Apoie no Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="pt-br">Configurações</span></span>
+      <button type="button" class="dd__btn" aria-label="Idioma">
+        <span id="lang-cur">PT</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/tyrano-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/tyrano-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/tyrano-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/pt-br/tyrano-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/tyrano-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/tyrano-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/tyrano-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/tyrano-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Cor de destaque">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Trilha de navegação">
+            <p class="g-crumbs"><a href="/pt-br/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="pt-br">Guia de tradução de TyranoBuilder</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="pt-br">Guia <span>/</span> TyranoBuilder &amp; TyranoScript <span>/</span> Passo a passo</span></p>
+          <h1 id="g-title"><span data-lang="pt-br">Como traduzir um jogo TyranoBuilder / TyranoScript<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="pt-br">TyranoBuilder e TyranoScript (ティラノスクリプト) são engines populares de visual novel em HTML5/Electron no Steam, itch.io e DLsite. Este guia explica como traduzir tanto pastas <code>data/scenario/*.ks</code> soltas quanto compilações empacotadas em <code>app.asar</code> do Electron de graça com o <strong>Lexi Game Translator</strong>, sem quebrar tags Tyrano nem scripts de ramificação.</p>
+          <nav class="g-toc" aria-label="Nesta página">
+            <a href="#why"><span data-lang="pt-br">Como o Tyrano guarda o texto</span></a>
+            <a href="#before"><span data-lang="pt-br">Antes de começar</span></a>
+            <a href="#steps"><span data-lang="pt-br">Passo a passo</span></a>
+            <a href="#asar"><span data-lang="pt-br">app.asar &amp; UTF-8</span></a>
+            <a href="#tips"><span data-lang="pt-br">Dicas</span></a>
+            <a href="#faq"><span data-lang="pt-br">Perguntas frequentes</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="g-video-wrap">
+            <video controls playsinline preload="metadata" poster="/img/guides/guide_v1_poster.webp">
+              <source src="/img/guides/guide_v1_first_translation.mp4" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="pt-br">Guia em vídeo de 25 s</span></span>
+            <span><span data-lang="pt-br">Fluxo em 4 etapas — o Lexi lê diretamente pastas Tyrano soltas e pacotes app.asar do Electron sem ferramentas externas.</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. How Tyrano stores text -->
+        <section class="g-block g-prose" aria-labelledby="why">
+          <h2 id="why"><span data-lang="pt-br">Como TyranoBuilder &amp; TyranoScript guardam o texto</span></h2>
+          <p data-lang="pt-br">Jogos Tyrano rodam dentro de uma webview (Electron ou NW.js) e guardam diálogos e escolhas da história em arquivos <code>data/scenario/*.ks</code> em um de dois formatos:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">Pasta <code>tyrano/</code> solta</span></h3>
+              <p data-lang="pt-br"><code>data/scenario/*.ks</code> logo ao lado de <code>tyrano/</code> e <code>index.html</code> (ou dentro de <code>resources/app/</code> em compilações Electron descompactadas).</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">Arquivo <code>resources/app.asar</code> empacotado</span></h3>
+              <p data-lang="pt-br">Muitos lançamentos do Steam e do itch.io empacotam todo o projeto Tyrano no arquivo <code>resources/app.asar</code> do Electron. O Lexi lê e aplica patch em <code>app.asar</code> nativamente.</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="pt-br">Dentro dos scripts <code>.ks</code>, o diálogo fica ao lado de linhas <code>#Speaker</code>, botões <code>[glink]</code> e tags de controle:</p>
+          <pre class="g-code"><code>#Elena
+We should check the library before dark.<span class="t">[p]</span>
+<span class="t">[glink color="black" storage="scene2.ks" target="*yes" text="</span>Go with Elena<span class="t">"]</span>
+<span class="t">[if exp="f.trust &gt; 2"][eval exp="f.trust += 1"][endif]</span></code></pre>
+          <p data-lang="pt-br">O <strong>Lexi Game Translator</strong> extrai linhas de diálogo e atributos visíveis <code>text="..."</code> em <code>[glink]</code>, <code>[mtext]</code>, <code>[ptext]</code> e <code>[ch]</code>. Linhas reais <code>#Speaker</code> (ignorando variáveis como <code>f.*</code> ou <code>sf.*</code>) são lidas como contexto do falante em vez de traduzidas. Tags de controle (<code>[if]</code>, <code>[eval]</code>, <code>[jump]</code>, <code>[call]</code>, <code>[macro]</code>), linhas <code>@command</code> e expressões JavaScript ficam intactas — e qualquer linha traduzida sem uma tag não é gravada.</p>
+        </section>
+
+        <!-- 2. Before you start -->
+        <section class="g-block g-prose" aria-labelledby="before">
+          <h2 id="before"><span data-lang="pt-br">Antes de começar</span></h2>
+          <ul class="notes">
+            <li><span data-lang="pt-br">Um PC com <strong>Windows 10 ou 11 (64 bits)</strong>. Não precisa de direitos de administrador.</span></li>
+            <li><span data-lang="pt-br">A pasta extraída do jogo TyranoBuilder / TyranoScript contendo <code>tyrano/</code>, <code>data/scenario/</code> ou <code>resources/app.asar</code>.</span></li>
+            <li><span data-lang="pt-br">Espaço livre em disco suficiente para a cópia de backup automática do Lexi antes de modificar scripts soltos ou <code>app.asar</code>.</span></li>
+            <li><span data-lang="pt-br">Uma conexão com a internet para os mecanismos online — ou <strong>Ollama / LM Studio / llama.cpp</strong> local para tradução por IA totalmente offline (grátis no Basic).</span></li>
+          </ul>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="pt-br">Traduza um jogo TyranoBuilder com o <span lang="en">Lexi Game Translator</span></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Baixe e instale o Lexi Game Translator</span></h3>
+              <p data-lang="pt-br">Baixe o instalador para Windows nos <a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">Releases do GitHub</a> e execute-o. Se o Windows SmartScreen aparecer na primeira execução, veja a <a href="/pt-br/install-help/">página de ajuda de instalação</a>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Escolha ou arraste a pasta do jogo</span></h3>
+              <p data-lang="pt-br">Solte a pasta do jogo Tyrano no Lexi. Ele reconhece TyranoScript / TyranoBuilder automaticamente (seja solto ou empacotado em <code>resources/app.asar</code>) e faz uma verificação somente leitura contando cada diálogo e botão de escolha, enquanto lê as linhas <code>#Speaker</code> como contexto do falante.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Tela Visão geral do Lexi Game Translator mostrando a engine detectada e a contagem de linhas">
+                </a>
+                <figcaption>
+                  <span data-lang="pt-br">Tela Visão geral — engine detectada e linhas de roteiro contadas antes de qualquer arquivo ser modificado</span>
+                  <span class="g-zoom-hint"><span data-lang="pt-br">Clique para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Escolha o idioma de destino e o mecanismo</span></h3>
+              <p data-lang="pt-br">Selecione o idioma de destino entre <strong>mais de 30 idiomas compatíveis</strong> e escolha a cadeia gratuita sem chave <strong>Google + Microsoft Edge</strong>, sua própria chave do Bing/Yandex ou a AI padrão (grátis) (chave de API na nuvem ou <strong>Ollama / LM Studio</strong> offline; o Lexi Pro adiciona o Motor AI Studio otimizado).</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox>
+                  <img src="/img/guides/07_ai_ollama_setup.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Tela de configurações de tradução com mecanismos gratuitos sem chave e opções de IA">
+                </a>
+                <figcaption>
+                  <span data-lang="pt-br">Configurações de serviço — mecanismos gratuitos sem chave por padrão, predefinições de IA opcionais</span>
+                  <span class="g-zoom-hint"><span data-lang="pt-br">Clique para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Clique em Traduzir</span></h3>
+              <p data-lang="pt-br">Clique em <strong>Traduzir</strong>. Antes de gravar, o Lexi faz backup de cada arquivo <code>.ks</code> alterado ou das entradas originais de <code>app.asar</code> na pasta de backup do jogo e trava o seu primeiro backup. Cada linha é verificada para garantir tags <code>[...]</code> intactas antes da gravação.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Abra o jogo e verifique</span></h3>
+              <p data-lang="pt-br">Clique em <strong>Abrir jogo</strong> e verifique as caixas de diálogo e as escolhas <code>[glink]</code>. Para restaurar a versão original a qualquer momento, clique em <strong>Backups e memória → Restaurar</strong>.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. app.asar & UTF-8 -->
+        <section class="g-block g-prose" aria-labelledby="asar">
+          <h2 id="asar"><span data-lang="pt-br">Patch em <code>app.asar</code> do Electron &amp; suporte nativo a UTF-8</span></h2>
+          <p data-lang="pt-br">Como o TyranoBuilder roda em Chromium / Electron, ele tem suporte nativo a <strong>UTF-8</strong> e fontes modernas do sistema — caracteres latinos acentuados, turco (<em>ğ / ş / ı / İ</em>), cirílico, árabe e do Leste Asiático aparecem com clareza, sem dores de cabeça com Shift-JIS.</p>
+          <p data-lang="pt-br">Quando um jogo vem dentro de <code>resources/app.asar</code>, o Lexi aplica patch apenas nas entradas <code>.ks</code> traduzidas dentro do arquivo, preserva todos os outros recursos byte a byte e mantém um backup travado das entradas originais para você reverter ou retraduzir após uma atualização do jogo com um clique.</p>
+        </section>
+
+        <!-- 5. Tips -->
+        <section class="g-block" aria-labelledby="tips">
+          <h2 id="tips"><span data-lang="pt-br">Dicas práticas para jogos TyranoBuilder</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="pt-br">Botões em imagem &amp; telas de título</span></dt>
+              <dd><span data-lang="pt-br">Modelos do TyranoBuilder costumam usar gráficos PNG para botões de Novo Jogo / Carregar / Configurações. Abra <a href="/pt-br/live-ocr-image-studio-guide/">Ferramentas → Image Studio</a> para traduzir o texto desenhado nessas imagens.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Glossário &amp; nomes de personagens</span></dt>
+              <dd><span data-lang="pt-br">Use o <strong>Glossário</strong> e os <strong>Nomes protegidos</strong> para manter consistentes os nomes de personagens citados nos diálogos ao longo dos capítulos (linhas isoladas <code>#Speaker</code> servem como contexto e não são alteradas).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Qualidade &amp; revisão em CSV</span></dt>
+              <dd><span data-lang="pt-br">Execute <strong>Qualidade e edição</strong> depois da tradução para encontrar linhas não traduzidas ou alertas de tags, corrija as linhas marcadas com <strong>Retraduzir problemas</strong> ou edite diretamente / exporte em <strong>CSV</strong>.</span></dd>
+            </div>
+          </dl>
+
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="pt-br">Uso pessoal e compartilhamento</span></h2>
+            <p data-lang="pt-br">Traduza para uso próprio. A história e os gráficos de um jogo pertencem ao desenvolvedor — peça permissão antes de compartilhar publicamente um patch <code>.zip</code> traduzido.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="pt-br">FAQ <span>/</span> Tradução de TyranoBuilder</span></p>
+          <h2 id="faq-title"><span data-lang="pt-br">Respostas rápidas<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="pt-br">O Lexi Game Translator é gratuito?</span></summary>
+            <p data-lang="pt-br">Sim. A versão Basic é gratuita para sempre, não exige conta nem login e inclui a cadeia gratuita integrada, sem chave, do Google e do Microsoft Edge (além de Bing e Yandex com a sua própria chave), assim como a AI padrão (grátis) com a sua própria chave de API ou modelos locais (Ollama, LM Studio, llama.cpp). O Lexi Pro opcional ($19.99 pagos uma única vez na versão Vitalícia, ou $6/mês no Patreon) libera o Motor AI Studio otimizado, o OCR de tela ao vivo em HD sem as mãos e o Image Studio completo em lote, com um teste gratuito do Pro de 3 dias, uma única vez por computador.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">O Lexi oferece suporte a jogos TyranoBuilder em Electron app.asar?</span></summary>
+            <p data-lang="pt-br">Sim. O Lexi lê diretamente tanto pastas Tyrano soltas (<code>data/scenario/*.ks</code> ao lado de <code>tyrano/</code> ou <code>resources/app/</code>) quanto arquivos <code>resources/app.asar</code> do Electron — nenhuma ferramenta externa de descompactação ASAR é necessária.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Quais partes de um arquivo TyranoScript são traduzidas?</span></summary>
+            <p data-lang="pt-br">O Lexi traduz linhas de diálogo e atributos visíveis <code>text="..."</code> nas tags <code>[glink]</code>, <code>[mtext]</code>, <code>[ptext]</code> e <code>[ch]</code>. Linhas <code>#Speaker</code> reais (excluindo variáveis como <code>f.*</code> ou <code>sf.*</code>) são lidas como contexto do falante em vez de traduzidas, e tags de controle (<code>[if]</code>, <code>[eval]</code>, <code>[jump]</code>, <code>[call]</code>, <code>[macro]</code>) e blocos JavaScript permanecem intactos para manter a lógica do jogo funcionando.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Letras acentuadas, turco, cirílico ou CJK funcionam no TyranoBuilder?</span></summary>
+            <p data-lang="pt-br">Sim. O TyranoScript roda em HTML5 / Electron com suporte completo a UTF-8, então caracteres latinos acentuados, turco, cirílico, árabe e do Leste Asiático aparecem diretamente sem conversão de página de código.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">O Lexi faz backup dos meus arquivos app.asar e .ks originais?</span></summary>
+            <p data-lang="pt-br">Sim. Antes de gravar qualquer alteração em arquivos <code>.ks</code> soltos ou aplicar patch em <code>resources/app.asar</code>, o Lexi salva uma cópia de backup dentro da pasta do jogo e trava automaticamente o seu primeiro backup. Restaurar em Backups e memória devolve o jogo ao estado original.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Por que alguns botões ou gráficos da tela de título continuam no idioma original?</span></summary>
+            <p data-lang="pt-br">No TyranoBuilder, botões de título e rótulos de menu costumam ser imagens PNG em vez de texto <code>[glink]</code>. Abra <strong>Ferramentas → Image Studio</strong> para detectar e traduzir o texto desenhado nessas imagens.</p>
+          </details>
+          <details>
+            <summary><span data-lang="pt-br">Posso compartilhar meu patch de tradução de TyranoBuilder com outras pessoas?</span></summary>
+            <p data-lang="pt-br">O Lexi pode exportar um patch de tradução como arquivo <code>.zip</code>, mas a história e os recursos do jogo pertencem ao desenvolvedor. Traduza para uso pessoal e peça permissão ao desenvolvedor antes de compartilhar um patch publicamente.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="pt-br">Pronto para jogar no seu idioma<em>?</em></span></h2>
+          <p data-lang="pt-br">O Lexi Game Translator pode ser baixado de graça para Windows 10 e 11 — 18 engines, tradução gratuita sem chave, backups automáticos e sem conta no Basic.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="pt-br">Baixar para Windows</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/pt-br/lexi-game-translator/">
+              <span data-lang="pt-br">Sobre o <span lang="en">Lexi Game Translator</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/pt-br/install-help/">
+              <span data-lang="pt-br">Ajuda de instalação</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="pt-br">Mais guias de tradução</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/kirikiri-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do KiriKiri</span></a></h3>
+              <p data-lang="pt-br">Scripts .ks do KAG3 e arquivos .xp3 sem criptografia com atualização automática de Shift-JIS para UTF-16LE.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/godot-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do Godot</span></a></h3>
+              <p data-lang="pt-br">Godot 3 &amp; 4: .po, .csv, .tscn, .tres, timelines do Dialogic e arquivos .pck sem criptografia.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do Ren'Py</span></a></h3>
+              <p data-lang="pt-br">Visual novels: tags, variáveis e fontes, com troca de idioma dentro do jogo.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do RPG Maker</span></a></h3>
+              <p data-lang="pt-br">MV, MZ, VX Ace, VX, XP e 2000/2003: códigos de controle, plugins e codificações.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/live-ocr-image-studio-guide/"><span data-lang="pt-br">OCR de tela ao vivo &amp; Image Studio</span></a></h3>
+              <p data-lang="pt-br">Traduza jogos bloqueados ao vivo na tela e edite textos desenhados em CGs e artes de menu.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Todas as 18 engines compatíveis</span></a></h3>
+              <p data-lang="pt-br">Como reconhecer cada engine, o que é traduzido e quais são os limites.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/pt-br/"><span data-lang="pt-br">Site principal</span></a></li>
+    <li><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a></li>
+    <li><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Engines compatíveis</span></a></li>
+    <li><a href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Guia do Ren'Py</span></a></li>
+    <li><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia do RPG Maker</span></a></li>
+    <li><a href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia do Unity</span></a></li>
+    <li><a href="/pt-br/unreal-engine-translation-guide/"><span data-lang="pt-br">Guia do Unreal Engine</span></a></li>
+    <li><a href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Guia do WOLF RPG</span></a></li>
+    <li><a href="/pt-br/godot-translation-guide/"><span data-lang="pt-br">Guia de Godot</span></a></li>
+    <li><a href="/pt-br/kirikiri-translation-guide/"><span data-lang="pt-br">Guia de KiriKiri</span></a></li>
+    <li><a href="/pt-br/tyrano-translation-guide/"><span data-lang="pt-br">Guia de TyranoBuilder</span></a></li>
+    <li><a href="/pt-br/live-ocr-image-studio-guide/"><span data-lang="pt-br">OCR ao vivo &amp; Image Studio</span></a></li>
+    <li><a href="/pt-br/ai-ollama-setup-guide/"><span data-lang="pt-br">Guia de IA &amp; Ollama</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="pt-br">Fechar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
