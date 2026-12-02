@@ -28,25 +28,39 @@ function matchAvailableLang(rawTag, available) {
   return null;
 }
 
-function autoRedirectLang() {
-  if (langAutoChecked) return;
-  langAutoChecked = true;
-  if ((document.documentElement.lang || '').toLowerCase() !== 'en') return;
-  if (/bot|crawl|spider|slurp|lighthouse|pagespeed/i.test(navigator.userAgent || '')) return;
-  if (/(?:^|[?&])stay=1(?:&|$)/.test(location.search)) return;
-  const links = Array.from(document.querySelectorAll('a[data-set-lang][href]'));
-  if (!links.length) return;
-  const available = new Map();
-  for (const a of links) {
-    const code = (a.getAttribute('data-set-lang') || '').toLowerCase();
-    if (!code || code === 'xx-ps' || code.startsWith('x-')) continue;
-    available.set(code, a.getAttribute('href'));
-  }
-  if (available.size < 2) return;
+const BOT_RE = /\bbot\b|bot\/|crawl|spider|slurp|lighthouse|pagespeed|inspectiontool|facebookexternalhit|headlesschrome/i;
+const MIRROR_KEY = 'lexi-main-site-v3'; // written by the mirror's inline probe: 'stay' | 'unreachable'
 
+function isTraditionalZh(tag) {
+  const t = String(tag || '').toLowerCase().replace(/_/g, '-');
+  return t === 'zh-tw' || t === 'zh-hk' || t === 'zh-mo' || t.startsWith('zh-hant');
+}
+
+function readSaved(available) {
+  // localStorage first, then sessionStorage (fallback when localStorage is blocked); unknown values are ignored
+  for (const name of ['localStorage', 'sessionStorage']) {
+    try {
+      const v = (window[name].getItem(LANG_KEY) || '').toLowerCase();
+      if (v && (v === 'en' || matchAvailableLang(v, available))) return v;
+    } catch (err) { /* storage off */ }
+  }
+  return '';
+}
+
+function saveLang(code) {
+  try { localStorage.setItem(LANG_KEY, code); return; } catch (err) { /* try sessionStorage */ }
+  try { sessionStorage.setItem(LANG_KEY, code); } catch (err) { /* storage off */ }
+}
+
+function sameOriginReferrer() {
+  try {
+    return !!document.referrer && new URL(document.referrer).origin === location.origin;
+  } catch (err) { return false; }
+}
+
+function runLangRedirect(available) {
   let target = null;
-  let saved = '';
-  try { saved = (localStorage.getItem(LANG_KEY) || '').toLowerCase(); } catch (err) { /* storage off */ }
+  const saved = readSaved(available);
   if (saved) {
     if (saved === 'en') return;
     target = matchAvailableLang(saved, available);
@@ -54,7 +68,11 @@ function autoRedirectLang() {
     const prefs = (Array.isArray(navigator.languages) && navigator.languages.length)
       ? navigator.languages
       : (navigator.language ? [navigator.language] : []);
+    let traditional = false;
     for (const pref of prefs) {
+      if (isTraditionalZh(pref)) traditional = true;
+      // a bare "zh" after a Traditional tag must not turn into Simplified Chinese
+      if (traditional && String(pref).toLowerCase() === 'zh') continue;
       const m = matchAvailableLang(pref, available);
       if (m) {
         if (m === 'en') return;
@@ -74,6 +92,41 @@ function autoRedirectLang() {
   } catch (err) { /* keep current page */ }
 }
 
+// GitHub mirror: its inline probe may send the visitor to the main site (which then does the language
+// redirect itself). Only act once the probe has recorded that the main site is NOT reachable.
+function waitForMirrorProbe(done) {
+  const started = Date.now();
+  const tick = () => {
+    let v = null;
+    try { v = sessionStorage.getItem(MIRROR_KEY); } catch (err) { /* storage off */ }
+    if (v === 'unreachable') { done(); return; }
+    if (v === 'stay') return;
+    if (Date.now() - started > 3200) return; // no answer (probe still pending or navigating away): stay
+    setTimeout(tick, 100);
+  };
+  tick();
+}
+
+function autoRedirectLang() {
+  if (langAutoChecked) return;
+  langAutoChecked = true;
+  if ((document.documentElement.lang || '').toLowerCase() !== 'en') return;
+  if (BOT_RE.test(navigator.userAgent || '')) return;
+  if (/(?:^|[?&])stay=1(?:&|$)/.test(location.search)) return;
+  if (sameOriginReferrer()) return; // visitor navigated inside the site (e.g. clicked EN): respect it
+  const links = Array.from(document.querySelectorAll('a[data-set-lang][href]'));
+  if (!links.length) return;
+  const available = new Map();
+  for (const a of links) {
+    const code = (a.getAttribute('data-set-lang') || '').toLowerCase();
+    if (!code || code === 'xx-ps' || code.startsWith('x-')) continue;
+    available.set(code, a.getAttribute('href'));
+  }
+  if (available.size < 2) return;
+  if (/(?:^|\.)github\.io$/i.test(location.hostname)) waitForMirrorProbe(() => runLangRedirect(available));
+  else runLangRedirect(available);
+}
+
 if (document.readyState !== 'loading') autoRedirectLang();
 
 function setupLangLinks() {
@@ -83,7 +136,10 @@ function setupLangLinks() {
   const onActivate = (e) => {
     const a = e.target.closest && e.target.closest('a[data-set-lang][href]');
     if (!a) return;
-    try { localStorage.setItem(LANG_KEY, a.getAttribute('data-set-lang')); } catch (err) { /* storage off */ }
+    // save only a plain primary click / keyboard activation (not right, middle or modifier clicks)
+    if (e.type === 'click' && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      saveLang(a.getAttribute('data-set-lang'));
+    }
     if (a.getAttribute('aria-current') === 'true') {
       // already on this language: nothing to load, just close the menu
       if (e.type === 'click' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
