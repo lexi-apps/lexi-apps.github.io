@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi・Translator++・XUnity AutoTranslator 比較</title>
+<meta name="description" content="出典付きの正直な比較：Lexi Game Translator、Translator++、XUnity.AutoTranslator、LunaTranslator のエンジン、AI、ローカルモデル、バックアップ。">
+<link rel="canonical" href="https://lexiapps.dev/ja/game-translator-comparison/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/game-translator-comparison/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/game-translator-comparison/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/game-translator-comparison/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/game-translator-comparison/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/game-translator-comparison/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/game-translator-comparison/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/game-translator-comparison/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/game-translator-comparison/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/game-translator-comparison/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Translator++・XUnity AutoTranslator の代替ツール比較">
+<meta property="og:description" content="Lexi Game Translator、Translator++、XUnity.AutoTranslator、LunaTranslator を並べて比較：対応エンジン、仕組み、AI とローカルモデル、タグ保護、バックアップ、導入。">
+<meta property="og:url" content="https://lexiapps.dev/ja/game-translator-comparison/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator アプリ：翻訳済みゲームの概要画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Translator++・XUnity AutoTranslator の代替ツール比較">
+<meta name="twitter:description" content="Lexi Game Translator、Translator++、XUnity.AutoTranslator、LunaTranslator の正直な比較。競合の情報にはすべて公式の出典があります。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Lexi・Translator++・XUnity.AutoTranslator：ゲーム翻訳ツール比較",
+      "description": "Lexi Game Translator、Translator++、XUnity.AutoTranslator、LunaTranslator を出典を確認して正直に比較。ほかのツールのほうが合う場合も紹介します。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/game-translator-comparison/",
+      "mainEntityOfPage": "https://lexiapps.dev/ja/game-translator-comparison/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-03",
+      "dateModified": "2026-12-03",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ja/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ja/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "ゲーム翻訳ツール比較",
+          "item": "https://lexiapps.dev/ja/game-translator-comparison/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator は無料の Translator++ 代替ツールですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi の Basic はアカウント不要・行数制限なしで無料で、Translator++ の公開版も無料です。仕組みは異なります。Translator++ は表形式で行を確認していく CAT エディターです。一方 Lexi はゲームフォルダーを受け取って翻訳し、バックアップを取ってから結果を書き込み、すぐに遊べる状態にします。対応エンジンは Translator++ のほうが多く、Lexi は Unity と Unreal の実行時翻訳を自動でセットアップし、リアルタイム画面 OCR も備えています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi は XUnity.AutoTranslator の代わりになりますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。読み取れる言語ファイルがない Unity ゲームでは、Lexi のオートパイロットがあなたの承認後に BepInEx と XUnity.AutoTranslator を公式リリースからインストールし、Lexi に接続します。XUnity.AutoTranslator を自分で設定したい場合は、単体で使うこともできます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "RPG Maker のゲームにはどのツールが最適ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi も Translator++ も RPG Maker 2000/2003、XP、VX、VX Ace、MV、MZ に対応しています。すべての行を CAT エディターで確認したいなら Translator++、自動バックアップのあと一度で翻訳をデータファイルに書き込みたいなら Lexi を選んでください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ローカル AI モデルでオフライン翻訳できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。4 つのツールすべてで可能ですが、方法は異なります。Lexi は Ollama、LM Studio、llama.cpp に接続します。Translator++ は Sugoi Translator、GPT4All、KoboldAI、LM Studio に対応しています。XUnity.AutoTranslator は Sugoi のオフラインエンドポイントや Ollama 用の LlmTranslators などのサードパーティ製プラグインを使います。LunaTranslator は SakuraLLM などのオフライン翻訳モデルに対応しています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator はオープンソースですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。Lexi は Basic で無料で使えますが、ソースコードは公開していません。オープンソースを重視するなら、Translator++ と LunaTranslator は GPLv3、XUnity.AutoTranslator は MIT ライセンスです。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホームに戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <a class="nav-home" href="/ja/"><span aria-hidden="true">←</span> <span data-lang="ja">ホーム</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">アプリ</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">ガイド</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/godot-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">Godot ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/kirikiri-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ja">KiriKiri ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/tyrano-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ja">TyranoBuilder ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ja">全18エンジン</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ja">ライブOCRと画像スタジオ</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ja">無料AIとOllamaの設定</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/save-editor-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ja">セーブエディターとツール</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ja/game-translator-comparison/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ja">ゲーム翻訳ツール比較</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="itch.io の Lexi Apps">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/game-translator-comparison/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/game-translator-comparison/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/game-translator-comparison/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/game-translator-comparison/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/game-translator-comparison/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/game-translator-comparison/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/game-translator-comparison/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/game-translator-comparison/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ja">ゲーム翻訳ツール比較</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">比較 <span>/</span> ゲーム翻訳ツール <span>/</span> Windows</span></p>
+          <h1 id="g-title">
+            <span class="h1-kw"><span data-lang="ja">Translator++ の代替、XUnity AutoTranslator の代替、無料のゲーム翻訳ツール</span></span>
+            <span data-lang="ja">Lexi・Translator++・XUnity.AutoTranslator を比較<em>.</em></span>
+          </h1>
+          <p class="sec__lede" data-lang="ja"><strong>Translator++</strong> や <strong>XUnity.AutoTranslator</strong> の代わりを探していますか？ここでは <strong>Lexi Game Translator</strong> を Translator++、XUnity.AutoTranslator、LunaTranslator と出典付きで比較します。どのツールもアプローチが異なり、それぞれ得意なゲームがあります。どれに向いているかもお伝えします。</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="ja">競合の情報は、各プロジェクトの公式サイト・README・ドキュメントのみから引用しています（2026年十二月3日確認）。Lexi の情報はソースコードと製品ページに基づいています。</span>
+          </p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="ja">Lexi が向いているケース</span></span>
+              <ul>
+                <li><span data-lang="ja">対応する 18 のエンジンのゲームフォルダーを受け取り、翻訳を書き込んでバックアップも残してくれるアプリを一つで済ませたい。手作業でプロジェクトを組みたくない。</span></li>
+                <li><span data-lang="ja">無料の Basic で、キー不要の無料機械翻訳、自分の AI キー、またはローカルモデル（Ollama、LM Studio、llama.cpp）を使いたい。</span></li>
+                <li><span data-lang="ja">Unity や Unreal のゲームを遊んでいて、BepInEx + XUnity.AutoTranslator や UE4SS を承認後に自動でセットアップしてほしい。</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="ja">他ツールを選ぶべきケース</span></span>
+              <ul>
+                <li><span data-lang="ja">オープンソースが必要：Translator++ と LunaTranslator は GPLv3、XUnity.AutoTranslator は MIT です。Lexi はオープンソースではありません。</span></li>
+                <li><span data-lang="ja">丁寧な人力翻訳やチーム作業のための本格的な CAT エディター、または Lexi が対応していないエンジンが必要（対応エンジンは Translator++ のほうが多い）。</span></li>
+                <li><span data-lang="ja">macOS や Linux が必要（Lexi は Windows 10/11 64ビット専用）、または主にフックや OCR のウィンドウでビジュアルノベルやエミュレーターのゲームを読みたい（LunaTranslator はこれに特化）。</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="/ja/lexi-game-translator/"><span data-lang="ja">Lexi Game Translator を見る</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ja/supported-engines/"><span data-lang="ja">全18エンジン</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="このページの内容">
+            <a href="#table"><span data-lang="ja">比較表</span></a>
+            <a href="#different"><span data-lang="ja">Lexi の違い</span></a>
+            <a href="#choose"><span data-lang="ja">選び方</span></a>
+            <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+            <a href="#sources"><span data-lang="ja">出典</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="table" aria-labelledby="t-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1240px;">
+          <h2 id="t-head"><span data-lang="ja">機能比較表<em>。</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="ja">ヒント：小さな画面では表を横にスクロールできます。競合のセルは下記の公式出典のみに基づいています。「記載なし」は、そこに記載が見つからなかったことを意味します。</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="ゲーム翻訳ツール比較表" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ja">項目</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Game Translator</th>
+                  <th scope="col" lang="en">Translator++</th>
+                  <th scope="col" lang="en">XUnity.AutoTranslator</th>
+                  <th scope="col" lang="en">LunaTranslator</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ja">価格</span></th>
+                  <td class="is-lexi"><span data-lang="ja"><strong>無料</strong>の Basic（アカウント不要、行数制限なし）。任意の有料版 Lexi Pro（買い切りまたは月額）で追加機能</span></td>
+                  <td><span data-lang="ja"><strong>無料</strong>の公開版。Patreon 支援者には先行アクセス版</span></td>
+                  <td><span data-lang="ja">GitHub Releases から<strong>無料</strong>でダウンロード</span></td>
+                  <td><span data-lang="ja"><strong>無料</strong>ダウンロード。任意の Patreon 支援</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">オープンソース</span></th>
+                  <td class="is-lexi"><span data-lang="ja">いいえ（公開 GitHub リポジトリにあるのはリリースと README のみ）</span></td>
+                  <td><span data-lang="ja">はい、GPLv3</span></td>
+                  <td><span data-lang="ja">はい、MIT ライセンス</span></td>
+                  <td><span data-lang="ja">はい、GPLv3</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">エンジンとゲーム</span></th>
+                  <td class="is-lexi"><span data-lang="ja">18 エンジン：Ren'Py、RPG Maker 2000 – MZ、Unity（Mono と IL2CPP）、Unreal Engine 4/5、Godot 3/4、Tyrano、WOLF RPG、KiriKiri、QSP、HTML/Twine、GameMaker、SRPG Studio</span></td>
+                  <td><span data-lang="ja">RPG Maker 2000 – MZ、Wolf RPG Editor、Ren'Py、Tyrano、Unity、Unreal Engine、Godot、GameMaker、KiriKiri、Pixel Game Maker MV、ほかのビジュアルノベルエンジン（Artemis、NScripter、SRPG Studio、LiveMaker、YU-RIS など）</span></td>
+                  <td><span data-lang="ja">Unity ゲームのみ（IL2CPP は BepInEx または MelonLoader の IL2CPP 版パッケージで対応）</span></td>
+                  <td><span data-lang="ja">テキストフックでビジュアルノベル、エミュレーターフックで多くの Switch / PSP / PS Vita / PS2 ゲーム、OCR で画面上のあらゆるテキスト</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">仕組み</span></th>
+                  <td class="is-lexi"><span data-lang="ja">ゲーム自身のファイルに翻訳を書き込みます（例：Ren'Py <code>tl/</code>、RPG Maker のデータファイル）。Unity と Unreal は実行時ブリッジ（BepInEx + XUnity.AutoTranslator または UE4SS）。さらにリアルタイム画面 OCR オーバーレイ</span></td>
+                  <td><span data-lang="ja">テキストを編集可能な CAT の表に抽出し、ゲームに注入するかパッチとして書き出します</span></td>
+                  <td><span data-lang="ja">実行中のゲーム内でテキストをリアルタイムに翻訳するプラグイン。翻訳はテキストファイルに保存</span></td>
+                  <td><span data-lang="ja">実行中のゲームからフックまたは OCR でテキストを読み取り、翻訳を表示。一部のゲームでは翻訳をゲーム内に埋め込み可能</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">機械翻訳と AI</span></th>
+                  <td class="is-lexi"><span data-lang="ja">キー不要の Google + Microsoft Edge チェーン、自分のキーで Bing / Yandex、自分のキーで AI（OpenAI、Gemini、Claude、DeepSeek、Groq など）</span></td>
+                  <td><span data-lang="ja">README によると 60 以上のプロバイダー：DeepL、Google Cloud、Azure、Baidu、Yandex、Papago、OpenAI、Claude、Gemini、LiteLLM や OpenAI 互換の任意の API などの LLM、翻訳メモリ</span></td>
+                  <td><span data-lang="ja">内蔵：キー不要の Google、Bing、DeepL、Papago、キーが必要な Google Cloud、Azure、DeepL API、Baidu、Yandex、Watson、カスタム HTTP エンドポイント、サードパーティ製プラグインで LLM</span></td>
+                  <td><span data-lang="ja">README によると「ほぼすべての翻訳エンジン」に対応。汎用 LLM インターフェースで LLM（OpenAI、Gemini、Claude、Groq、OpenRouter など）も利用可能</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">オフライン・ローカルモデル</span></th>
+                  <td class="is-lexi"><span data-lang="ja">あり：自分の PC で Ollama、LM Studio、llama.cpp（Basic で無料）、Windows 標準 OCR を内蔵</span></td>
+                  <td><span data-lang="ja">あり：Sugoi Translator、GPT4All、KoboldAI、ezTrans、OpenAI Chat アドオン経由で LM Studio</span></td>
+                  <td><span data-lang="ja">インストール済みソフト（LEC Power Translator、ezTrans XP）またはサードパーティ製プラグイン（Sugoi オフラインエンドポイント、LlmTranslators 経由の Ollama）</span></td>
+                  <td><span data-lang="ja">あり：SakuraLLM などのオフライン翻訳モデル、オフライン OCR エンジン</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">タグと変数</span></th>
+                  <td class="is-lexi"><span data-lang="ja">キャラクター名、話者ラベル、変数、マークアップタグを保護。壊れたタグは品質チェックで検出して再翻訳</span></td>
+                  <td><span data-lang="ja">Code Escaping Algorithm が機械翻訳の前に制御コード（例：<code>\C[1]</code>、<code>%1</code>）をマスク。独自パターンも設定可能</span></td>
+                  <td><span data-lang="ja">リッチテキストのマークアップを自動処理（<code>HandleRichText</code>、既定でオン）。IMGUI テキスト内の数字はテンプレート化</span></td>
+                  <td><span data-lang="ja">公式 README に記載なし</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">書き込み前のバックアップ</span></th>
+                  <td class="is-lexi"><span data-lang="ja">何かを書き込む前に検証済みの自動バックアップ（最初のオリジナルバックアップはロック）+ ワンクリックで復元</span></td>
+                  <td><span data-lang="ja">「Export as TPP file」でプロジェクトをバックアップ（手動）。ゲームファイルの自動バックアップは記載なし。一部のエンジンではコピーしたゲームフォルダーに書き込み</span></td>
+                  <td><span data-lang="ja">記載なし。翻訳は別のテキストファイルに保存（<code>Translation\{Lang}\Text</code>）</span></td>
+                  <td><span data-lang="ja">公式 README に記載なし</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">プラットフォーム</span></th>
+                  <td class="is-lexi"><span data-lang="ja">Windows 10 / 11、64ビット</span></td>
+                  <td><span data-lang="ja">Windows 10 / 11（ランタイム更新を入れれば Windows 7 SP1 以降）、64ビット推奨</span></td>
+                  <td><span data-lang="ja">プラグインローダー経由で Unity ゲームの中で動作。OS は README に記載なし</span></td>
+                  <td><span data-lang="ja">Windows：Windows 10 / 11 向けの 64ビット版のほか、Windows 7 以降向けと Windows XP 以降向けの版</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">導入の手間</span></th>
+                  <td class="is-lexi"><span data-lang="ja">Windows インストーラー（まだコード署名がないため SmartScreen が警告）。ゲームフォルダーを選んで「翻訳」を押すだけ。Unity / Unreal の実行時セットアップは承認後ワンクリック</span></td>
+                  <td><span data-lang="ja">ポータブル：アーカイブを展開し（パスワードはダウンロードページに記載）、<code>Translator++.exe</code> を実行。Visual C++ Redistributable が必要</span></td>
+                  <td><span data-lang="ja">プラグインローダー（BepInEx 推奨）を入れてから、プラグインの zip をゲームフォルダーに展開。またはスタンドアロンの ReiPatcher パッケージを使用</span></td>
+                  <td><span data-lang="ja">任意のフォルダーに展開して実行</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="ja">2026年十二月3日確認。</span></strong>
+            <span data-lang="ja">競合の各セルは<a href="#sources">出典一覧</a>の公式情報に基づいています。サードパーティ製ツールはこの日以降に変わる可能性があります。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="different" aria-labelledby="d-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="d-head"><span data-lang="ja">Lexi の違い<em>.</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card">
+              <h3><span data-lang="ja">ゲームフォルダーから遊べるゲームまで一本道</span></h3>
+              <p data-lang="ja">ゲームフォルダーと言語を選んで「翻訳」を押すだけ。Lexi はエンジンを判別し、そのエンジン本来の形式で翻訳を書き込み、ワンクリックで戻せる検証済みバックアップを残します。Translator++ は CAT エディターでより細かく手動で制御できます。Lexi はより短い道のりを重視しています。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">XUnity.AutoTranslator と競うのではなく、一緒に動きます</span></h3>
+              <p data-lang="ja">読み取れる言語ファイルがない Unity ゲームでは、Lexi のオートパイロットが（承認後に）BepInEx と XUnity.AutoTranslator を公式リリースからインストールし、Lexi のライブブリッジに接続します。Unreal ゲームでは UE4SS で同じことを行います。チート対策のあるゲームではセットアップがブロックされます。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">キー不要の翻訳とローカル AI が使える無料版</span></h3>
+              <p data-lang="ja">Basic はアカウント不要・行数制限なしで無料です。キー不要の Google + Microsoft Edge、自分の AI キー、または Ollama、LM Studio、llama.cpp によるローカルモデルが使えます。Lexi Pro は任意です。<a href="/ja/ai-ollama-setup-guide/">無料 AI と Ollama の設定ガイド</a>もご覧ください。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">正直な制限</span></h3>
+              <p data-lang="ja">Lexi は Windows 10/11（64ビット）専用で、ソースコードは公開しておらず、インストーラーにはまだコード署名がないため Windows SmartScreen が警告を表示します（<a href="/ja/install-help/">インストールヘルプ</a>を参照）。対応エンジンとファイル形式は Translator++ のほうが多く、LunaTranslator はエミュレーターのコンソールゲームにも対応しています。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="choose" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="ja">どれを選ぶべき？</span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="ja">Lexi Game Translator を選ぶなら…</span></h3>
+              <p data-lang="ja">Windows でゲームフォルダーから翻訳済みですぐ遊べるゲームまでを最短でたどりたい場合。Ren'Py、RPG Maker、Unity、Unreal、Godot など対応エンジン全体で自動バックアップとタグ保護があり、無料の機械翻訳やローカル AI を費用なしで使えます。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">Translator++ を選ぶなら…</span></h3>
+              <p data-lang="ja">すべての行を確認して磨き上げる本格的な CAT 環境、翻訳メモリ、リアルタイムのチーム編集（NetCollab）、画像内テキスト、60 以上の翻訳プロバイダー、または同ツールが挙げる多数の追加エンジンが必要な場合。オープンソース（GPLv3）で、公開版は無料です。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">XUnity.AutoTranslator を選ぶなら…</span></h3>
+              <p data-lang="ja">ゲームが Unity 製で、BepInEx（またはほかのプラグインローダー）を自分で導入できる場合。プレイ中にテキストをリアルタイムで翻訳し、多くの翻訳サービスと細かな設定があり、オープンソース（MIT）です。Lexi も Unity ゲームでは内部でこれを使っています。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">LunaTranslator を選ぶなら…</span></h3>
+              <p data-lang="ja">主にビジュアルノベルを読む、またはエミュレーターで Switch、PSP、PS Vita、PS2 のゲームを遊び、テキストフックや OCR でプレイ中に翻訳を表示したい場合。日本語学習ツール（単語分割、かな読み、AnkiConnect）や読み上げも備えています。オープンソース（GPLv3）です。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="ja">よくある質問<em>。</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ja">Lexi Game Translator は無料の Translator++ 代替ツールですか？</span></summary>
+              <p data-lang="ja">Lexi の Basic はアカウント不要・行数制限なしで無料で、Translator++ の公開版も無料です。仕組みは異なります。Translator++ は表形式で行を確認していく CAT エディターです。一方 Lexi はゲームフォルダーを受け取って翻訳し、バックアップを取ってから結果を書き込み、すぐに遊べる状態にします。対応エンジンは Translator++ のほうが多く、Lexi は Unity と Unreal の実行時翻訳を自動でセットアップし、リアルタイム画面 OCR も備えています。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Lexi は XUnity.AutoTranslator の代わりになりますか？</span></summary>
+              <p data-lang="ja">いいえ。読み取れる言語ファイルがない Unity ゲームでは、Lexi のオートパイロットがあなたの承認後に BepInEx と XUnity.AutoTranslator を公式リリースからインストールし、Lexi に接続します。XUnity.AutoTranslator を自分で設定したい場合は、単体で使うこともできます。<a href="/ja/unity-translation-guide/">Unity 翻訳ガイド</a>もご覧ください。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">RPG Maker のゲームにはどのツールが最適ですか？</span></summary>
+              <p data-lang="ja">Lexi も Translator++ も RPG Maker 2000/2003、XP、VX、VX Ace、MV、MZ に対応しています。すべての行を CAT エディターで確認したいなら Translator++、自動バックアップのあと一度で翻訳をデータファイルに書き込みたいなら Lexi を選んでください。<a href="/ja/rpg-maker-translation-guide/">RPG Maker 翻訳ガイド</a>もご覧ください。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">ローカル AI モデルでオフライン翻訳できますか？</span></summary>
+              <p data-lang="ja">はい。4 つのツールすべてで可能ですが、方法は異なります。Lexi は Ollama、LM Studio、llama.cpp に接続します。Translator++ は Sugoi Translator、GPT4All、KoboldAI、LM Studio に対応しています。XUnity.AutoTranslator は Sugoi のオフラインエンドポイントや Ollama 用の LlmTranslators などのサードパーティ製プラグインを使います。LunaTranslator は SakuraLLM などのオフライン翻訳モデルに対応しています。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Lexi Game Translator はオープンソースですか？</span></summary>
+              <p data-lang="ja">いいえ。Lexi は Basic で無料で使えますが、ソースコードは公開していません。オープンソースを重視するなら、Translator++ と LunaTranslator は GPLv3、XUnity.AutoTranslator は MIT ライセンスです。</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="sources" aria-labelledby="s-head" style="padding-top:0;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block g-prose" style="margin-top:0;">
+          <h2 id="s-head"><span data-lang="ja">出典<em>.</em></span></h2>
+          <p data-lang="ja">2026年十二月3日確認。競合の情報は以下の公式ページのみから引用しています：</p>
+          <ul class="notes">
+            <li><span data-lang="ja"><strong>Translator++</strong>：<a href="https://github.com/dreamsavior/TranslatorPlusPlus" target="_blank" rel="noopener">GitHub リポジトリと README</a>（エンジン、プロバイダー、ローカルモデル、プラットフォーム、ライセンス、FAQ）· <a href="https://dreamsavior.net/download/" target="_blank" rel="noopener">ダウンロードページ</a> · ドキュメント：<a href="https://dreamsavior.net/docs/translator/getting-started/installation/" target="_blank" rel="noopener">インストール</a>、<a href="https://dreamsavior.net/docs/translator/translator-engine/" target="_blank" rel="noopener">翻訳エンジン</a>、<a href="https://dreamsavior.net/docs/translator/code-escaping-algorithm/" target="_blank" rel="noopener">コードのエスケープ</a>、<a href="https://dreamsavior.net/docs/translator/faq/how-to-backup-a-project/" target="_blank" rel="noopener">プロジェクトのバックアップ</a>、<a href="https://dreamsavior.net/docs/add-on/chatgpt-translator/lm-studio-integration/" target="_blank" rel="noopener">LM Studio</a></span></li>
+            <li><span data-lang="ja"><strong>XUnity.AutoTranslator</strong>：<a href="https://github.com/bbepis/XUnity.AutoTranslator" target="_blank" rel="noopener">GitHub リポジトリ、README、ライセンス</a>（プラグインローダー、インストール、翻訳サービス、リッチテキスト、設定）</span></li>
+            <li><span data-lang="ja"><strong>LunaTranslator</strong>：<a href="https://github.com/HIllya51/LunaTranslator" target="_blank" rel="noopener">GitHub リポジトリと README</a>（機能、ライセンス）· <a href="https://docs.lunatranslator.org/en/README.html" target="_blank" rel="noopener">ダウンロードと FAQ</a>（Windows 版、導入）· <a href="https://docs.lunatranslator.org/en/guochandamoxing.html" target="_blank" rel="noopener">LLM 翻訳</a>（プロバイダー、オフラインモデル）</span></li>
+            <li><span data-lang="ja"><strong>Lexi Game Translator</strong>：<a href="/ja/lexi-game-translator/">製品ページ</a>（プラン、機能、動作環境、FAQ）· <a href="/ja/supported-engines/">対応エンジン</a>（エンジンと制限）· <a href="/ja/install-help/">インストールヘルプ</a></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="ja">Lexi Game Translator を無料で試す<em>.</em></span></h2>
+          <p data-lang="ja">Windows 10 と 11（64ビット）向けの無料 Basic。アカウント不要、行数制限なし。ほかのツールを入れたまま、同じゲームで比べてみてください。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" target="_blank" rel="noopener"><span data-lang="ja">Windows版をダウンロード</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/ja/lexi-game-translator/"><span data-lang="ja">全機能を見る</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <p class="cmp-legal">
+            <span data-lang="ja">商標について：Translator++ は Dreamsavior の製品です。XUnity.AutoTranslator（bbepis）と LunaTranslator（HIllya51）はそれぞれの作者のプロジェクトです。Lexi Apps はこれらのプロジェクトと提携しておらず、承認も受けていません。名称はすべて事実に基づく比較のためにのみ使用しています。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/download/"><span data-lang="ja">ダウンロード</span></a></li>
+    <li><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="/ja/supported-engines/"><span data-lang="ja">対応エンジン</span></a></li>
+    <li><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a></li>
+    <li><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a></li>
+    <li><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a></li>
+    <li><a href="/ja/ai-ollama-setup-guide/"><span data-lang="ja">AIとOllamaのガイド</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
