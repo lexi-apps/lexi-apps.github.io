@@ -298,7 +298,7 @@ export function setupMenu(opts = {}) {
 
 // Wide screens (above MENU_MQ): the header row must fit on one line. Long product names and the
 // longer Turkish labels can make it too wide, so it is compacted step by step, only as much as needed:
-// data-fit="1|2|3" on .top (see style.css). Level 0 = the normal header. A level is good when nothing
+// data-fit="1|2|3|4" on .top (see style.css). Level 0 = the normal header. A level is good when nothing
 // sticks out on the right and the brand name needs at most two lines (as before); if no level manages
 // that, the first level where everything fits is used.
 function setupHeaderFit(top, panel, mq) {
@@ -320,13 +320,13 @@ function setupHeaderFit(top, panel, mq) {
     apply(0);
     if (mq.matches) return;
     let firstFit = -1;
-    for (let lv = 0; lv <= 3; lv += 1) {
+    for (let lv = 0; lv <= 4; lv += 1) {
       apply(lv);
       if (!fits()) continue;
       if (brandOk()) return;
       if (firstFit < 0) firstFit = lv;
     }
-    apply(firstFit < 0 ? 3 : firstFit);
+    apply(firstFit < 0 ? 4 : firstFit);
   };
   let queued = false;
   const later = () => {
