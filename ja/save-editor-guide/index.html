@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゲームセーブエディター＆プレイヤーツールガイド — Lexi Game Translator</title>
+<meta name="description" content="RPG Maker、ゼロ RCE の Ren&#x27;Py、Twine SugarCube、Godot、GameMaker のセーブを SHA-256 バックアップで編集。用語一貫性、Ollama、招待特典も解説。">
+<link rel="canonical" href="https://lexiapps.dev/ja/save-editor-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/save-editor-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/save-editor-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/save-editor-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/save-editor-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/save-editor-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/save-editor-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/save-editor-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/save-editor-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/save-editor-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="ゲームセーブエディター＆プレイヤーツールガイド — Lexi Game Translator">
+<meta property="og:description" content="SHA-256 バックアップ付きで RPG Maker、ゼロ RCE の Ren&#x27;Py、Twine SugarCube、Godot、GameMaker のセーブを安全に編集。ローカル Ollama と招待特典も解説。">
+<meta property="og:url" content="https://lexiapps.dev/ja/save-editor-guide/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator セーブエディターとプレイヤーツール">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ゲームセーブエディター＆プレイヤーツールガイド — Lexi Game Translator">
+<meta name="twitter:description" content="SHA-256 バックアップで RPG Maker、ゼロ RCE の Ren&#x27;Py、Twine SugarCube、Godot、GameMaker のセーブを編集。用語一貫性と招待特典も紹介。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "ゲームセーブエディター＆プレイヤーツールガイド",
+      "description": "SHA-256 バックアップで RPG Maker、ゼロ RCE の Ren'Py、Twine SugarCube（書き出した .save ファイル）、Godot、GameMaker のセーブを安全に編集し、Ren'Py 開発者コンソール解除、オフライン Ollama セーフティネット、18 エンジンの用語統一、招待による無料 Lexi Pro 獲得方法を解説します。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/save-editor-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ja/save-editor-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-03",
+      "dateModified": "2026-12-03",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ja/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ja/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "セーブエディター＆プレイヤーツールガイド",
+          "item": "https://lexiapps.dev/ja/save-editor-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "不明な Ren'Py の .save ファイルを Lexi で開いても安全ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。Lexi は埋め込み Python コードを一切実行しない専用のゼロ RCE バイトコードリーダーで Ren'Py の .save pickle ストリームを解析します。変更を書き込む前には必ず SHA-256 検証済みの自動バックアップを作成し、ワンクリックで復元できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "セーブエディターはどのゲームエンジンに対応していますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "RPG Maker MV、MZ、VX Ace、VX、XP、Ren'Py（.save ＋ワンクリック開発者コンソール・ロールバック・スキップ解除）、Twine SugarCube（書き出した .save ファイル）、Godot（ConfigFile / JSON）、GameMaker（INI / JSON）の完全な項目編集を内蔵。編集ごとに SHA-256 検証済みバックアップを自動作成し、他の対応エンジンのセーブフォルダもワンクリックで名前付きバックアップ・復元できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Basic で無料の機能と Lexi Pro に含まれる機能の違いは？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "基本のセーブ編集、SHA-256 バックアップ、ワンクリック復元、Ren'Py 開発者コンソール・ロールバック・スキップ解除、Ren'Py セーフティネットのローカル Ollama、JSON 用語集共有は Basic で永久に無料です。Lexi Pro ではセーブ差分（二つのスロットを比べて変化した変数を特定）、RPG Maker 用 DB 名付きアイテムカタログ、18 エンジン対応の用語一貫性スキャナーが追加されます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ren'Py セーフティネット内のローカル Ollama はどう動作しますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "「ツール -> ゲーム内＆Mod」で「即時無料翻訳」をオンにし、「ローカル Ollama（オフライン・無料）」を選びます。設定は次回の翻訳またはパッチから反映され、プレイ中に動的テキストや未翻訳行が出るとローカルの Ollama サーバー経由でレート制限なしに翻訳します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "「友達を招待して Lexi Pro を獲得」はどのように機能しますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "「情報 -> 招待」を開いて 6 文字のコードまたは専用リンクをコピーします。コードを入力した友達 3 人ごとに Lexi Pro を +1 日、3 人全員がゲームをスキャンして Lexi を 3 分間使うとさらに +1 日獲得できます（直近 30 日間で最大 5 日；アプリ内で受け取れます）。各友達も自身の初回スキャン後に一度だけ Lexi Pro を +1 日受け取れます。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホームに戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <a class="nav-home" href="/ja/"><span aria-hidden="true">&larr;</span> <span data-lang="ja">ホーム</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">アプリ</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">ガイド</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/godot-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">Godot ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/kirikiri-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ja">KiriKiri ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/tyrano-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ja">TyranoBuilder ガイド</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ja">全18エンジン</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ja">ライブOCRと画像スタジオ</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ja/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ja">無料AIとOllamaの設定</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/ja/save-editor-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ja">セーブエディターとツール</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/save-editor-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/save-editor-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/save-editor-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/save-editor-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/save-editor-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/save-editor-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/save-editor-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/save-editor-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ja">セーブエディター＆プレイヤーツールガイド</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">ガイド <span>/</span> セーブエディター・用語一貫性・招待</span></p>
+          <h1 id="g-title"><span data-lang="ja">セーブデータを安全に編集し、用語を一貫させよう<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="ja">18 のゲームエンジン翻訳に加え、<strong>Lexi Game Translator</strong> はゼロ RCE の Ren'Py 解析と SHA-256 バックアップを備えた<strong>セーブエディター＆プレイヤーツール</strong>、18 エンジン対応の<strong>用語一貫性スキャナー</strong>、Ren'Py セーフティネットでのオフライン<strong>ローカル Ollama</strong> 対応、無料の Lexi Pro 日数を獲得できる<strong>友達を招待</strong>機能を備えています。</p>
+          <nav class="g-toc" aria-label="このページの内容">
+            <a href="#save-editor"><span data-lang="ja">セーブエディター</span></a>
+            <a href="#term-consistency"><span data-lang="ja">用語一貫性</span></a>
+            <a href="#ollama-safety-net"><span data-lang="ja">Ollama セーフティネット</span></a>
+            <a href="#invite-friends"><span data-lang="ja">友達を招待</span></a>
+            <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="save-editor">
+          <h2><span data-lang="ja">パート 1 — 内蔵セーブエディター＆プレイヤーツール</span></h2>
+          <div class="g-prose">
+            <p data-lang="ja">横並びのサブタブバーから<strong>ツール &rarr; セーブエディター</strong>を開きます（長いスクロールは不要です）。Lexi が選択中ゲームのセーブフォルダを自動検出し、利用可能な編集モードを表示します。</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ja">RPG Maker・Ren'Py・Twine SugarCube・Godot・GameMaker のセーブをスキャン</span></h3>
+              <p data-lang="ja"><strong>セーブをスキャン</strong>（または任意のファイルを直接開く<strong>ファイルを選択</strong>）をクリックします。<strong>RPG Maker MV、MZ、VX Ace、VX、XP</strong>（所持金、パーティ HP/MP/レベル、スイッチ、変数、アイテム）、<strong>Ren'Py</strong>（信頼できない Python を実行しない専用のゼロ RCE pickle バイトコードリーダーで <code>.save</code> を解析）、<strong>Twine SugarCube</strong>（書き出した <code>.save</code> ファイル）、<strong>Godot</strong>（ConfigFile/JSON）、<strong>GameMaker</strong>（INI/JSON）の完全編集を内蔵。編集ごとに SHA-256 検証済みバックアップを自動作成し、他の対応エンジンのセーブフォルダもワンクリックで名前付きバックアップ・復元できます。</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+                  <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="RPG Maker MZ のセーブスロット、編集可能なステータス、SHA-256 バックアップ、Ren&#x27;Py 開発者コンソール操作を表示する Lexi Game Translator セーブエディター">
+                </a>
+                <figcaption>
+                  <span><span data-lang="ja">ツール &rarr; セーブエディター：スロット一覧、検索可能なステータス／変数、ワンクリック SHA-256 バックアップ、Pro のセーブ差分・カタログタブ。</span></span>
+                  <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">Ren'Py 開発者コンソール・無制限ロールバック・スキップを解除</span></h3>
+              <p data-lang="ja">Ren'Py のビジュアルノベルでは、<strong>Ren'Py 開発者コンソール＆ロールバック解除</strong>バーから <code>Shift+O</code> の開発者コンソール、無制限の会話ロールバック、シーンのスキップをワンクリックで切り替えられ、いつでもきれいに解除できます。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">SHA-256 自動バックアップで保存 — または Pro のセーブ差分＆カタログを活用</span></h3>
+              <p data-lang="ja">書き込みのたびにセーブファイルを変更する前に SHA-256 検証済みのバックアップを自動作成し、<strong>名前付きバックアップ</strong>でボス戦や分岐前にチェックポイントを残せます。<strong>Lexi Pro</strong> では、<strong>セーブ差分</strong>で二つのスロットを比べて変化した隠し変数を特定でき、<strong>カタログから追加</strong>では生の ID ではなくゲーム内データベースの正式名でアイテム・武器・防具を追加できます。</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="term-consistency">
+          <h2><span data-lang="ja">パート 2 — 用語一貫性スキャナーと JSON 用語集</span></h2>
+          <div class="g-prose">
+            <p data-lang="ja">複数回に分けて翻訳する長編ゲームでは、同じギルド・アイテム・地名が二通りや三通りに訳されてしまうことがあります。<strong>用語集 &rarr; 用語集と共有</strong>からコミュニティ用語集を <code>.json</code> 形式で入出力でき（Basic で無料）、<strong>用語一貫性</strong>（Lexi Pro）では全 18 エンジンの翻訳済み行をスキャンして表記揺れをワンクリックで統一できます。</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/14_term_consistency.webp" data-lightbox>
+              <img src="/img/guides/14_term_consistency.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="表記揺れのある用語とワンクリック統一ボタンを一覧表示する Lexi Game Translator 用語一貫性スキャナー">
+            </a>
+            <figcaption>
+              <span><span data-lang="ja">用語集 &rarr; 用語一貫性（Pro）：好みの訳を一度選ぶだけで統一でき、そのままゲームの用語集にも保存できます。</span></span>
+              <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="ollama-safety-net">
+          <h2><span data-lang="ja">パート 3 — Ren'Py セーフティネット内のローカル Ollama</span></h2>
+          <div class="g-prose">
+            <p data-lang="ja">一部の Ren'Py ゲームでは、静的スクリプトに存在しない動的 UI テキストや状態文が実行時に生成されます。<strong>ツール &rarr; ゲーム内＆Mod</strong>から、Ren'Py セーフティネットの翻訳エンジンをオンライン Google から<strong>ローカル Ollama（オフライン・無料）</strong>へ切り替えられます。クラウド通信なし、レート制限なしで、ゲーム別のモデル指定も可能です（空欄なら翻訳タブのモデルを再利用）。この設定は次回の翻訳またはパッチから反映され、未翻訳行をプレイ中に翻訳します。</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/16_ingame_ollama_safetynet.webp" data-lightbox>
+              <img src="/img/guides/16_ingame_ollama_safetynet.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="ローカル Ollama のオフラインモデル qwen2.5:7b を使用するよう設定された Lexi Game Translator ゲーム内セーフティネット">
+            </a>
+            <figcaption>
+              <span><span data-lang="ja">ツール &rarr; ゲーム内＆Mod：ローカルの Ollama サーバーで動くプレイ中の無料翻訳（Basic で無料）。</span></span>
+              <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="invite-friends">
+          <h2><span data-lang="ja">パート 4 — 友達を招待して無料の Lexi Pro を獲得</span></h2>
+          <div class="g-prose">
+            <p data-lang="ja">無料で Lexi Pro を試したり延長したりしたいですか？<strong>情報 &rarr; 招待</strong>を開くか、起動ウィンドウから招待リンクを直接コピーしてください。コードを入力した<strong>3 人の友達</strong>ごとに <strong>Lexi Pro を +1 日</strong>、3 人全員がゲームをスキャンして Lexi を 3 分間使うとさらに <strong>+1 日</strong>獲得できます（直近 30 日間で最大 5 日；アプリ内で受け取れます）。各友達も自身の初回スキャン後に一度だけ <strong>Lexi Pro を +1 日</strong>受け取れます。</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/15_referral_and_license.webp" data-lightbox>
+              <img src="/img/guides/15_referral_and_license.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="ライセンスカードと「友達を招待して Lexi Pro を獲得」の進捗・受取ボタンを示す Lexi Game Translator の情報画面">
+            </a>
+            <figcaption>
+              <span><span data-lang="ja">情報 &rarr; 招待：6 文字のコードや共有リンクをコピーし、進捗を確認してワンクリックで特典を受け取れます。</span></span>
+              <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ja">よくある質問</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ja">不明な Ren'Py の .save ファイルを Lexi で開いても安全ですか？</span></summary>
+              <p data-lang="ja">はい。Lexi は埋め込み Python コードを一切実行しない専用のゼロ RCE バイトコードリーダーで Ren'Py の <code>.save</code> pickle ストリームを解析します。変更を書き込む前には必ず SHA-256 検証済みの自動バックアップを作成し、ワンクリックで復元できます。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">セーブエディターはどのゲームエンジンに対応していますか？</span></summary>
+              <p data-lang="ja">RPG Maker MV、MZ、VX Ace、VX、XP、Ren'Py（<code>.save</code> ＋ワンクリック開発者コンソール・ロールバック・スキップ解除）、Twine SugarCube（書き出した <code>.save</code> ファイル）、Godot（ConfigFile / JSON）、GameMaker（INI / JSON）の完全な項目編集を内蔵。編集ごとに SHA-256 検証済みバックアップを自動作成し、他の対応エンジンのセーブフォルダもワンクリックで名前付きバックアップ・復元できます。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Basic で無料の機能と Lexi Pro に含まれる機能の違いは？</span></summary>
+              <p data-lang="ja">基本のセーブ編集、SHA-256 バックアップ、ワンクリック復元、Ren'Py 開発者コンソール・ロールバック・スキップ解除、Ren'Py セーフティネットのローカル Ollama、JSON 用語集共有は Basic で永久に無料です。Lexi Pro ではセーブ差分（二つのスロットを比べて変化した変数を特定）、RPG Maker 用 DB 名付きアイテムカタログ、18 エンジン対応の用語一貫性スキャナーが追加されます。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Ren'Py セーフティネット内のローカル Ollama はどう動作しますか？</span></summary>
+              <p data-lang="ja"><strong>ツール &rarr; ゲーム内＆Mod</strong> で <strong>即時無料翻訳</strong> をオンにし、<strong>ローカル Ollama（オフライン・無料）</strong> を選びます。設定は次回の翻訳またはパッチから反映され、プレイ中に動的テキストや未翻訳行が出るとローカルの Ollama サーバー経由でレート制限なしに翻訳します。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">「友達を招待して Lexi Pro を獲得」はどのように機能しますか？</span></summary>
+              <p data-lang="ja"><strong>情報 &rarr; 招待</strong>を開いて 6 文字のコードまたは専用リンクをコピーします。コードを入力した友達 3 人ごとに Lexi Pro を +1 日、3 人全員がゲームをスキャンして Lexi を 3 分間使うとさらに +1 日獲得できます（直近 30 日間で最大 5 日；アプリ内で受け取れます）。各友達も自身の初回スキャン後に一度だけ Lexi Pro を +1 日受け取れます。</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Lexi Game Translatorをダウンロード">
+          <div class="g-cta__box">
+            <h2><span data-lang="ja">ゲームの翻訳と管理を始める準備はできましたか？</span></h2>
+            <p data-lang="ja">Windows 10・11 向けの Lexi Game Translator をダウンロード — 無料の Basic で 18 エンジン、セーブエディター、Ren'Py 開発者ツール、ローカル Ollama セーフティネット、招待特典がすぐ使えます。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/ja/lexi-game-translator/"><span data-lang="ja">Lexi Game Translatorをダウンロード</span></a>
+              <a class="btn btn--ghost" href="/ja/live-ocr-image-studio-guide/"><span data-lang="ja">ライブOCRと画像スタジオのガイド</span></a>
+              <a class="btn btn--ghost" href="/ja/supported-engines/"><span data-lang="ja">対応する全18エンジン</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a></li>
+    <li><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a></li>
+    <li><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a></li>
+    <li><a href="/ja/unreal-engine-translation-guide/"><span data-lang="ja">Unreal Engineガイド</span></a></li>
+    <li><a href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></a></li>
+    <li><a href="/ja/godot-translation-guide/"><span data-lang="ja">Godot ガイド</span></a></li>
+    <li><a href="/ja/kirikiri-translation-guide/"><span data-lang="ja">KiriKiri ガイド</span></a></li>
+    <li><a href="/ja/tyrano-translation-guide/"><span data-lang="ja">TyranoBuilder ガイド</span></a></li>
+    <li><a href="/ja/supported-engines/"><span data-lang="ja">対応エンジン</span></a></li>
+    <li><a href="/ja/live-ocr-image-studio-guide/"><span data-lang="ja">ライブOCRと画像スタジオ</span></a></li>
+    <li><a href="/ja/ai-ollama-setup-guide/"><span data-lang="ja">AIとOllamaのガイド</span></a></li>
+    <li><a href="/ja/save-editor-guide/"><span data-lang="ja">セーブエディターガイド</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

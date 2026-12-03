@@ -475,10 +475,44 @@ function setupCryptoCheckout() {
   }
 }
 
+/* ?ref=KOD arkadas davet seridi (CSP uyumlu, tamamen istemci tarafi) */
+function setupReferralBanner() {
+  const banner = document.getElementById('ref-banner');
+  const codeEl = document.getElementById('ref-banner-code');
+  const copyBtn = document.getElementById('ref-banner-copy');
+  if (!banner || !codeEl) return;
+  let ref = '';
+  try {
+    ref = (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase();
+  } catch { /* ignore */ }
+  if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/.test(ref)) return;
+  codeEl.textContent = ref;
+  banner.hidden = false;
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(ref);
+        const spans = Array.from(copyBtn.children).filter((c) => c.hasAttribute('data-lang'));
+        const orig = spans.length ? spans.map((sp) => sp.innerHTML) : [copyBtn.innerHTML];
+        const setAll = (fn) => {
+          if (spans.length) spans.forEach((sp, i) => fn(sp, i));
+          else fn(copyBtn, 0);
+        };
+        setAll((sp) => {
+          const m = msgEl('copied', sp === copyBtn ? undefined : sp.getAttribute('data-lang'));
+          if (m) sp.innerHTML = m.innerHTML;
+        });
+        setTimeout(() => setAll((sp, i) => { sp.innerHTML = orig[i]; }), 1800);
+      } catch { /* fallback: code has user-select:all */ }
+    });
+  }
+}
+
 window.__lexiPage = {
   setupPromoVideo,
   setupExtras: () => {
     setupCompare();
     setupCryptoCheckout();
+    setupReferralBanner();
   },
 };
