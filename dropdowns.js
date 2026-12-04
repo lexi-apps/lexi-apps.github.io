@@ -129,6 +129,36 @@ function autoRedirectLang() {
 
 if (document.readyState !== 'loading') autoRedirectLang();
 
+// One-click download. The HTML keeps the GitHub "latest release" page as href (the GitHub mirror has no
+// worker, and it is the no-JS fallback). On lexiapps.dev (and its preview hosts) download BUTTONS (.btn)
+// and the installer rows of the product pages (.final__list) go to /get/<app> instead: the site's worker
+// answers it with a redirect to the newest installer .exe, so the download starts at once. Text links
+// that name the page ("GitHub Releases page", install help addresses) still open the GitHub page.
+const DOWNLOAD_LINKS = {
+  'https://github.com/lexi-apps/lexi-renpy-translator/releases/latest': '/get/game-translator',
+  'https://github.com/lexi-apps/lexi-download-manager/releases/latest': '/get/download-manager',
+  'https://github.com/lexi-apps/lexi-dictate/releases/latest': '/get/dictate',
+};
+const DOWNLOAD_HOST_RE = /^(?:lexiapps\.dev|[a-z0-9-]+\.lexi-apps\.pages\.dev)$/;
+
+export function rewriteDownloadLinks() {
+  if (!DOWNLOAD_HOST_RE.test(String(location.hostname || '').toLowerCase())) return 0;
+  let n = 0;
+  for (const a of Array.from(document.querySelectorAll('a[href^="https://github.com/lexi-apps/"]'))) {
+    const href = a.getAttribute('href');
+    if (!Object.prototype.hasOwnProperty.call(DOWNLOAD_LINKS, href)) continue;
+    if (!a.classList.contains('btn') && !a.closest('.final__list')) continue;
+    a.setAttribute('href', DOWNLOAD_LINKS[href]);
+    // the file downloads and the page stays; a new tab would only flash open (or stay empty)
+    if (a.getAttribute('target') === '_blank') a.removeAttribute('target');
+    n += 1;
+  }
+  return n;
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rewriteDownloadLinks);
+else rewriteDownloadLinks();
+
 function setupLangLinks() {
   autoRedirectLang();
   if (langLinksReady) return;
