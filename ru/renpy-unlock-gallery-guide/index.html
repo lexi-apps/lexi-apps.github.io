@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="ru" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Галерея, консоль и сохранения Ren'Py — Lexi Game Translator</title>
+<meta name="description" content="Откройте консоль Ren&#x27;Py (Shift+O), откат, пропуск, помощник галереи и безопасную правку .save и persistent без RCE в Lexi Game Translator.">
+<link rel="canonical" href="https://lexiapps.dev/ru/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/renpy-unlock-gallery-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/renpy-unlock-gallery-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Галерея, консоль и сохранения Ren&#x27;Py — Lexi Game Translator">
+<meta property="og:description" content="Откройте консоль разработчика Ren&#x27;Py (Shift+O), откат, пропуск, обратимую разблокировку галереи и правку .save и persistent без RCE с копиями SHA-256.">
+<meta property="og:url" content="https://lexiapps.dev/ru/renpy-unlock-gallery-guide/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Помощник галереи Ren&#x27;Py, консоль разработчика и редактор сохранений без RCE в Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Галерея, консоль и сохранения Ren&#x27;Py — Lexi Game Translator">
+<meta name="twitter:description" content="Включите консоль Shift+O, откат, разблокировку галереи и безопасную правку .save / persistent в Ren&#x27;Py через Lexi Game Translator.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Разблокировка галереи Ren'Py, консоль разработчика (Shift+O) и безопасное редактирование persistent-сохранений без RCE",
+      "description": "Как включить консоль разработчика Ren'Py (Shift+O), неограниченный откат и пропуск (бесплатно в Basic), установить обратимый помощник галереи (Lexi Pro) и безопасно редактировать файлы .save и persistent без выполнения кода pickle.",
+      "inLanguage": "ru",
+      "url": "https://lexiapps.dev/ru/renpy-unlock-gallery-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ru/renpy-unlock-gallery-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ru/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ru/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Галерея и консоль Ren'Py",
+          "item": "https://lexiapps.dev/ru/renpy-unlock-gallery-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Изменяет ли разблокировка консоли разработчика или галереи Ren'Py исходные скрипты игры?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Lexi создаёт отдельные файлы-помощники со служебной меткой (zzzz_lexi_dev_unlock.rpy и zzzz_lexi_gallery_unlock.rpy) в папке game/, не трогая ни один исходный файл .rpy или .rpa. Кнопка «Удалить» чисто удаляет сам файл .rpy и скомпилированный рядом .rpyc."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Почему некоторые галереи Ren'Py остаются закрытыми после установки помощника галереи?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Умный помощник галереи безопасно перехватывает стандартный класс Gallery в Ren'Py (unlocked, check_unlock) и renpy.seen_image. В визуальных новеллах с полностью нестандартными экранами повторов на собственных флагах persistent или переменных store эти флаги нужно менять через редактор .save / persistent без RCE в Lexi или через консоль Shift+O."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как Lexi редактирует файлы .save и persistent в Ren'Py без риска RCE?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi никогда не вызывает Python pickle.load() или Unpickler. Она разбирает опкоды pickle в собственной символической стековой ВМ, которая вообще не выполняет встроенный код Python, точечно патчит только изменённые примитивные значения (bool, int, float, str), пересчитывает длины FRAME и перед каждой записью делает автоматический бэкап SHA-256."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Почему Ren'Py после правки спрашивает, загрузить ли изменённое сохранение?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Новые версии движка Ren'Py подписывают файлы сохранений внутренним файлом signatures. Поскольку редактирование меняет содержимое сохранения, Lexi удаляет устаревшую запись signatures, чтобы Ren'Py позволил подтвердить и безопасно загрузить файл."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Какие инструменты Ren'Py бесплатны в Basic, а какие входят в Lexi Pro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Консоль разработчика Ren'Py (Shift+O), неограниченный откат, разрешение пропуска, базовое редактирование .save и persistent без RCE, а также копии SHA-256 с восстановлением в один клик бесплатны навсегда в Basic. Lexi Pro добавляет умный помощник галереи Ren'Py, сравнение сохранений и быстрые шаблоны характеристик и переключателей галереи."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли редактировать сложные множества Python (set) внутри файла persistent в Ren'Py?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Для защиты от повреждения данных редактор persistent в Lexi разрешает прямую правку примитивных полей bool, int, float и str и намеренно оставляет сложные объекты и множества только для чтения."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ru/" aria-label="Lexi Apps, на главную" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Основная навигация">
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">&larr;</span> <span data-lang="ru">Главная</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Приложения</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Руководства</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/ru/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Руководство по Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Руководство по RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Руководство по Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">Руководство по Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Руководство по WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ru">Руководство по Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ru">Руководство по KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ru">Руководство по TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ru">Руководство по GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ru">Руководство по Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ru">Все 18 движков</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ru">Живой OCR и студия изображений</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ru">Бесплатный AI и настройка Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="ru">Редактор сохранений и инструменты</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/ru/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="ru">Галерея и консоль Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="ru">Помощник F10 для RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="ru">Субтитры к играм (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="ru">Руководство по JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="ru">Сравнение программ для перевода игр</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="ru">Японские игры на русский</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/ru/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">IDM и менеджеры загрузок</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Видео M3U8, HLS и blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Real-Debrid и файлообменники</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">GUI для yt-dlp и aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Докачка и пакетная загрузка</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/ru/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Голосовой ввод Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Перевод везде (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Сравнение голосового ввода</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="ru">Все приложения</span></span>
+                <a class="dd__item" href="/ru/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Помощь с установкой</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Поддержка</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Присоединиться к сообществу в Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps на itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Поддержать на Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Настройки</span></span>
+      <button type="button" class="dd__btn" aria-label="Язык">
+        <span id="lang-cur">RU</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/renpy-unlock-gallery-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/renpy-unlock-gallery-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/renpy-unlock-gallery-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/renpy-unlock-gallery-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/renpy-unlock-gallery-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/renpy-unlock-gallery-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/renpy-unlock-gallery-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/renpy-unlock-gallery-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Акцентный цвет">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Цепочка навигации">
+            <p class="g-crumbs"><a href="/ru/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ru">Галерея и консоль Ren'Py</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ru">Руководство <span>/</span> <span lang="en">Ren'Py</span>: галерея, консоль и сохранения без RCE</span></p>
+          <h1 id="g-title"><span data-lang="ru">Откройте галерею Ren'Py, консоль Shift+O и безопасно редактируйте persistent-сохранения<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ru">В разделе <strong>Инструменты &rarr; Редактор сохранений</strong> программа <strong>Lexi Game Translator</strong> объединяет для игроков Ren'Py три неразрушающих инструмента: включение <strong>консоли разработчика (<code>Shift+O</code>), неограниченного отката и пропуска</strong> в один клик (бесплатно в Basic), обратимый <strong>умный помощник галереи</strong> (Lexi Pro) и <strong>редактор <code>.save</code> и <code>persistent</code> без RCE</strong> с автоматическими бэкапами SHA-256.</p>
+          <nav class="g-toc" aria-label="На этой странице">
+            <a href="#dev-console"><span data-lang="ru">Консоль и откат</span></a>
+            <a href="#gallery-helper"><span data-lang="ru">Умный помощник галереи</span></a>
+            <a href="#zero-rce"><span data-lang="ru">.save и persistent без RCE</span></a>
+            <a href="#basic-vs-pro"><span data-lang="ru">Basic и Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="ru">Честные ограничения</span></a>
+            <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="dev-console">
+          <h2><span data-lang="ru">Часть 1 — Консоль разработчика (Shift+O), откат и пропуск (бесплатно в Basic)</span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">Вместо ручной правки скомпилированных скриптов или разборки архивов <code>.rpa</code> выберите папку игры Ren'Py в Lexi и откройте <strong>Инструменты &rarr; Редактор сохранений</strong>. Панель <strong>Консоль разработчика и откат Ren'Py</strong> появится автоматически.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">Отметьте нужные переключатели и нажмите «Применить»</span></h3>
+              <p data-lang="ru">Lexi записывает один отдельный файл — <code>&lt;game&gt;/game/zzzz_lexi_dev_unlock.rpy</code> (запускается на этапе <code>init 999 python:</code>) — не меняя ни одной строки исходной игры:</p>
+              <div class="g-tier-strip">
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ru">Консоль (Shift+O)</span></span>
+                  <p data-lang="ru">Задаёт <code>config.developer = True</code> и <code>config.console = True</code>, чтобы вы могли смотреть переменные или выполнять команды в игре по нажатию <code>Shift+O</code>.</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ru">Неограниченный откат</span></span>
+                  <p data-lang="ru">Включает <code>config.rollback_enabled = True</code> и поднимает <code>rollback_length</code> и <code>hard_rollback_limit</code> минимум до <code>256</code> шагов диалога.</p>
+                </div>
+                <div class="g-tier-box">
+                  <span class="g-tier-box__k"><span data-lang="ru">Разрешить пропуск</span></span>
+                  <p data-lang="ru">Устанавливает <code>config.allow_skipping = True</code>, чтобы закрытые сцены и повторные ветки можно было спокойно проматывать.</p>
+                </div>
+              </div>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Чистое удаление в один клик в любой момент</span></h3>
+              <p data-lang="ru">Нажмите <strong>Удалить</strong> (или снимите все три галочки и нажмите «Применить»). Lexi проверяет собственную метку <code># LEXI_DEV_UNLOCK_V1</code>, чтобы не затронуть чужие файлы, и удаляет одновременно <code>zzzz_lexi_dev_unlock.rpy</code> и его скомпилированный парный файл <code>zzzz_lexi_dev_unlock.rpyc</code>.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="gallery-helper">
+          <h2><span data-lang="ru">Часть 2 — Умный помощник галереи Ren'Py (Lexi Pro)</span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">Прямо под панелью консоли разработчика <strong>Lexi Pro</strong> открывает <strong>умный помощник галереи Ren'Py</strong> в один клик. Нажатие <strong>Установить помощник галереи</strong> записывает отдельный обратимый скрипт <code>&lt;game&gt;/game/zzzz_lexi_gallery_unlock.rpy</code> (с меткой <code># LEXI_GALLERY_UNLOCK_V1</code>) и удаляет устаревший скомпилированный <code>.rpyc</code>.</p>
+            <p data-lang="ru">При запуске (<code>init 999 python:</code>) помощник перехватывает стандартный класс <code>Gallery</code> в Ren'Py (<code>Gallery.unlocked = True</code>, обёртка вокруг <code>Gallery.__init__</code>, переопределение <code>Gallery.check_unlock</code> с возвратом <code>True</code> и разблокировка существующих экземпляров <code>Gallery</code> в <code>store</code>), а также <code>renpy.seen_image</code>. Кнопка <strong>Удалить</strong> стирает оба файла <code>.rpy</code> и <code>.rpyc</code>, возвращая исходное состояние блокировок без изменения ваших сохранений.</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/20_rpgm_f10_renpy_gallery.webp" data-lightbox>
+              <img src="/img/guides/20_rpgm_f10_renpy_gallery.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Редактор сохранений Lexi Game Translator с элементами управления консолью разработчика Ren&#x27;Py, умным помощником галереи и помощником F10 для RPG Maker">
+            </a>
+            <figcaption>
+              <span><span data-lang="ru">Инструменты &rarr; Редактор сохранений: консоль разработчика в один клик (Basic), умный помощник галереи (Pro) и кнопки чистого удаления.</span></span>
+              <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="zero-rce">
+          <h2><span data-lang="ru">Часть 3 — Редактирование .save и persistent без риска RCE</span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">Ren'Py хранит и обычные слоты сохранений (<code>*.save</code>), и глобальные флаги прогресса/галереи (<code>persistent</code>) в виде потоков Python <code>pickle</code>. Обычные редакторы вызывают <code>pickle.load()</code> — известную уязвимость удалённого выполнения кода (RCE), если вы откроете сохранение, скачанное из сети.</p>
+            <p data-lang="ru"><strong>Lexi Game Translator</strong> никогда не запускает <code>pickle.load()</code> или <code>Unpickler</code>. Вместо этого используется собственная символическая стековая ВМ опкодов поверх <code>pickletools.genops()</code>, которая не создаёт экземпляры классов Python и не выполняет полезную нагрузку <code>__reduce__</code>:</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">Автопоиск слотов .save или открытие persistent через «Выбрать файл»</span></h3>
+              <p data-lang="ru">Нажмите <strong>Сканировать сохранения</strong>, чтобы найти слоты и в <code>&lt;game&gt;/game/saves</code>, и в <code>%APPDATA%\RenPy\&lt;save_directory&gt;</code> (читается только для чтения из <code>options.rpy</code>), со встроенными миниатюрами скриншотов и защитой от zip-бомб. Чтобы редактировать глобальные флаги, нажмите <strong>Выбрать файл&hellip;</strong> и укажите файл <code>persistent</code> игры (поддерживаются как сжатые zlib, так и несжатые форматы).</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+                  <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Редактор сохранений Lexi Game Translator с поиском переменных, копиями SHA-256 и восстановлением в один клик">
+                </a>
+                <figcaption>
+                  <span><span data-lang="ru">Поиск по переменным и флагам, автоматический бэкап SHA-256 перед каждой записью и сравнение сохранений Pro для поиска скрытых пользовательских флагов.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Точечное изменение примитивных полей с автобэкапом SHA-256</span></h3>
+              <p data-lang="ru">Отредактируйте любое примитивное значение <code>bool</code>, <code>int</code>, <code>float</code> или <code>str</code> и нажмите <strong>Сохранить (с копией)</strong>. Lexi изменяет только точные диапазоны байтов затронутых опкодов в соответствии с протоколом pickle файла, пересчитывает длины <code>FRAME</code>, повторно проверяет пропатченный поток через символическую ВМ, сначала делает бэкап SHA-256 и записывает файл атомарно. Для файлов <code>.save</code> Lexi также обновляет последний шаг <code>Rollback.stores</code>, чтобы правки сохранялись при загрузке.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="ru">Часть 4 — Basic (бесплатно) и Lexi Pro</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Бесплатно в Basic</span></h3>
+              <p data-lang="ru">Консоль разработчика Ren'Py (<code>Shift+O</code>), неограниченный откат и разрешение пропуска (<code>zzzz_lexi_dev_unlock.rpy</code>), базовое редактирование переменных <code>.save</code> и <code>persistent</code> без RCE, автоматические копии SHA-256, именованные точки отката и восстановление в один клик.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Доступно в Lexi Pro</span></h3>
+              <p data-lang="ru"><strong>Умный помощник галереи Ren'Py</strong> (<code>zzzz_lexi_gallery_unlock.rpy</code>), <strong>сравнение сохранений</strong> (сопоставление двух слотов для поиска пользовательских переменных веток и галереи) и <strong>быстрые шаблоны характеристик и переключателей галереи</strong>. Также доступно в 3-дневной бесплатной пробной версии или через награды <a href="/ru/save-editor-guide/#invite-friends">«Пригласить друзей»</a>.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="ru">Честные границы возможностей и ограничения</span></h2>
+          <p data-lang="ru"><strong>Галереи на пользовательских переменных:</strong> умный помощник галереи перехватывает встроенный класс <code>Gallery</code> Ren'Py (<code>unlocked</code>, <code>check_unlock</code>) и <code>renpy.seen_image</code>. Если в визуальной новелле сделан полностью самописный экран галереи на собственных переменных <code>persistent.*</code> или счётчиках, один помощник их не откроет — используйте <strong>редактор Save / persistent</strong> в Lexi (или <strong>сравнение сохранений</strong> / консоль <code>Shift+O</code>), чтобы найти и переключить эти флаги.</p>
+          <p data-lang="ru"><strong>Сложные поля <code>persistent</code> только для чтения:</strong> внутри файлов <code>persistent</code> непримитивные объекты и структуры Python <code>set</code> намеренно пропускаются парсером без RCE как доступные только для чтения, чтобы никогда не повредить сложное состояние движка.</p>
+          <p data-lang="ru"><strong>Подписанные сохранения в новых версиях Ren'Py (8.1+):</strong> поскольку правка <code>.save</code> делает прежнюю подпись недействительной, Lexi удаляет из архива элемент <code>signatures</code>. При первой загрузке Ren'Py может один раз спросить, загрузить ли изменённое сохранение — нажмите <strong>Да</strong> для обычной загрузки.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ru">Частые вопросы</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ru">Изменяет ли разблокировка консоли разработчика или галереи Ren'Py исходные скрипты игры?</span></summary>
+              <p data-lang="ru">Нет. Lexi записывает отдельные файлы-помощники со служебной меткой (<code>zzzz_lexi_dev_unlock.rpy</code> и <code>zzzz_lexi_gallery_unlock.rpy</code>) в папку <code>game/</code>, не изменяя ни одного исходного файла <code>.rpy</code> или <code>.rpa</code>. Кнопка <strong>Удалить</strong> чисто удаляет сам файл <code>.rpy</code> и скомпилированный рядом <code>.rpyc</code>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Почему некоторые галереи Ren'Py остаются закрытыми после установки помощника галереи?</span></summary>
+              <p data-lang="ru">Умный помощник галереи безопасно перехватывает стандартный класс <code>Gallery</code> в Ren'Py (<code>unlocked</code>, <code>check_unlock</code>) и <code>renpy.seen_image</code>. В визуальных новеллах с полностью нестандартными экранами повторов на собственных флагах <code>persistent</code> или переменных store эти флаги нужно менять в редакторе Save / <code>persistent</code> без RCE в Lexi или через консоль <code>Shift+O</code>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Как Lexi редактирует файлы .save и persistent в Ren'Py без риска RCE?</span></summary>
+              <p data-lang="ru">Lexi никогда не вызывает Python <code>pickle.load()</code> или <code>Unpickler</code>. Она разбирает опкоды pickle в собственной символической стековой ВМ, которая вообще не выполняет встроенный код Python, точечно патчит только изменённые примитивные значения (<code>bool</code>, <code>int</code>, <code>float</code>, <code>str</code>), пересчитывает длины <code>FRAME</code> и перед каждой записью создаёт автоматический бэкап SHA-256.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Почему Ren'Py после правки спрашивает, загрузить ли изменённое сохранение?</span></summary>
+              <p data-lang="ru">Новые версии движка Ren'Py подписывают файлы сохранений внутренним файлом <code>signatures</code>. Поскольку редактирование меняет содержимое сохранения, Lexi удаляет устаревшую запись <code>signatures</code>, чтобы Ren'Py позволил подтвердить и безопасно загрузить файл.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Какие инструменты Ren'Py бесплатны в Basic, а какие входят в Lexi Pro?</span></summary>
+              <p data-lang="ru">Консоль разработчика Ren'Py (<code>Shift+O</code>), неограниченный откат, разрешение пропуска, базовое редактирование <code>.save</code> и <code>persistent</code> без RCE, а также копии SHA-256 с восстановлением в один клик бесплатны навсегда в Basic. Lexi Pro добавляет умный помощник галереи Ren'Py, сравнение сохранений и быстрые шаблоны характеристик и переключателей галереи.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Можно ли редактировать сложные множества Python (set) внутри файла persistent в Ren'Py?</span></summary>
+              <p data-lang="ru">Для защиты от повреждения данных редактор <code>persistent</code> в Lexi разрешает прямую правку примитивных полей <code>bool</code>, <code>int</code>, <code>float</code> и <code>str</code> и намеренно оставляет сложные объекты и множества только для чтения.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Скачать Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="ru">Переводите игры Ren'Py и управляйте ими в одном приложении<em>.</em></span></h2>
+            <p data-lang="ru">Скачайте Lexi Game Translator для Windows 10 и 11 — бесплатный тариф Basic включает перевод Ren'Py, разблокировку консоли разработчика и отката, а также редактирование .save и persistent без RCE.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/ru/download/"><span data-lang="ru">Скачать Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/ru/lexi-game-translator/"><span data-lang="ru">Обзор продукта</span></a>
+              <a class="btn btn--ghost" href="/ru/save-editor-guide/"><span data-lang="ru">Полное руководство по редактору сохранений</span></a>
+              <a class="btn btn--ghost" href="/ru/renpy-translation-guide/"><span data-lang="ru">Руководство по переводу игр на Ren'Py</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ru/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+    <li><a href="/ru/download/"><span data-lang="ru">Скачать</span></a></li>
+    <li><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+    <li><a href="/ru/renpy-translation-guide/"><span data-lang="ru">Руководство по Ren'Py</span></a></li>
+    <li><a href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по RPG Maker</span></a></li>
+    <li><a href="/ru/unity-translation-guide/"><span data-lang="ru">Руководство по Unity</span></a></li>
+    <li><a href="/ru/unreal-engine-translation-guide/"><span data-lang="ru">Руководство по Unreal Engine</span></a></li>
+    <li><a href="/ru/wolf-rpg-translation-guide/"><span data-lang="ru">Руководство по WOLF RPG</span></a></li>
+    <li><a href="/ru/godot-translation-guide/"><span data-lang="ru">Руководство по Godot</span></a></li>
+    <li><a href="/ru/kirikiri-translation-guide/"><span data-lang="ru">Руководство по KiriKiri</span></a></li>
+    <li><a href="/ru/tyrano-translation-guide/"><span data-lang="ru">Руководство по TyranoBuilder</span></a></li>
+    <li><a href="/ru/supported-engines/"><span data-lang="ru">Поддерживаемые движки</span></a></li>
+    <li><a href="/ru/live-ocr-image-studio-guide/"><span data-lang="ru">Живой OCR и студия изображений</span></a></li>
+    <li><a href="/ru/ai-ollama-setup-guide/"><span data-lang="ru">Руководство по AI и Ollama</span></a></li>
+    <li><a href="/ru/save-editor-guide/"><span data-lang="ru">Руководство по редактору сохранений</span></a></li>
+    <li><a href="/ru/joiplay-android-translation-guide/"><span data-lang="ru">Руководство по JoiPlay Android</span></a></li>
+    <li><a href="/ru/renpy-unlock-gallery-guide/"><span data-lang="ru">Галерея и консоль Ren'Py</span></a></li>
+    <li><a href="/ru/rpg-maker-cheat-menu-guide/"><span data-lang="ru">Помощник F10 для RPG Maker</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

@@ -204,6 +204,20 @@ export function setupDropdowns() {
       // inside the open compact menu the list unfolds in place: bring all of it into view
       if (open && dd.closest('.top.is-open')) menu.scrollIntoView({ block: 'nearest' });
     };
+    // wide screens: a wide menu (Guides) must not stick out past the right edge of the window;
+    // shift it left as much as needed (never past the left edge). The compact menu needs no shift.
+    const keepInView = () => {
+      if (dd.classList.contains('dd--right')) return;
+      menu.style.left = '';
+      if (window.matchMedia(MENU_MQ).matches) return;
+      const r = (menu.firstElementChild || menu).getBoundingClientRect();
+      const over = r.right - (document.documentElement.clientWidth - 16);
+      if (over > 0) menu.style.left = `${-Math.min(over, Math.max(0, r.left - 16))}px`;
+    };
+    keepInView();
+    dd.addEventListener('mouseenter', keepInView);
+    dd.addEventListener('focusin', keepInView);
+    window.addEventListener('resize', keepInView);
     btn.setAttribute('aria-haspopup', 'true');
     btn.setAttribute('aria-expanded', 'false');
     const openAndFocus = (last) => {

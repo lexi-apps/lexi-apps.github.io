@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ru" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Помощник F10 и сохранения RPG Maker MV/MZ — Lexi Game Translator</title>
+<meta name="description" content="Помощник F10 на чистом JavaScript (скорость 1x-5x, NoClip, режим бога, золото, переключатели) и 5 быстрых шаблонов сохранений для RPG Maker MV/MZ в Lexi.">
+<link rel="canonical" href="https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/rpg-maker-cheat-menu-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Помощник F10 и сохранения RPG Maker MV/MZ — Lexi Game Translator">
+<meta property="og:description" content="Помощник F10 на чистом JavaScript без .exe-инжектора (1x-5x, NoClip, режим бога, золото, уровень, быстрое сохранение, переключатели) и 5 шаблонов сохранений.">
+<meta property="og:url" content="https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Внутриигровой помощник F10 для RPG Maker MV/MZ и быстрые шаблоны сохранений в Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Помощник F10 и сохранения RPG Maker MV/MZ — Lexi Game Translator">
+<meta name="twitter:description" content="Оверлей F10 на чистом JS для распакованных RPG Maker MV/MZ (скорость, NoClip, режим бога, золото, флаги) и 5 шаблонов сохранений с SHA-256.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Руководство по помощнику F10 на чистом JS и быстрым шаблонам сохранений для RPG Maker MV/MZ",
+      "description": "Как установить LexiInGameHelper.js (оверлей F10 со скоростью 1x-5x, NoClip, режимом бога, полным лечением, золотом, уровнем отряда +1, быстрым сохранением и просмотром переключателей/переменных на лету) в распакованные игры RPG Maker MV/MZ с бэкапом plugins.js по SHA-256, плюс 5 быстрых шаблонов сохранений в один клик.",
+      "inLanguage": "ru",
+      "url": "https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ru/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ru/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Помощник F10 для RPG Maker",
+          "item": "https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Как помощник F10 для RPG Maker в Lexi работает без внешнего инжектора?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi не поставляет внешние трейнеры .exe, DLL-инжекторы или патчеры памяти. Он устанавливает один читаемый плагин на чистом JavaScript (LexiInGameHelper.js) в стандартную папку плагинов игры и аккуратно регистрирует его в plugins.js."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Работает ли внутриигровой помощник F10 с упакованными играми package.nw или одиночными EXE на RPG Maker?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. JS-плагин F10 работает только с распакованными папками RPG Maker MV (www/js/plugins.js) и MZ (js/plugins.js). Для упакованных сборок MV/MZ или RPG Maker VX Ace, VX, XP и 2000/2003 используйте встроенный редактор сохранений Lexi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как удалить LexiInGameHelper.js и восстановить plugins.js?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Перед первым изменением plugins.js Lexi создаёт автоматическую резервную копию с проверкой SHA-256. Нажатие «Удалить» в Инструменты -> Редактор сохранений удаляет LexiInGameHelper.js и убирает только его запись из plugins.js, не затрагивая остальные плагины игры."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Что делают 5 быстрых шаблонов в редакторе сохранений?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "5 шаблонов в один клик (Lexi Pro): +10,000 золота / денег, максимум золота (999,999), полное лечение (HP 9999 / MP 999), уровень +10 (с ограничением до 99 для RPG Maker) и разблокировка переключателей галереи (эвристика по именам флагов gallery/cg/scene/replay/unlock/ending). Перед применением каждого шаблона автоматически сохраняется копия SHA-256."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Что для RPG Maker бесплатно в Basic, а что входит в Lexi Pro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Полный перевод RPG Maker и базовое редактирование сохранений (MV, MZ, VX Ace, VX, XP, 2000/2003) с автоматическими копиями SHA-256 и восстановлением в один клик бесплатны навсегда в Basic. Lexi Pro добавляет внутриигровой помощник F10 для MV/MZ, 5 быстрых шаблонов сохранений, сравнение сохранений и каталог инвентаря и переключателей с названиями из БД."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Показывает ли редактор переключателей и переменных в помощнике F10 настоящие названия вместо номеров?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да. Когда вы ищете ID переключателя или переменной в панели F10, Lexi читает $dataSystem.switches и $dataSystem.variables, чтобы показать реальное название из базы данных игры рядом с текущим значением."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ru/" aria-label="Lexi Apps, на главную" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Основная навигация">
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">&larr;</span> <span data-lang="ru">Главная</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Приложения</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Руководства</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/ru/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Руководство по Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Руководство по RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Руководство по Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">Руководство по Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Руководство по WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ru">Руководство по Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ru">Руководство по KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ru">Руководство по TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ru">Руководство по GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ru">Руководство по Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ru">Все 18 движков</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ru">Живой OCR и студия изображений</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ru">Бесплатный AI и настройка Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="ru">Редактор сохранений и инструменты</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="ru">Галерея и консоль Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/ru/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="ru">Помощник F10 для RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="ru">Субтитры к играм (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="ru">Руководство по JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="ru">Сравнение программ для перевода игр</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="ru">Японские игры на русский</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/ru/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">IDM и менеджеры загрузок</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Видео M3U8, HLS и blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Real-Debrid и файлообменники</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">GUI для yt-dlp и aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Докачка и пакетная загрузка</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/ru/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Голосовой ввод Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Перевод везде (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Сравнение голосового ввода</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="ru">Все приложения</span></span>
+                <a class="dd__item" href="/ru/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Помощь с установкой</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Поддержка</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Присоединиться к сообществу в Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps на itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Поддержать на Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Настройки</span></span>
+      <button type="button" class="dd__btn" aria-label="Язык">
+        <span id="lang-cur">RU</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/rpg-maker-cheat-menu-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/rpg-maker-cheat-menu-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/rpg-maker-cheat-menu-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/rpg-maker-cheat-menu-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/rpg-maker-cheat-menu-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/rpg-maker-cheat-menu-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/rpg-maker-cheat-menu-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Акцентный цвет">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Цепочка навигации">
+            <p class="g-crumbs"><a href="/ru/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ru">Помощник F10 для RPG Maker</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ru">Руководство <span>/</span> <span lang="en">RPG Maker MV/MZ</span> <span>/</span> Помощник <span lang="en">F10</span> и шаблоны сохранений</span></p>
+          <h1 id="g-title"><span data-lang="ru">Помощник F10 на чистом JS и быстрые шаблоны сохранений для RPG Maker MV/MZ<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ru">Забудьте о сомнительных трейнерах памяти и <code>.exe</code>-инжекторах. <strong>Lexi Game Translator</strong> устанавливает чистый обратимый плагин JavaScript (<code>LexiInGameHelper.js</code>) в распакованные игры RPG Maker MV/MZ с автоматической копией <code>plugins.js</code> по SHA-256 — открывая оверлей <strong>F10</strong> для скорости, NoClip, режима бога, золота, уровня, быстрого сохранения и живых переключателей/переменных — вместе с <strong>5 быстрыми шаблонами сохранений</strong> в редакторе.</p>
+          <nav class="g-toc" aria-label="На этой странице">
+            <a href="#f10-helper"><span data-lang="ru">Помощник F10 в игре</span></a>
+            <a href="#f10-features"><span data-lang="ru">Что внутри панели F10</span></a>
+            <a href="#quick-templates"><span data-lang="ru">5 быстрых шаблонов сохранений</span></a>
+            <a href="#basic-vs-pro"><span data-lang="ru">Basic и Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="ru">Честные ограничения</span></a>
+            <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="f10-helper">
+          <h2><span data-lang="ru">Часть 1 — Установите помощник F10 на чистом JS в один клик</span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">Внешние трейнеры подключаются к запущенным процессам игры через отдельные исполняемые файлы или DLL-инжекторы. Помощник Lexi не использует <strong>внешних исполняемых файлов и инъекции DLL или памяти</strong> — он записывает один стандартный плагин RPG Maker (<code>LexiInGameHelper.js</code>) в <code>www/js/plugins/</code> (MV) или <code>js/plugins/</code> (MZ).</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">Откройте Инструменты &rarr; Редактор сохранений с выбранной распакованной папкой MV/MZ</span></h3>
+              <p data-lang="ru">Выберите распакованную папку игры RPG Maker MV или MZ на главном экране (если сначала хотите перевести игру, смотрите <a href="/ru/rpg-maker-translation-guide/">руководство по переводу RPG Maker</a>), затем перейдите в <strong>Инструменты &rarr; Редактор сохранений</strong>. Панель <strong>Внутриигровой помощник RPG Maker MV/MZ (F10)</strong> автоматически проверит, является ли игра распакованной сборкой MV или MZ.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/20_rpgm_f10_renpy_gallery.webp" data-lightbox>
+                  <img src="/img/guides/20_rpgm_f10_renpy_gallery.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Панель «Инструменты — Редактор сохранений» в Lexi Game Translator с кнопками установки и удаления помощника F10 для RPG Maker MV/MZ">
+                </a>
+                <figcaption>
+                  <span><span data-lang="ru">Инструменты &rarr; Редактор сохранений: установка помощника F10 в один клик (Lexi Pro) с автобэкапом plugins.js по SHA-256 и мгновенным удалением.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Нажмите «Установить помощник F10» — сначала создаётся атомарный бэкап SHA-256</span></h3>
+              <p data-lang="ru">Перед первым изменением <code>plugins.js</code> Lexi создаёт атомарную резервную копию с проверкой SHA-256 и меткой <em>Lexi In-Game Helper pre-install</em>. Затем записывается <code>LexiInGameHelper.js</code> (с меткой <code>// LEXI_INGAME_HELPER_V1</code>) и его запись атомарно добавляется в <code>$plugins</code>. Если файл с таким именем уже существует и не принадлежит Lexi, перезапись блокируется ради безопасности.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Нажмите F10 в игре — и кликните «Удалить», когда захотите вернуть чистую папку</span></h3>
+              <p data-lang="ru">Запустите игру как обычно и в любой момент нажмите <strong>F10</strong>, чтобы показать или скрыть плавающую панель в правом верхнем углу. Когда закончите, нажмите <strong>Удалить</strong> в Lexi: файл <code>LexiInGameHelper.js</code> удалится, а из <code>plugins.js</code> исчезнет только его запись, при этом все остальные плагины останутся нетронутыми.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="f10-features">
+          <h2><span data-lang="ru">Часть 2 — Все возможности оверлей-панели F10</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Скорость игры 1x, 2x, 3x и 5x</span></h3>
+              <p data-lang="ru">Безопасно перехватывает <code>SceneManager.updateMain</code> в MV и MZ, ускоряя долгие переходы, анимации и однообразные бои без вмешательства в системные таймеры.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">NoClip (проход сквозь стены)</span></h3>
+              <p data-lang="ru">Переключает <code>$gamePlayer.setThrough</code> и перехватывает <code>Game_Player.prototype.isThrough</code>, чтобы проходить через преграды или выбираться из застрявших событий на карте.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Режим бога и полное восстановление</span></h3>
+              <p data-lang="ru">Блокирует потерю HP и состояние смерти персонажей через перехват <code>Game_Battler</code> / <code>Game_BattlerBase</code>, плюс кнопка <strong>Полное восстановление</strong> в один клик возвращает отряду HP, MP, TP и снимает состояния.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Золото, уровень отряда +1 и быстрое сохранение</span></h3>
+              <p data-lang="ru">Показывает текущее золото с кнопками <code>+1,000 G</code>, <code>+10,000 G</code> или вводом своей суммы, повышает уровень каждого участника отряда на <code>+1</code> и открывает <code>Scene_Save</code> напрямую (даже там, где сохранение было отключено).</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Просмотр и переключение флагов на лету</span></h3>
+              <p data-lang="ru">Введите любой ID переключателя, чтобы увидеть его реальное название из <code>$dataSystem.switches</code> рядом с текущим состоянием <code>ON</code>/<code>OFF</code>, и переключите его мгновенно.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Чтение и изменение переменных на лету</span></h3>
+              <p data-lang="ru">Откройте любой ID переменной с её реальным именем из <code>$dataSystem.variables</code> и задайте целое, дробное или текстовое значение прямо во время игры.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="quick-templates">
+          <h2><span data-lang="ru">Часть 3 — 5 быстрых шаблонов и полный редактор сохранений RPG Maker</span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">Предпочитаете редактировать файлы сохранений офлайн — или играете в упакованную MV/MZ, VX Ace, VX, XP либо 2000/2003? Откройте <strong>Инструменты &rarr; Редактор сохранений</strong>, нажмите <strong>Сканировать сохранения</strong> и загрузите любой слот <code>.rpgsave</code>, <code>.rmmzsave</code>, <code>.rvdata2</code>, <code>.rvdata</code>, <code>.rxdata</code> или <code>.lsd</code>. Перед каждой правкой автоматически создаётся бэкап SHA-256.</p>
+            <p data-lang="ru">В <strong>Lexi Pro</strong> над списком переменных появляется панель <strong>Быстрые шаблоны характеристик</strong> с 5 действиями в один клик (каждое автоматически создаёт подписанный бэкап SHA-256 перед записью):</p>
+          </div>
+          <dl class="specs g-tips">
+            <div><dt><span data-lang="ru">1. +10,000 золота</span></dt><dd><span data-lang="ru">Добавляет <code>+10,000</code> к текущему полю золота/денег, не сбрасывая ваш баланс.</span></dd></div>
+            <div><dt><span data-lang="ru">2. Максимум золота</span></dt><dd><span data-lang="ru">Устанавливает значение поля золота/денег не ниже <code>999,999</code>.</span></dd></div>
+            <div><dt><span data-lang="ru">3. Полное лечение</span></dt><dd><span data-lang="ru">Восстанавливает всем персонажам отряда HP (<code>9999</code>) и MP (<code>999</code>).</span></dd></div>
+            <div><dt><span data-lang="ru">4. Уровень +10</span></dt><dd><span data-lang="ru">Повышает уровни персонажей на <code>+10</code> (с безопасным ограничением до <code>99</code> для RPG Maker).</span></dd></div>
+            <div><dt><span data-lang="ru">5. Переключатели галереи</span></dt><dd><span data-lang="ru">Включает выключенные переключатели, названия которых содержат <code>gallery</code>, <code>cg</code>, <code>scene</code>, <code>replay</code>, <code>unlock</code> или <code>ending</code>. Честно помечено как <strong>эвристика по названиям</strong> — если игра использует нестандартные имена переключателей, найдите их через <strong>Сравнение сохранений</strong> Pro или вкладку <strong>Каталог</strong>.</span></dd></div>
+          </dl>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+              <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Редактор сохранений Lexi Game Translator со слотами RPG Maker MZ, редактируемыми характеристиками, быстрыми шаблонами и копиями SHA-256">
+            </a>
+            <figcaption>
+              <span><span data-lang="ru">Редактор сохранений: работает с сохранениями MV, MZ, VX Ace, VX, XP и 2000/2003 — включая упакованные игры, куда нельзя добавить JS-плагины.</span></span>
+              <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="ru">Часть 4 — Basic (бесплатно) и Lexi Pro</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Бесплатно в Basic</span></h3>
+              <p data-lang="ru">Полный перевод всех версий RPG Maker, базовое редактирование полей в редакторе сохранений (MV, MZ, VX Ace, VX, XP, 2000/2003 — золото, HP/MP/уровни отряда, переменные), автоматические копии SHA-256, именованные бэкапы и восстановление в один клик.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ru">Доступно в Lexi Pro</span></h3>
+              <p data-lang="ru"><strong>Внутриигровой помощник F10 для RPG Maker MV/MZ</strong> (<code>LexiInGameHelper.js</code>), все <strong>5 быстрых шаблонов сохранений</strong>, <strong>сравнение сохранений</strong> (сопоставление двух слотов) и <strong>добавление из каталога</strong> (предметы, оружие, броня, переключатели и переменные по реальным названиям из БД). Также доступно в 3-дневной бесплатной пробной версии или через награды <a href="/ru/save-editor-guide/#invite-friends">«Пригласить друзей»</a>.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="ru">Честные ограничения и заметки по безопасности</span></h2>
+          <p data-lang="ru"><strong>Упакованные игры MV/MZ НЕ поддерживаются JS-помощником F10:</strong> плагину <code>LexiInGameHelper.js</code> нужна <strong>распакованная</strong> папка RPG Maker MV (<code>www/js/plugins.js</code>) или MZ (<code>js/plugins.js</code>). Игры внутри <code>package.nw</code> или одиночного EXE определяются и корректно отклоняются — используйте для них встроенный <strong>редактор сохранений</strong> Lexi.</p>
+          <p data-lang="ru"><strong>Старые движки RPG Maker (VX Ace / VX / XP / 2000):</strong> эти версии работают на Ruby/RGSS или нативных исполняемых файлах, а не на плагинах JavaScript, поэтому оверлей F10 к ним не применяется — но полное редактирование сохранений и копии SHA-256 работают напрямую в <strong>Инструменты &rarr; Редактор сохранений</strong>.</p>
+          <p data-lang="ru"><strong>Сложные сторонние плагины и осторожность с быстрым сохранением:</strong> игры с глубоко переработанными плагинами боя или передвижения могут переопределять стандартные методы <code>Game_Battler</code> или <code>Game_Player</code>, а быстрое сохранение посреди катсцены способно заморозить скриптовое событие — не сохраняйтесь во время активных катсцен, а при желании в любой момент нажмите <strong>Удалить</strong>, чтобы вернуть чистую папку игры.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ru">Частые вопросы</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ru">Как помощник F10 для RPG Maker в Lexi работает без внешнего инжектора?</span></summary>
+              <p data-lang="ru">Lexi не поставляет внешние трейнеры <code>.exe</code>, DLL-инжекторы или патчеры памяти. Он устанавливает один читаемый плагин на чистом JavaScript (<code>LexiInGameHelper.js</code>) в стандартную папку плагинов игры и аккуратно регистрирует его в <code>plugins.js</code>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Работает ли внутриигровой помощник F10 с упакованными играми package.nw или одиночными EXE на RPG Maker?</span></summary>
+              <p data-lang="ru">Нет. JS-плагин F10 работает только с распакованными папками RPG Maker MV (<code>www/js/plugins.js</code>) и MZ (<code>js/plugins.js</code>). Для упакованных сборок MV/MZ или RPG Maker VX Ace, VX, XP и 2000/2003 используйте встроенный <a href="/ru/save-editor-guide/">редактор сохранений</a> Lexi.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Как удалить LexiInGameHelper.js и восстановить plugins.js?</span></summary>
+              <p data-lang="ru">Перед первым изменением <code>plugins.js</code> Lexi создаёт автоматическую резервную копию с проверкой SHA-256. Нажатие <strong>Удалить</strong> в <strong>Инструменты &rarr; Редактор сохранений</strong> удаляет <code>LexiInGameHelper.js</code> и убирает только его запись из <code>plugins.js</code>, не затрагивая остальные плагины игры.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Что делают 5 быстрых шаблонов в редакторе сохранений?</span></summary>
+              <p data-lang="ru">5 шаблонов в один клик (Lexi Pro): <strong>+10,000 золота / денег</strong>, <strong>максимум золота (999,999)</strong>, <strong>полное лечение (HP 9999 / MP 999)</strong>, <strong>уровень +10</strong> (с ограничением до 99 для RPG Maker) и <strong>разблокировка переключателей галереи</strong> (эвристика по именам флагов <code>gallery/cg/scene/replay/unlock/ending</code>). Перед применением каждого шаблона автоматически сохраняется копия SHA-256.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Что для RPG Maker бесплатно в Basic, а что входит в Lexi Pro?</span></summary>
+              <p data-lang="ru">Полный перевод RPG Maker и базовое редактирование сохранений (MV, MZ, VX Ace, VX, XP, 2000/2003) с автоматическими копиями SHA-256 и восстановлением в один клик бесплатны навсегда в Basic. Lexi Pro добавляет внутриигровой помощник F10 для MV/MZ, 5 быстрых шаблонов сохранений, сравнение сохранений и каталог инвентаря и переключателей с названиями из БД.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Показывает ли редактор переключателей и переменных в помощнике F10 настоящие названия вместо номеров?</span></summary>
+              <p data-lang="ru">Да. Когда вы ищете ID переключателя или переменной в панели F10, Lexi читает <code>$dataSystem.switches</code> и <code>$dataSystem.variables</code>, чтобы показать реальное название из базы данных игры рядом с текущим значением.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Скачать Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="ru">Переводите и настраивайте игры RPG Maker безопасно<em>.</em></span></h2>
+            <p data-lang="ru">Скачайте Lexi Game Translator для Windows 10 и 11 — переводите RPG Maker MV, MZ, VX Ace, VX, XP и 2000/2003 бесплатно в Basic, а также попробуйте помощник F10 на чистом JS и быстрые шаблоны сохранений с Lexi Pro или 3-дневной бесплатной пробной версией.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/ru/download/"><span data-lang="ru">Скачать Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/ru/lexi-game-translator/"><span data-lang="ru">Обзор продукта</span></a>
+              <a class="btn btn--ghost" href="/ru/save-editor-guide/"><span data-lang="ru">Полное руководство по редактору сохранений</span></a>
+              <a class="btn btn--ghost" href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по переводу игр на RPG Maker</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ru/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+    <li><a href="/ru/download/"><span data-lang="ru">Скачать</span></a></li>
+    <li><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+    <li><a href="/ru/renpy-translation-guide/"><span data-lang="ru">Руководство по Ren'Py</span></a></li>
+    <li><a href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по RPG Maker</span></a></li>
+    <li><a href="/ru/unity-translation-guide/"><span data-lang="ru">Руководство по Unity</span></a></li>
+    <li><a href="/ru/unreal-engine-translation-guide/"><span data-lang="ru">Руководство по Unreal Engine</span></a></li>
+    <li><a href="/ru/wolf-rpg-translation-guide/"><span data-lang="ru">Руководство по WOLF RPG</span></a></li>
+    <li><a href="/ru/godot-translation-guide/"><span data-lang="ru">Руководство по Godot</span></a></li>
+    <li><a href="/ru/kirikiri-translation-guide/"><span data-lang="ru">Руководство по KiriKiri</span></a></li>
+    <li><a href="/ru/tyrano-translation-guide/"><span data-lang="ru">Руководство по TyranoBuilder</span></a></li>
+    <li><a href="/ru/supported-engines/"><span data-lang="ru">Поддерживаемые движки</span></a></li>
+    <li><a href="/ru/live-ocr-image-studio-guide/"><span data-lang="ru">Живой OCR и студия изображений</span></a></li>
+    <li><a href="/ru/ai-ollama-setup-guide/"><span data-lang="ru">Руководство по AI и Ollama</span></a></li>
+    <li><a href="/ru/save-editor-guide/"><span data-lang="ru">Руководство по редактору сохранений</span></a></li>
+    <li><a href="/ru/joiplay-android-translation-guide/"><span data-lang="ru">Руководство по JoiPlay Android</span></a></li>
+    <li><a href="/ru/renpy-unlock-gallery-guide/"><span data-lang="ru">Галерея и консоль Ren'Py</span></a></li>
+    <li><a href="/ru/rpg-maker-cheat-menu-guide/"><span data-lang="ru">Помощник F10 для RPG Maker</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

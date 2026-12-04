@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="tr" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG Maker F10 Oyun İçi Yardımcı ve Hızlı Kayıt Rehberi</title>
+<meta name="description" content="Saf JavaScript RPG Maker MV/MZ F10 yardımcısı: 1x–5x hızlandırma, NoClip, tam can, altın, seviye, hızlı kayıt ve tek tıkla SHA-256 yedekli kaldırma.">
+<link rel="canonical" href="https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/rpg-maker-cheat-menu-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/rpg-maker-cheat-menu-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="RPG Maker F10 Oyun İçi Yardımcı ve Hızlı Kayıt Şablonları">
+<meta property="og:description" content="Harici .exe enjeksiyonu olmadan açık RPG Maker MV/MZ oyunlarına tek tıkla F10 oyun içi yardımcı ekleyin, SHA-256 yedekle geri kaldırın ve hızlı şablon kullanın.">
+<meta property="og:url" content="https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator RPG Maker F10 yardımcısı ve Hızlı Kayıt Şablonları ekranı">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RPG Maker F10 Oyun İçi Yardımcı ve Hızlı Kayıt Şablonları">
+<meta name="twitter:description" content="Saf JavaScript RPG Maker MV/MZ F10 yardımcısı (hızlandırma, NoClip, tam can, altın, anahtar/değişken) ve tek tık Hızlı Kayıt Şablonları rehberi.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="tr">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "RPG Maker MV/MZ Saf JS F10 Oyun İçi Yardımcı ve Hızlı Kayıt Şablonları Rehberi",
+      "description": "Saf JavaScript RPG Maker MV/MZ F10 yardımcısı: 1x–5x hızlandırma, NoClip, tam can, altın, seviye, hızlı kayıt ve tek tıkla SHA-256 yedekli kaldırma.",
+      "inLanguage": "tr",
+      "url": "https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/tr/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/tr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/tr/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RPG Maker F10 Yardımcısı",
+          "item": "https://lexiapps.dev/tr/rpg-maker-cheat-menu-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi'nin RPG Maker F10 Yardımcısı harici enjektör olmadan nasıl çalışır?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi harici bir .exe hile aracı, DLL enjektörü veya bellek yaması kullanmaz. Oyunun standart eklenti klasörüne okunabilir tek bir saf JavaScript eklentisi (LexiInGameHelper.js) kurar ve plugins.js dosyasına temizce kaydeder."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "F10 Oyun İçi Yardımcısı paketli package.nw veya tek-EXE RPG Maker oyunlarında çalışır mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır. F10 JS eklentisi yalnızca açık (unpacked) RPG Maker MV (www/js/plugins.js) ve MZ (js/plugins.js) klasörlerini destekler. Paketli MV/MZ oyunları veya RPG Maker VX Ace, VX, XP ve 2000/2003 için Lexi'nin yerleşik Kayıt Düzenleyicisini kullanın."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "LexiInGameHelper.js nasıl kaldırılır ve plugins.js nasıl geri döner?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi, plugins.js dosyasını ilk kez düzenlemeden önce otomatik SHA-256 doğrulamalı yedek alır. Araçlar -> Kayıt Düzenleyici altındaki Kaldır düğmesine bastığınızda LexiInGameHelper.js silinir ve plugins.js içinden yalnızca kendi girdisi temizlenir."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kayıt Düzenleyicideki 5 Hızlı Kayıt Şablonu nelerdir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Pro'daki 5 tek tık şablon şunlardır: +10.000 Altın / Para, Maksimum Altın (999.999), Tam İyileşme (HP 9999 / MP 999), Seviye +10 (RPG Maker için en fazla 99) ve Galeri Anahtarlarını Aç (adında gallery/cg/scene/replay/unlock/ending geçen kapalı anahtarları açan sezgisel eşleştirme). Her şablon önce otomatik SHA-256 yedek alır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "RPG Maker araçlarında neler Basic'te ücretsiz, neler Lexi Pro'da?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tam RPG Maker çevirisi ve temel Kayıt Düzenleyici düzenleme (MV, MZ, VX Ace, VX, XP, 2000/2003) ile otomatik SHA-256 yedek ve tek tık geri yükleme Basic'te süresiz ücretsizdir. Lexi Pro; MV/MZ F10 Oyun İçi Yardımcısını, 5 Hızlı Kayıt Şablonunu, İki Kayıt Farkını ve veritabanı adlarıyla çalışan Envanter & Anahtar Kataloğunu açar."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "F10 Yardımcısındaki Anahtar ve Değişken görüntüleyici gerçek adları gösterir mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet. F10 panelinde bir Anahtar ID veya Değişken ID sorguladığınızda Lexi, $dataSystem.switches ve $dataSystem.variables listelerinden gerçek veritabanı adını okuyup canlı değerle birlikte gösterir."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="tr">İçeriğe geç</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps, ana sayfaya dön" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="tr">Menü</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Ana menü">
+      <a class="nav-home" href="/tr/"><span aria-hidden="true">&larr;</span> <span data-lang="tr">Ana Sayfa</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Uygulamalar</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/tr/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Rehberler</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/tr/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="tr"><span lang="en">Unreal Engine</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="tr"><span lang="en">WOLF RPG</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="tr"><span lang="en">Godot</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="tr"><span lang="en">KiriKiri</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="tr"><span lang="en">TyranoBuilder</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="tr"><span lang="en">GameMaker</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="tr"><span lang="en">Twine</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="tr">18 motorun tamamı</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="tr">Canlı <span lang="en">OCR</span> &amp; Görsel Stüdyo</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="tr">Ücretsiz <span lang="en">AI</span> &amp; <span lang="en">Ollama</span></span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="tr">Kayıt Düzenleyici &amp; Araçlar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="tr"><span lang="en">Ren'Py</span> Galeri &amp; Konsol</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/tr/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="tr"><span lang="en">RPG Maker F10</span> Yardımcısı</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="tr">Oyun Altyazı (<span lang="en">Whisper</span>)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="tr"><span lang="en">JoiPlay Android</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="tr">Oyun çevirici karşılaştırması</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="tr">Japonca oyun çevirisi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/tr/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">IDM</span> ve indirme yöneticileri</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr"><span lang="en">M3U8, HLS</span> &amp; <span lang="en">blob</span> videolar</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr"><span lang="en">Real-Debrid</span> ve dosya siteleri</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="tr"><span lang="en">yt-dlp</span> &amp; <span lang="en">aria2</span> arayüzü</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="tr">Yarıda kalan &amp; toplu indirme</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/tr/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">Windows</span> sesle yazma</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr">Her yerde çeviri (<span lang="en">Alt+Q/W</span>)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr">Sesli dikte karşılaştırması</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="tr">Tüm uygulamalar</span></span>
+                <a class="dd__item" href="/tr/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr">Kurulum yardımı</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Destek</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discord topluluğuna katıl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="itch.io sayfamız">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Bana bir kahve ısmarla">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreon&#x27;da destek ol">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Ayarlar</span></span>
+      <button type="button" class="dd__btn" aria-label="Dil">
+        <span id="lang-cur">TR</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/rpg-maker-cheat-menu-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/tr/rpg-maker-cheat-menu-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/rpg-maker-cheat-menu-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/rpg-maker-cheat-menu-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/rpg-maker-cheat-menu-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/rpg-maker-cheat-menu-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/rpg-maker-cheat-menu-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Vurgu rengi">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Sayfa yolu">
+            <p class="g-crumbs"><a href="/tr/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/tr/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="tr"><span lang="en">RPG Maker F10</span> Yardımcısı</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="tr">Rehber <span>/</span> <span lang="en">RPG Maker MV/MZ</span> <span>/</span> <span lang="en">F10</span> Yardımcısı &amp; Hızlı Şablonlar</span></p>
+          <h1 id="g-title"><span data-lang="tr"><span lang="en">RPG Maker MV/MZ</span> için saf <span lang="en">JS F10</span> yardımcısı ve hızlı kayıt şablonları<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="tr">Riskli bellek hileleri ve <code>.exe</code> enjektörleriyle uğraşmayın. <strong>Lexi Game Translator</strong>, açık RPG Maker MV/MZ oyunlarına otomatik SHA-256 <code>plugins.js</code> yedeğiyle saf, geri alınabilir bir JavaScript eklentisi (<code>LexiInGameHelper.js</code>) kurar; oyunda <strong>F10</strong> ile hız, duvardan geçme, Tanrı Modu, altın, seviye, hızlı kayıt ve canlı anahtar/değişken panelini açar — üstelik Kayıt Düzenleyicide <strong>5 Hızlı Kayıt Şablonu</strong> ile birlikte gelir.</p>
+          <nav class="g-toc" aria-label="Bu sayfada">
+            <a href="#f10-helper"><span data-lang="tr"><span lang="en">F10</span> Oyun İçi Yardımcı</span></a>
+            <a href="#f10-features"><span data-lang="tr"><span lang="en">F10</span> panelinde neler var?</span></a>
+            <a href="#quick-templates"><span data-lang="tr">5 Hızlı Kayıt Şablonu</span></a>
+            <a href="#basic-vs-pro"><span data-lang="tr"><span lang="en">Basic</span> ve <span lang="en">Lexi Pro</span></span></a>
+            <a href="#limits"><span data-lang="tr">Dürüst sınırlar</span></a>
+            <a href="#faq"><span data-lang="tr">SSS</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="f10-helper">
+          <h2><span data-lang="tr">Bölüm 1 — Saf <span lang="en">JS F10</span> Yardımcısını tek tıkla kurun</span></h2>
+          <div class="g-prose">
+            <p data-lang="tr">Harici hile programları çalışan oyun süreçlerine ayrı yürütülebilir dosyalar veya DLL enjektörleriyle bağlanır. Lexi'nin yardımcısında <strong>harici çalıştırılabilir dosya veya DLL/bellek enjeksiyonu yoktur</strong> — doğrudan oyunun standart eklenti klasörüne (<code>www/js/plugins/</code> MV veya <code>js/plugins/</code> MZ) tek bir saf JavaScript eklentisi (<code>LexiInGameHelper.js</code>) yazar.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="tr">Açık <span lang="en">MV/MZ</span> klasörünüz seçiliyken Araçlar &rarr; Kayıt Düzenleyici'yi açın</span></h3>
+              <p data-lang="tr">Ana ekranda açık RPG Maker MV veya MZ oyun klasörünüzü seçin (oyunu önce çevirmek isterseniz <a href="/tr/rpg-maker-translation-guide/">RPG Maker rehberimize</a> bakın), ardından <strong>Araçlar &rarr; Kayıt Düzenleyici</strong> sekmesine geçin. <strong>RPG Maker MV/MZ Oyun İçi Yardımcı (F10)</strong> çubuğu klasörün açık MV/MZ kurulumu olup olmadığını otomatik denetler.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/20_rpgm_f10_renpy_gallery.webp" data-lightbox>
+                  <img src="/img/guides/20_rpgm_f10_renpy_gallery.webp" width="1360" height="850" loading="lazy" decoding="async" alt="RPG Maker MV/MZ F10 Oyun İçi Yardımcı kur ve kaldır düğmelerini gösteren Lexi Araçlar Kayıt Düzenleyici çubuğu">
+                </a>
+                <figcaption>
+                  <span><span data-lang="tr">Araçlar &rarr; Kayıt Düzenleyici: otomatik SHA-256 plugins.js yedeğiyle tek tık F10 Yardımcısını Kur (Lexi Pro) ve anında Kaldır.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="tr">Büyütmek için tıklayın</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr"><span lang="en">F10</span> Yardımcısını Kur'a basın — önce atomik <span lang="en">SHA-256</span> yedek alınır</span></h3>
+              <p data-lang="tr"><code>plugins.js</code> dosyasına ilk kez dokunulmadan önce Lexi otomatik olarak <em>Lexi In-Game Helper pre-install</em> etiketli bir SHA-256 doğrulamalı yedek alır. Ardından <code>LexiInGameHelper.js</code> dosyasını (<code>// LEXI_INGAME_HELPER_V1</code> imzasıyla) yazar ve <code>$plugins</code> dizisine atomik olarak ekler. Aynı adda Lexi imzası taşımayan bir dosya varsa güvenlik için üzerine yazılmaz.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Oyunda <span lang="en">F10</span>'a basın — temiz klasör istediğinizde tek tıkla kaldırın</span></h3>
+              <p data-lang="tr">Oyununuzu normal biçimde başlatın ve sağ üst köşedeki yüzen yardımcı panelini açıp kapatmak için istediğiniz zaman <strong>F10</strong> tuşuna basın. İşiniz bittiğinde Lexi'de <strong>Kaldır</strong>'a tıklayın: <code>LexiInGameHelper.js</code> silinir ve <code>plugins.js</code> içinden yalnızca kendi girdisi çıkarılır; diğer tüm oyun eklentileri aynen kalır.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="f10-features">
+          <h2><span data-lang="tr">Bölüm 2 — <span lang="en">F10</span> oyun içi panelinde neler var?</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr"><span lang="en">1x</span>, <span lang="en">2x</span>, <span lang="en">3x</span> ve <span lang="en">5x</span> Oyun Hızı</span></h3>
+              <p data-lang="tr">Hem MV hem MZ'de <code>SceneManager.updateMain</code> döngüsünü güvenle kancalayarak uzun yürüyüşleri, animasyonları ve tekrar eden savaşları hızlandırır.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr"><span lang="en">NoClip</span> (Duvardan Geçme)</span></h3>
+              <p data-lang="tr"><code>$gamePlayer.setThrough</code> ve <code>Game_Player.prototype.isThrough</code> kancasıyla tıkalı karolardan geçebilir veya sıkıştığınız harita olaylarından çıkabilirsiniz.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr">Tanrı Modu &amp; Tam İyileşme</span></h3>
+              <p data-lang="tr"><code>Game_Battler</code> / <code>Game_BattlerBase</code> kancalarıyla karakter hasarını ve ölüm durumunu engeller; tek tık <strong>Full Recover</strong> düğmesi tüm grubun HP, MP, TP ve durumlarını doldurur.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr">Altın, Grup Seviye +1 ve Hızlı Kayıt</span></h3>
+              <p data-lang="tr">Canlı altın miktarını gösterir; <code>+1.000 G</code>, <code>+10.000 G</code> veya özel tutar ekler, tüm grup üyelerine <code>+1</code> seviye verir ve kaydın kapalı olduğu yerlerde bile <code>Scene_Save</code> ekranını açar.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr">Canlı Anahtar Görüntüleyici &amp; Aç/Kapat</span></h3>
+              <p data-lang="tr">Herhangi bir Anahtar ID girerek <code>$dataSystem.switches</code> içindeki gerçek adını ve canlı <code>ON</code>/<code>OFF</code> durumunu görüp anında değiştirebilirsiniz.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr">Canlı Değişken Okuyucu &amp; Düzenleyici</span></h3>
+              <p data-lang="tr">Herhangi bir Değişken ID'sini gerçek <code>$dataSystem.variables</code> adıyla okuyup tam sayı, ondalık veya metin değerini anında güncelleyebilirsiniz.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="quick-templates">
+          <h2><span data-lang="tr">Bölüm 3 — 5 Hızlı Kayıt Şablonu ve Tam <span lang="en">RPG Maker</span> Kayıt Düzenleyici</span></h2>
+          <div class="g-prose">
+            <p data-lang="tr">Kayıt dosyalarını oyun dışında düzenlemek istiyorsanız — ya da paketli MV/MZ, VX Ace, VX, XP veya 2000/2003 oynuyorsanız — <strong>Araçlar &rarr; Kayıt Düzenleyici</strong> altında <strong>Kayıtları Tara</strong>'ya basıp <code>.rpgsave</code>, <code>.rmmzsave</code>, <code>.rvdata2</code>, <code>.rvdata</code>, <code>.rxdata</code> veya <code>.lsd</code> yuvasını seçin. Her düzenlemeden önce otomatik SHA-256 yedek alınır.</p>
+            <p data-lang="tr"><strong>Lexi Pro</strong> ile değişken listesinin üzerinde tek tıkla çalışan 5 şablonluk <strong>Hızlı Stat Şablonları</strong> çubuğu açılır (her biri yazmadan önce etiketli SHA-256 yedek alır):</p>
+          </div>
+          <dl class="specs g-tips">
+            <div><dt><span data-lang="tr">1. +10.000 Altın</span></dt><dd><span data-lang="tr">Mevcut altın/para bakiyenizi sıfırlamadan üzerine <code>+10.000</code> ekler.</span></dd></div>
+            <div><dt><span data-lang="tr">2. Maksimum Altın</span></dt><dd><span data-lang="tr">Altın/para alanını en az <code>999.999</code> yapar.</span></dd></div>
+            <div><dt><span data-lang="tr">3. Tam İyileşme</span></dt><dd><span data-lang="tr">Tüm karakterlerin HP (<code>9999</code>) ve MP (<code>999</code>) değerlerini doldurur.</span></dd></div>
+            <div><dt><span data-lang="tr">4. Seviye +10</span></dt><dd><span data-lang="tr">Karakter seviyelerini <code>+10</code> artırır (RPG Maker için güvenle en fazla <code>99</code>).</span></dd></div>
+            <div><dt><span data-lang="tr">5. Galeri Anahtarları</span></dt><dd><span data-lang="tr">Adında <code>gallery</code>, <code>cg</code>, <code>scene</code>, <code>replay</code>, <code>unlock</code> veya <code>ending</code> geçen kapalı anahtarları açar. Dürüstçe <strong>isim tabanlı sezgisel eşleştirme</strong> olarak işaretlenir; özel ad kullanan oyunlarda Pro <strong>İki Kayıt Farkı</strong> veya <strong>Katalogdan Ekle</strong> sekmesini kullanın.</span></dd></div>
+          </dl>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+              <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="RPG Maker MZ kayıt yuvaları, düzenlenebilir statlar, Hızlı Şablonlar ve SHA-256 yedeklerini gösteren Lexi Kayıt Düzenleyici">
+            </a>
+            <figcaption>
+              <span><span data-lang="tr">Kayıt Düzenleyici: MV, MZ, VX Ace, VX, XP ve 2000/2003 kayıtlarında çalışır — JS eklentisi kurulamayan paketli oyunlar dahil.</span></span>
+              <span class="g-zoom-hint"><span data-lang="tr">Büyütmek için tıklayın</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="tr">Bölüm 4 — <span lang="en">Basic</span> (Ücretsiz) ve <span lang="en">Lexi Pro</span> ayrımı</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr"><span lang="en">Basic</span>'te süresiz ücretsiz</span></h3>
+              <p data-lang="tr">Tüm RPG Maker sürümlerinde tam çeviri, temel Kayıt Düzenleyici alan düzenleme (MV, MZ, VX Ace, VX, XP, 2000/2003 — altın, grup HP/MP/seviye, değişkenler), otomatik SHA-256 yedekler, isimli yedek ve tek tık geri yükleme.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr"><span lang="en">Lexi Pro</span> ile açılanlar</span></h3>
+              <p data-lang="tr"><strong>RPG Maker MV/MZ F10 Oyun İçi Yardımcısı</strong> (<code>LexiInGameHelper.js</code>), tüm <strong>5 Hızlı Kayıt Şablonu</strong>, <strong>İki Kayıt Farkı</strong> ve gerçek veritabanı adlarıyla çalışan <strong>Katalogdan Ekle</strong>. 3 günlük ücretsiz deneme veya <a href="/tr/save-editor-guide/#invite-friends">Arkadaşını Davet Et</a> ödülleriyle de açılabilir.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="tr">Dürüst sınırlar ve güvenlik notları</span></h2>
+          <p data-lang="tr"><strong>Paketli MV/MZ oyunları F10 JS yardımcısı tarafından desteklenmez:</strong> <code>LexiInGameHelper.js</code> eklentisi yalnızca <strong>açık (unpacked)</strong> RPG Maker MV (<code>www/js/plugins.js</code>) ve MZ (<code>js/plugins.js</code>) klasörlerinde çalışır. <code>package.nw</code> veya tek-EXE içine paketlenmiş oyunlar otomatik algılanıp dürüstçe reddedilir; bu oyunlarda yerleşik <strong>Kayıt Düzenleyiciyi</strong> kullanın.</p>
+          <p data-lang="tr"><strong>Eski RPG Maker motorları (VX Ace / VX / XP / 2000):</strong> Bu motorlar JavaScript eklentisi yerine Ruby/RGSS veya yerel ikili yapı kullandığı için F10 paneli bunlarda geçerli değildir; tam kayıt düzenleme ve SHA-256 yedekler doğrudan <strong>Araçlar &rarr; Kayıt Düzenleyici</strong> içinde çalışır.</p>
+          <p data-lang="tr"><strong>Ağır özel eklentiler ve Hızlı Kayıt uyarısı:</strong> Çok özelleştirilmiş savaş veya hareket eklentisi kullanan bazı oyunlar standart <code>Game_Battler</code> / <code>Game_Player</code> yöntemlerini ezebilir; ayrıca ara sahne ortasında Hızlı Kayıt açmak betikli olayları dondurabilir. Aktif ara sahnelerde kaydetmekten kaçının ve istediğinizde <strong>Kaldır</strong> ile klasörü temiz hâline döndürün.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="tr">Sık sorulan sorular</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="tr"><span lang="en">Lexi</span>'nin <span lang="en">RPG Maker F10</span> Yardımcısı harici enjektör olmadan nasıl çalışır?</span></summary>
+              <p data-lang="tr">Lexi harici bir <code>.exe</code> hile aracı, DLL enjektörü veya bellek yaması kullanmaz. Oyunun standart eklenti klasörüne okunabilir tek bir saf JavaScript eklentisi (<code>LexiInGameHelper.js</code>) kurar ve <code>plugins.js</code> dosyasına temizce kaydeder.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">F10</span> Oyun İçi Yardımcısı paketli <span lang="en">package.nw</span> veya tek-<span lang="en">EXE RPG Maker</span> oyunlarında çalışır mı?</span></summary>
+              <p data-lang="tr">Hayır. F10 JS eklentisi yalnızca açık (unpacked) RPG Maker MV (<code>www/js/plugins.js</code>) ve MZ (<code>js/plugins.js</code>) klasörlerini destekler. Paketli MV/MZ oyunları veya RPG Maker VX Ace, VX, XP ve 2000/2003 için Lexi'nin yerleşik <a href="/tr/save-editor-guide/">Kayıt Düzenleyicisini</a> kullanın.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">LexiInGameHelper.js</span> nasıl kaldırılır ve <span lang="en">plugins.js</span> nasıl geri döner?</span></summary>
+              <p data-lang="tr">Lexi, <code>plugins.js</code> dosyasını ilk kez düzenlemeden önce otomatik SHA-256 doğrulamalı yedek alır. <strong>Araçlar &rarr; Kayıt Düzenleyici</strong> altındaki <strong>Kaldır</strong> düğmesine bastığınızda <code>LexiInGameHelper.js</code> silinir ve <code>plugins.js</code> içinden yalnızca kendi girdisi temizlenir.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr">Kayıt Düzenleyicideki 5 Hızlı Kayıt Şablonu nelerdir?</span></summary>
+              <p data-lang="tr">Lexi Pro'daki 5 tek tık şablon şunlardır: <strong>+10.000 Altın / Para</strong>, <strong>Maksimum Altın (999.999)</strong>, <strong>Tam İyileşme (HP 9999 / MP 999)</strong>, <strong>Seviye +10</strong> (RPG Maker için en fazla 99) ve <strong>Galeri Anahtarlarını Aç</strong> (adında <code>gallery/cg/scene/replay/unlock/ending</code> geçen kapalı anahtarları açan sezgisel eşleştirme). Her şablon önce otomatik SHA-256 yedek alır.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">RPG Maker</span> araçlarında neler <span lang="en">Basic</span>'te ücretsiz, neler <span lang="en">Lexi Pro</span>'da?</span></summary>
+              <p data-lang="tr">Tam RPG Maker çevirisi ve temel Kayıt Düzenleyici düzenleme (MV, MZ, VX Ace, VX, XP, 2000/2003) ile otomatik SHA-256 yedek ve tek tık geri yükleme Basic'te süresiz ücretsizdir. Lexi Pro; MV/MZ F10 Oyun İçi Yardımcısını, 5 Hızlı Kayıt Şablonunu, İki Kayıt Farkını ve veritabanı adlarıyla çalışan Envanter &amp; Anahtar Kataloğunu açar.</p>
+            </details>
+            <details>
+              <summary><span data-lang="tr"><span lang="en">F10</span> Yardımcısındaki Anahtar ve Değişken görüntüleyici gerçek adları gösterir mi?</span></summary>
+              <p data-lang="tr">Evet. F10 panelinde bir Anahtar ID veya Değişken ID sorguladığınızda Lexi, <code>$dataSystem.switches</code> ve <code>$dataSystem.variables</code> listelerinden gerçek veritabanı adını okuyup canlı değerle birlikte gösterir.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Lexi Game Translator indir">
+          <div class="g-cta__box">
+            <h2><span data-lang="tr"><span lang="en">RPG Maker</span> oyunlarınızı güvenle çevirin ve yönetin<em>.</em></span></h2>
+            <p data-lang="tr">Windows 10 ve 11 için Lexi Game Translator'ı indirin — RPG Maker MV, MZ, VX Ace, VX, XP ve 2000/2003 oyunlarını Basic'te ücretsiz çevirin; saf JS F10 Yardımcısını ve Hızlı Kayıt Şablonlarını Lexi Pro veya 3 günlük ücretsiz denemeyle kullanın.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/tr/download/"><span data-lang="tr"><span lang="en">Lexi Game Translator</span>'ı indir</span></a>
+              <a class="btn btn--ghost" href="/tr/lexi-game-translator/"><span data-lang="tr">Ürün sayfası</span></a>
+              <a class="btn btn--ghost" href="/tr/save-editor-guide/"><span data-lang="tr">Kayıt Düzenleyici rehberi</span></a>
+              <a class="btn btn--ghost" href="/tr/rpg-maker-translation-guide/"><span data-lang="tr"><span lang="en">RPG Maker</span> çeviri rehberi</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/tr/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/tr/"><span data-lang="tr">Ana Site</span></a></li>
+    <li><a href="/tr/download/"><span data-lang="tr">İndir</span></a></li>
+    <li><a href="/tr/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span></a></li>
+    <li><a href="/tr/renpy-translation-guide/"><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></a></li>
+    <li><a href="/tr/rpg-maker-translation-guide/"><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></a></li>
+    <li><a href="/tr/unity-translation-guide/"><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></a></li>
+    <li><a href="/tr/unreal-engine-translation-guide/"><span data-lang="tr"><span lang="en">Unreal Engine</span> rehberi</span></a></li>
+    <li><a href="/tr/wolf-rpg-translation-guide/"><span data-lang="tr"><span lang="en">WOLF RPG</span> rehberi</span></a></li>
+    <li><a href="/tr/godot-translation-guide/"><span data-lang="tr"><span lang="en">Godot</span> rehberi</span></a></li>
+    <li><a href="/tr/kirikiri-translation-guide/"><span data-lang="tr"><span lang="en">KiriKiri</span> rehberi</span></a></li>
+    <li><a href="/tr/tyrano-translation-guide/"><span data-lang="tr"><span lang="en">TyranoBuilder</span> rehberi</span></a></li>
+    <li><a href="/tr/supported-engines/"><span data-lang="tr">Desteklenen motorlar</span></a></li>
+    <li><a href="/tr/live-ocr-image-studio-guide/"><span data-lang="tr">Canlı <span lang="en">OCR</span> &amp; Görsel Stüdyo</span></a></li>
+    <li><a href="/tr/ai-ollama-setup-guide/"><span data-lang="tr"><span lang="en">AI</span> &amp; <span lang="en">Ollama</span> rehberi</span></a></li>
+    <li><a href="/tr/save-editor-guide/"><span data-lang="tr">Kayıt Düzenleyici rehberi</span></a></li>
+    <li><a href="/tr/joiplay-android-translation-guide/"><span data-lang="tr"><span lang="en">JoiPlay Android</span> rehberi</span></a></li>
+    <li><a href="/tr/renpy-unlock-gallery-guide/"><span data-lang="tr"><span lang="en">Ren'Py</span> Galeri &amp; Konsol</span></a></li>
+    <li><a href="/tr/rpg-maker-cheat-menu-guide/"><span data-lang="tr"><span lang="en">RPG Maker F10</span> Yardımcısı</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="tr">Kapat</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在 Windows 上翻译选中文本与 Discord 消息 — LexiDictate</title>
+<meta name="description" content="使用 LexiDictate 在任意 Windows 应用中划词翻译（Alt + Q）、原位替换 Discord 与聊天框草稿（Alt + W），或语音直译 14 种语言。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/translate-anywhere-windows-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="在 Windows 任意应用中翻译选中文本与 Discord 消息">
+<meta property="og:description" content="免费 Windows 快捷键翻译器，支持 Discord、WhatsApp、浏览器、PDF 与桌面应用：Alt + Q 悬浮卡片、Alt + W 原位聊天替换与 14 语语音翻译。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="LexiDictate 适用于 Windows 的屏幕即时翻译与聊天框原位替换">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="在 Windows 任意应用中翻译选中文本与 Discord 消息">
+<meta name="twitter:description" content="在 Windows 上按 Alt + Q 随处阅读外语消息，按 Alt + W 原位翻译替换正在输入的内容，或直接语音翻译为 14 种语言。">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "在 Windows 任意应用中翻译选中文本与 Discord 消息",
+      "description": "如何使用免费的 LexiDictate 在任意桌面应用中用 Alt + Q 翻译选中文本、用 Alt + W 原位替换 Discord、Slack 或 WhatsApp 中键入的消息，以及语音直译 14 种语言。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/",
+      "image": "https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "LexiDictate",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-dictate/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LexiDictate",
+          "item": "https://lexiapps.dev/zh-hans/lexi-dictate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "随处翻译指南",
+          "item": "https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "在 Windows 上如何不借助机器人直接翻译 Discord 消息？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 Discord 桌面应用中选中任意消息，点击悬浮小图标或按 Alt + Q，即可在不抢占焦点的小巧卡片中查看译文。若要用外语回复，直接在 Discord 聊天框里用母语打字，按回车发送前按下 Alt + W 即可原位替换你的草稿。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "按 Alt + W 会不小心把我的 Discord 或 WhatsApp 消息直接发出去吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。LexiDictate 替换文本后绝不会按 Enter。哪怕你的剪贴板里正存着图片或文件而需要走多行 Unicode 回退模式，它也会使用 Shift + Enter，确保聊天消息不会提前发送，并且按 Ctrl + Z 即可还原原文。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "每次选中文本时，LexiDictate 都会调用 API 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。选中文本仅显示悬浮小图标（若已启用），不发起任何 API 请求。只有当你点击图标或按下 Alt + Q / Alt + W 时才会发送翻译请求，且重复查询会直接命中 20 条内存缓存。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Alt + Q 和 Alt + W 可以翻译到不同的目标语言吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。两个快捷键各自拥有独立的目标语言设置，覆盖 14 种受支持语言。例如你可以把 Alt + Q 设为将收到的英文消息译为母语，把 Alt + W 设为把你打出的回复译为英文——或在 Alt + W 上启用双向自动翻译。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "LexiDictate 可以作为 Windows 11 上的 QTranslate 替代品吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "就跨 Windows 应用的快捷键弹窗翻译与原位文本替换而言，是的。与经典 QTranslate 不同，LexiDictate 使用你自己的 Gemini API 密钥，带来更自然、贴合语境的聊天语气，并整合了系统级语音听写与 14 语语音翻译。不过如果你需要内置词典查询、文本朗读或免 API 密钥的多引擎切换，QTranslate 的侧重点有所不同。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果我在翻译期间切换窗口，或在超长文档中误按 Alt + W 会怎样？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "LexiDictate 在粘贴前会检查焦点与窗口身份。如果你在翻译进行中切换了窗口、点击别处或开始打字，它会把结果复制到剪贴板，而不会粘贴到错误的输入框。它还会拦截终端和文件资源管理器，并避免在大型多行文档中盲目执行 Ctrl + A。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，返回首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="主导航">
+      <a class="nav-home" href="/zh-hans/"><span aria-hidden="true">&larr;</span> <span data-lang="zh-hans">首页</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">应用</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/zh-hans/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">指南</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/zh-hans/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Ren'Py 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">RPG Maker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Unity 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">Unreal Engine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">WOLF RPG 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="zh-hans">Godot 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="zh-hans">KiriKiri 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="zh-hans">TyranoBuilder 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="zh-hans">GameMaker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="zh-hans">Twine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="zh-hans">全部 18 种引擎</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="zh-hans">实时 OCR 与图片工作室</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="zh-hans">免费 AI 与 Ollama 设置</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="zh-hans">存档编辑器与工具</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="zh-hans">Ren'Py 画廊与控制台</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="zh-hans">RPG Maker F10 助手</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="zh-hans">游戏字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="zh-hans">JoiPlay Android 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="zh-hans">游戏翻译工具对比</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="zh-hans">日文游戏汉化</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/zh-hans/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">IDM 与下载管理器</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">M3U8、HLS 与 blob 视频</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Real-Debrid 与网盘站点</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">yt-dlp 与 aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">断点续传与批量下载</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/zh-hans/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Windows 语音输入</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/zh-hans/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">语音输入工具对比</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="zh-hans">所有应用</span></span>
+                <a class="dd__item" href="/zh-hans/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">安装帮助</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">支持我们</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="加入 Discord 社区">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps 的 itch.io 页面">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="在 Patreon 上支持">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">设置</span></span>
+      <button type="button" class="dd__btn" aria-label="语言">
+        <span id="lang-cur">中文</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/translate-anywhere-windows-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/translate-anywhere-windows-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/translate-anywhere-windows-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/translate-anywhere-windows-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/translate-anywhere-windows-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/translate-anywhere-windows-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/translate-anywhere-windows-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/translate-anywhere-windows-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="主题色">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-dictate/" lang="en">LexiDictate</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">随处翻译指南</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> Windows 10 &amp; 11 <span>/</span> Discord 与桌面翻译</span></p>
+          <h1 id="g-title">
+            <span class="h1-kw"><span data-lang="zh-hans">在电脑上翻译 Discord 消息、快捷键划词翻译、Windows 11 上的 QTranslate 替代方案</span></span>
+            <span data-lang="zh-hans">在 Windows 任意应用中翻译选中文本与聊天消息<em>。</em></span>
+          </h1>
+          <p class="sec__lede" data-lang="zh-hans">Discord、Slack、WhatsApp 桌面版、PDF 阅读器和游戏启动器都没有内置翻译按钮。<strong>LexiDictate</strong> 提供三组轻量级系统全局快捷键——<code>Alt + Q</code> 阅读任意选中文本、<code>Alt + W</code> 直接在聊天框内原位替换你打出的文字，以及语音直译 14 种语言——免费使用，无需 Lexi 账号。</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="zh-hans">下文关于 LexiDictate 的每项细节均核对自 Windows 应用源码；工具对比信息核查于 2026 年十二月 4 日。</span>
+          </p>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener"><span data-lang="zh-hans">下载 LexiDictate（免费）</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/zh-hans/windows-voice-typing-guide/"><span data-lang="zh-hans">语音输入设置</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#workflows"><span data-lang="zh-hans">3 种工作流</span></a>
+            <a href="#apps"><span data-lang="zh-hans">Discord 与桌面应用</span></a>
+            <a href="#setup"><span data-lang="zh-hans">设置与安全防护</span></a>
+            <a href="#compare"><span data-lang="zh-hans">对比其他工具</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <!-- 1. Three translation workflows -->
+        <section class="g-block g-prose" aria-labelledby="workflows">
+          <h2 id="workflows"><span data-lang="zh-hans">无需切换标签页的三种翻译方式</span></h2>
+          <p data-lang="zh-hans">三种工作流共用你自己的 Google AI Studio（Gemini）API 密钥池，完整保留聊天语气与表情符号，且绝不抢占当前活动应用的焦点：</p>
+
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">1. 阅读任意文本（Alt + Q）</span></span>
+              <p data-lang="zh-hans">在 Discord、PDF、浏览器或桌面应用中选中文本，然后点击悬浮小图标——或按 <code>Alt + Q</code>。小巧的卡片随即弹出，提供一键<strong>复制</strong>、<strong>替换</strong>（在可编辑输入框内）以及在全部 14 种语言中保留所选语言的方向切换。仅选中文本不会发出任何 API 请求，重复查询直接走 20 条 RAM 缓存。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">2. 聊天框原位替换（Alt + W）</span></span>
+              <p data-lang="zh-hans">在 Discord、WhatsApp、Slack 或邮件输入框中用母语打好回复，按下 <code>Alt + W</code>。LexiDictate 会翻译你选中的文字——未选中时则自动读取整个紧凑消息框（最多 1,500 字符）——直接原位粘贴替换，并短暂显示 <code>Translated (Ctrl+Z to undo)</code> 提示条。开启可选的<strong>双向自动翻译</strong>后，若文本已是目标语言还会自动反向翻译。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">3. 说 1 种语言，输出 14 种语言</span></span>
+              <p data-lang="zh-hans">通过托盘或弹窗右键菜单将听写模式切换为<strong>翻译</strong>，选择英语、德语、日语、西班牙语、法语、韩语、俄语、中文或另外 6 种语言。按住 <code>Right Alt</code>（或按一下 <code>F9</code>），用母语自然开口，即可将流畅的目标语言文本直接贴入当前输入框。</p>
+            </div>
+          </div>
+
+          <figure class="frame g-fig" style="margin-top:26px;">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/lexi-dictate/assets/screenshots/translate-workflow-en.png" data-lightbox>
+              <img src="/lexi-dictate/assets/screenshots/translate-workflow-en.png" width="720" height="540" loading="lazy" decoding="async" alt="LexiDictate 英文界面，展示带替换和复制按钮的 Alt + Q 翻译卡片、Alt + W 原位撤销提示与实时语音胶囊">
+            </a>
+            <figcaption>
+              <span data-lang="zh-hans">英文界面实拍——Alt + Q 悬浮卡片（含替换与复制）、Alt + W 原位提示条与实时语音胶囊</span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 2. Where it shines -->
+        <section class="g-block g-prose" aria-labelledby="apps">
+          <h2 id="apps"><span data-lang="zh-hans">快捷键翻译最实用的场景</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">Discord 与游戏社区</span></h3>
+              <p data-lang="zh-hans">无需安装服务器机器人，也不用切回网页版 Discord，直接用 <code>Alt + Q</code> 读懂国际服务器讨论。用母语写好回复后按 <code>Alt + W</code> 原位替换，确认无误再自己按回车发送。进入全屏游戏时，游戏模式会自动暂停快捷键。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">WhatsApp、Slack 与 Teams</span></h3>
+              <p data-lang="zh-hans">通用于桌面 Electron 及原生聊天软件。多行 Unicode 回退模式会发送 <code>Shift + Enter</code> 而非单独的 <code>Enter</code>，确保长回复不会被半途发出去，同时完整保留表情符号代理对。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">PDF、文档与游戏启动器</span></h3>
+              <p data-lang="zh-hans">浏览器插件一离开 Chrome 或 Edge 就失效了。LexiDictate 可以用完全相同的快捷键翻译 Steam、itch.io、PDF 阅读器、Notion、Obsidian 和桌面邮件客户端中选中的片段。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">支持 14 种语言</span></h3>
+              <p data-lang="zh-hans">英语、土耳其语、德语、法语、西班牙语、意大利语、俄语、日语、韩语、简体中文、阿拉伯语、葡萄牙语、荷兰语和波兰语——<code>Alt + Q</code> 阅读与 <code>Alt + W</code> 写作支持分别设置独立的目标语言。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Settings & built-in safety -->
+        <section class="g-block g-prose" aria-labelledby="setup">
+          <h2 id="setup"><span data-lang="zh-hans">自定义快捷键与内置安全防护</span></h2>
+          <p data-lang="zh-hans">两组翻译快捷键均可自定义为任意按键或组合键，也可以彻底关闭（关闭后 LexiDictate 不再拦截这些按键，其他 Windows 应用可正常接收）。</p>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/lexi-dictate/assets/screenshots/general-translate-en.png" data-lightbox>
+              <img src="/lexi-dictate/assets/screenshots/general-translate-en.png" width="880" height="630" loading="lazy" decoding="async" alt="LexiDictate 常规设置界面，显示划词翻译、原位翻译替换、独立目标语言以及双向自动翻译选项">
+            </a>
+            <figcaption>
+              <span data-lang="zh-hans">设置 &rarr; 常规——配置 Alt + Q 阅读语言、Alt + W 原位写作语言、整框读取与双向自动翻译</span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+
+          <ul class="notes" style="margin-top:20px;">
+            <li><span data-lang="zh-hans"><strong>焦点与输入防护：</strong>如果在 <code>Alt + W</code> 翻译过程中你切换了窗口、点击别处或开始打字，LexiDictate 会取消粘贴，改为把译文存入剪贴板。</span></li>
+            <li><span data-lang="zh-hans"><strong>大文档与终端防护：</strong>未选中文本时的自动整框读取仅在紧凑输入框内运行（上限 1,500 字符）；大型多行编辑器、终端和文件资源管理器均受保护，避免误触发 <code>Ctrl + A</code>。</span></li>
+            <li><span data-lang="zh-hans"><strong>剪贴板与 <code>Esc</code> 友好：</strong>临时剪贴板操作附带 Windows 历史排除标记，保持 <code>Win + V</code> 干净整洁；按 <code>Esc</code> 可取消正在进行的翻译，而被动划词图标绝不会拦截其他应用中的 <code>Esc</code>。</span></li>
+          </ul>
+        </section>
+
+        <!-- 4. Honest comparison -->
+        <section class="g-block" aria-labelledby="compare" style="max-width:1160px;">
+          <h2 id="compare"><span data-lang="zh-hans">LexiDictate 对比 QTranslate、浏览器扩展与 Discord 机器人</span></h2>
+          <p class="cmp-table-hint"><span data-lang="zh-hans">依据官方工具说明与 LexiDictate 源码核查于 2026 年十二月 4 日，按你的工作习惯选择即可。</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Windows 文本翻译方案横向对比表" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">对比维度</span></th>
+                  <th scope="col" class="is-lexi" lang="en">LexiDictate</th>
+                  <th scope="col" lang="en">QTranslate</th>
+                  <th scope="col"><span data-lang="zh-hans">浏览器扩展</span></th>
+                  <th scope="col"><span data-lang="zh-hans">Discord 机器人</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">适用场景</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">所有 Windows 桌面应用（Discord、WhatsApp、Slack、浏览器、PDF、Word）</span></td>
+                  <td><span data-lang="zh-hans">通过全局快捷键（<code>Ctrl + Q</code>、双击 <code>Ctrl</code>）覆盖所有 Windows 桌面应用</span></td>
+                  <td><span data-lang="zh-hans">仅限该浏览器内的网页</span></td>
+                  <td><span data-lang="zh-hans">仅限 Discord 内部（且需服务器允许该机器人或用户应用）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">翻译并替换已键入草稿</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">支持——<code>Alt + W</code> 替换选中文字或整个紧凑输入框，保留语气/表情，<code>Ctrl + Z</code> 撤销</span></td>
+                  <td><span data-lang="zh-hans">支持——通过所选翻译服务替换高亮文本</span></td>
+                  <td><span data-lang="zh-hans">视具体扩展而定；仅限浏览器输入框</span></td>
+                  <td><span data-lang="zh-hans">无输入框原位替换；需依赖斜杠命令或消息表情反应</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">语音听写与语音翻译</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">内置——用母语说话，直接粘贴为 14 种语言</span></td>
+                  <td><span data-lang="zh-hans">无语音转文字（内置文本朗读与词典）</span></td>
+                  <td><span data-lang="zh-hans">很少内置</span></td>
+                  <td><span data-lang="zh-hans">不支持</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">引擎与费用</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">免费应用；使用自有 Google AI Studio（Gemini）API 密钥（多密钥 429 密钥池）</span></td>
+                  <td><span data-lang="zh-hans">免费；可在 Google、Bing、DeepL、Yandex 等引擎间切换</span></td>
+                  <td><span data-lang="zh-hans">免费或免费增值，视具体扩展而定</span></td>
+                  <td><span data-lang="zh-hans">免费额度限制或按月付费的机器人套餐</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cmp-table-hint" style="margin-top:12px;"><span data-lang="zh-hans">相关内容：<a href="/zh-hans/voice-dictation-comparison/">对比 LexiDictate 与 Wispr Flow、Win + H 及 Handy</a> &middot; <a href="/zh-hans/windows-voice-typing-guide/">Windows 语音输入设置指南</a>。</span></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="zh-hans">常见问题 <span>/</span> 随处翻译</span></p>
+          <h2 id="faq-title"><span data-lang="zh-hans">简短解答<em>。</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="zh-hans">在 Windows 上如何不借助机器人直接翻译 Discord 消息？</span></summary>
+            <p data-lang="zh-hans">在 Discord 桌面应用中选中任意消息，点击悬浮小图标或按 <code>Alt + Q</code>，即可在不抢占焦点的小巧卡片中查看译文。若要用外语回复，直接在 Discord 聊天框里用母语打字，按回车发送前按下 <code>Alt + W</code> 即可原位替换你的草稿。</p>
+          </details>
+          <details>
+            <summary><span data-lang="zh-hans">按 Alt + W 会不小心把我的 Discord 或 WhatsApp 消息直接发出去吗？</span></summary>
+            <p data-lang="zh-hans">不会。LexiDictate 替换文本后绝不会按 Enter。哪怕你的剪贴板里正存着图片或文件而需要走多行 Unicode 回退模式，它也会使用 <code>Shift + Enter</code>，确保聊天消息不会提前发送，并且按 <code>Ctrl + Z</code> 即可还原原文。</p>
+          </details>
+          <details>
+            <summary><span data-lang="zh-hans">每次选中文本时，LexiDictate 都会调用 API 吗？</span></summary>
+            <p data-lang="zh-hans">不会。选中文本仅显示悬浮小图标（若已启用），不发起任何 API 请求。只有当你点击图标或按下 <code>Alt + Q</code> / <code>Alt + W</code> 时才会发送翻译请求，且重复查询会直接命中 20 条内存缓存。</p>
+          </details>
+          <details>
+            <summary><span data-lang="zh-hans">Alt + Q 和 Alt + W 可以翻译到不同的目标语言吗？</span></summary>
+            <p data-lang="zh-hans">可以。两个快捷键各自拥有独立的目标语言设置，覆盖 14 种受支持语言。例如你可以把 <code>Alt + Q</code> 设为将收到的英文消息译为母语，把 <code>Alt + W</code> 设为把你打出的回复译为英文——或在 <code>Alt + W</code> 上启用双向自动翻译。</p>
+          </details>
+          <details>
+            <summary><span data-lang="zh-hans">LexiDictate 可以作为 Windows 11 上的 QTranslate 替代品吗？</span></summary>
+            <p data-lang="zh-hans">就跨 Windows 应用的快捷键弹窗翻译与原位文本替换而言，是的。与经典 QTranslate 不同，LexiDictate 使用你自己的 Gemini API 密钥，带来更自然、贴合语境的聊天语气，并整合了系统级语音听写与 14 语语音翻译。不过如果你需要内置词典查询、文本朗读或免 API 密钥的多引擎切换，QTranslate 的侧重点有所不同。</p>
+          </details>
+          <details>
+            <summary><span data-lang="zh-hans">如果我在翻译期间切换窗口，或在超长文档中误按 Alt + W 会怎样？</span></summary>
+            <p data-lang="zh-hans">LexiDictate 在粘贴前会检查焦点与窗口身份。如果你在翻译进行中切换了窗口、点击别处或开始打字，它会把结果复制到剪贴板，而不会粘贴到错误的输入框。它还会拦截终端和文件资源管理器，并避免在大型多行文档中盲目执行 <code>Ctrl + A</code>。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="zh-hans">一个快捷键，在任意 Windows 应用中随处翻译<em>。</em></span></h2>
+          <p data-lang="zh-hans">免费适用于 Windows 10 和 11（64 位）——Alt + Q 阅读卡片、Alt + W 聊天框原位替换、14 语语音听写、游戏模式与 DPAPI 加密 Gemini 密钥。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="zh-hans">下载 Windows 版</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/zh-hans/lexi-dictate/">
+              <span data-lang="zh-hans">关于 <span lang="en">LexiDictate</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/zh-hans/voice-dictation-comparison/">
+              <span data-lang="zh-hans">对比语音输入工具</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-dictate/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

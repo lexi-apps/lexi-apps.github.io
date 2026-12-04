@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="es" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtítulos de video y audio (Whisper) — Lexi Game Translator</title>
+<meta name="description" content="Genera y traduce subtítulos .srt de videos y audio sin conexión con Whisper + FFmpeg locales, o traduce archivos .srt/.vtt existentes gratis en Basic.">
+<link rel="canonical" href="https://lexiapps.dev/es/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/game-video-audio-subtitle-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/game-video-audio-subtitle-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Subtítulos de video y audio (Whisper) — Lexi Game Translator">
+<meta property="og:description" content="Genera subtítulos .srt sin conexión desde videos y voces del juego con Whisper + FFmpeg locales, o traduce subtítulos .srt y .vtt gratis en Basic.">
+<meta property="og:url" content="https://lexiapps.dev/es/game-video-audio-subtitle-guide/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Generador local de subtítulos de video y audio con Whisper en Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Subtítulos de video y audio (Whisper) — Lexi Game Translator">
+<meta name="twitter:description" content="Crea y traduce subtítulos .srt de cinemáticas y audio localmente con Whisper + FFmpeg, o traduce archivos .srt/.vtt existentes gratis en Basic.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Cómo generar y traducir subtítulos de video y audio de juegos sin conexión con Whisper local",
+      "description": "Guía paso a paso para crear subtítulos .srt sin conexión a partir de cinemáticas y archivos de voz del juego (.mp4, .webm, .ogv, .mkv, .mp3, .ogg, .wav, .flac) usando Whisper + FFmpeg bajo demanda verificados con SHA-256 en Lexi Pro, y traducir archivos .srt/.vtt existentes gratis en Basic.",
+      "inLanguage": "es",
+      "url": "https://lexiapps.dev/es/game-video-audio-subtitle-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/es/game-video-audio-subtitle-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/es/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/es/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guía de subtítulos de video y audio de juegos",
+          "item": "https://lexiapps.dev/es/game-video-audio-subtitle-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Qué es gratis en Basic frente a lo que requiere Lexi Pro para los subtítulos de juegos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Traducir archivos de subtítulos .srt y .vtt ya existentes dentro de la carpeta del juego (incluidos archivos .rpa en Ren'Py) es gratis para siempre en Basic, con conservación de marcas de tiempo y protección de propiedad. Generar subtítulos .srt nuevos desde archivos de video o audio con el subtitulador local Whisper + FFmpeg requiere Lexi Pro ($19.99 de pago único De por vida o $6/mes en Patreon, con una prueba gratuita única de 3 días de Pro por equipo)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué formatos de archivo de video y audio admite Whisper local?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi escanea la carpeta del juego seleccionada buscando archivos de video (.mp4, .webm, .ogv, .mkv) y de audio (.mp3, .ogg, .wav, .flac). Antes de transcribir, FFmpeg convierte el archivo elegido en un WAV mono temporal de 16 kHz que se elimina automáticamente en cuanto la tarea termina, falla o se cancela."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Lexi sube los videos o archivos de voz de mi juego a la nube?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. La transcripción de voz a texto se ejecuta localmente en tu PC mediante whisper-cli (whisper.cpp) y FFmpeg. No se descarga nada hasta que pulsas explícitamente Instalar Whisper + FFmpeg, y los archivos de modelo ggml descargados se verifican con sumas de comprobación SHA-256 fijadas. Si además eliges Ollama, LM Studio o llama.cpp locales para traducir, todo el flujo permanece sin conexión."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué modelos de Whisper puedo usar y cuánto ocupan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Puedes elegir base (~142 MB) para ejecuciones más rápidas o small (~466 MB) para mayor precisión directamente en la app. El catálogo interno también admite medium (~1,530 MB) con verificación SHA-256 y reconoce modelos ggml-*.bin compatibles colocados en el directorio de caché local de Whisper."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Traducir subtítulos sobrescribirá archivos .srt oficiales o editados a mano?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Los subtítulos traducidos se escriben en una subcarpeta de idioma (carpeta/idioma/nombre.srt o .vtt) junto a un manifiesto de propiedad SHA-256 .lexi_subtitles.json. Lexi solo actualiza archivos que generó previamente y que no hayan sido editados a mano; los subtítulos oficiales del juego y tus ediciones manuales quedan intactos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Puedo cancelar limpiamente una transcripción larga de Whisper?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Tanto FFmpeg como whisper-cli se ejecutan dentro de un Windows Job Object administrado. Al pulsar Cancelar se cierra limpiamente el árbol de procesos en segundo plano y se borran los archivos WAV temporales."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/es/" aria-label="Lexi Apps, volver al inicio" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Principal">
+      <a class="nav-home" href="/es/"><span aria-hidden="true">&larr;</span> <span data-lang="es">Inicio</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="es">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/es/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/es/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/es/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="es">Guías</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/es/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="es">Guía de Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="es">Guía de RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="es">Guía de Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="es">Guía de Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="es">Guía de WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="es">Guía de Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="es">Guía de KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="es">Guía de TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="es">Guía de GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="es">Guía de Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="es">Los 18 motores</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="es">OCR en vivo y Estudio de imágenes</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="es">Configuración gratuita de AI y Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="es">Editor de partidas y herramientas</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="es">Galería y consola de Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="es">Asistente F10 de RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/es/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="es">Subtítulos de juegos (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="es">Guía de JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="es">Comparativa de traductores de juegos</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/es/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="es">Juegos japoneses al español</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/es/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="es">IDM y gestores de descargas</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/es/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="es">Videos M3U8, HLS y blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/es/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="es">Real-Debrid y servidores</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/es/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="es">GUI de yt-dlp y aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/es/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="es">Reanudar y descargas por lotes</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/es/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="es">Escritura por voz en Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/es/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="es">Traducir en cualquier lugar (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/es/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="es">Comparativa de dictado por voz</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="es">Todas las apps</span></span>
+                <a class="dd__item" href="/es/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="es">Ayuda de instalación</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="es">Apoyo</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Únete a la comunidad de Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps en itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Apoya en Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="es">Ajustes</span></span>
+      <button type="button" class="dd__btn" aria-label="Idioma">
+        <span id="lang-cur">ES</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/game-video-audio-subtitle-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/game-video-audio-subtitle-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/game-video-audio-subtitle-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/game-video-audio-subtitle-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/game-video-audio-subtitle-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/game-video-audio-subtitle-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/game-video-audio-subtitle-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/game-video-audio-subtitle-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Color de acento">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Ruta de navegación">
+            <p class="g-crumbs"><a href="/es/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="es">Guía de subtítulos de video y audio de juegos</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="es">Guía <span>/</span> Whisper local + FFmpeg y SRT/VTT</span></p>
+          <h1 id="g-title"><span data-lang="es">Genera y traduce subtítulos de video y audio del juego sin conexión<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="es">Muchos juegos incluyen cinemáticas con voz, videos de introducción o clips de audio que nunca aparecen en los scripts. <strong>Lexi Game Translator</strong> cubre ambos flujos: traducir archivos de subtítulos <code>.srt</code> y <code>.vtt</code> existentes gratis en <strong>Basic</strong>, y transcribir videos o audio del juego directamente a subtítulos <code>.srt</code> traducidos sin conexión con <strong>Whisper + FFmpeg</strong> bajo demanda verificados con SHA-256 en <strong>Lexi Pro</strong>.</p>
+          <nav class="g-toc" aria-label="En esta página">
+            <a href="#modes"><span data-lang="es">Basic frente a Pro</span></a>
+            <a href="#formats"><span data-lang="es">Formatos y modelos</span></a>
+            <a href="#steps"><span data-lang="es">Paso a paso</span></a>
+            <a href="#existing"><span data-lang="es">SRT / VTT existentes</span></a>
+            <a href="#limits"><span data-lang="es">Límites honestos</span></a>
+            <a href="#faq"><span data-lang="es">Preguntas frecuentes</span></a>
+          </nav>
+        </header>
+
+        <!-- 1. Basic vs Pro -->
+        <section class="g-block g-prose" aria-labelledby="modes">
+          <h2 id="modes"><span data-lang="es">Dos flujos de subtítulos: Basic gratis frente a Whisper en Lexi Pro</span></h2>
+          <p data-lang="es">Antes de instalar nada adicional, comprueba si tu juego ya incluye archivos de subtítulos o si solo contiene video y audio de voz sin texto:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Traducción de <code>.srt</code> / <code>.vtt</code> existentes (gratis en Basic)</span></h3>
+              <p data-lang="es">Detecta automáticamente archivos <code>.srt</code> y WebVTT (<code>.vtt</code>) sueltos en las carpetas del juego, así como archivos <code>.srt</code> dentro de archivos <code>.rpa</code> de Ren'Py cuando el juego los referencia. Mantiene las marcas de tiempo idénticas byte por byte y escribe copias traducidas en <code>&lt;folder&gt;/&lt;language&gt;/&lt;name&gt;.srt</code> sin sobrescribir subtítulos oficiales ni editados a mano.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Transcripción local con Whisper + FFmpeg (Lexi Pro)</span></h3>
+              <p data-lang="es">Cuando una cinemática o un clip de voz no tiene ningún archivo de subtítulos, <strong>Lexi Pro</strong> ejecuta <code>ffmpeg</code> y <code>whisper-cli</code> (<code>whisper.cpp</code>) localmente en tu PC para generar una transcripción <code>.srt</code> en UTF-8 y la traduce al instante usando tu motor activo (gratuito sin clave, IA en la nube u Ollama sin conexión).</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="es">¿Quieres probar primero el flujo local de Whisper? Cada PC dispone de una <strong>prueba gratuita única de 3 días de Lexi Pro</strong> sin necesidad de tarjeta, o puedes ganar días Pro adicionales en <strong>Acerca de &rarr; Invitaciones</strong>.</p>
+        </section>
+
+        <!-- 2. Supported media formats & models -->
+        <section class="g-block g-prose" aria-labelledby="formats">
+          <h2 id="formats"><span data-lang="es">Extensiones multimedia compatibles, modelos y seguridad</span></h2>
+          <p data-lang="es">El subtitulador local Whisper mantiene ligero el instalador base: ni <code>whisper-cli</code>, ni <code>ffmpeg</code> ni los pesos de los modelos vienen incluidos por defecto, y no se descarga nada hasta que pulsas <strong>Instalar Whisper + FFmpeg</strong>.</p>
+          <ul class="notes">
+            <li><span data-lang="es"><strong>Formatos de video:</strong> <code>.mp4</code>, <code>.webm</code>, <code>.ogv</code>, <code>.mkv</code>.</span></li>
+            <li><span data-lang="es"><strong>Formatos de audio:</strong> <code>.mp3</code>, <code>.ogg</code>, <code>.wav</code>, <code>.flac</code>.</span></li>
+            <li><span data-lang="es"><strong>Modelos ggml verificados con SHA-256:</strong> <code>base</code> (~142 MB, rápido) y <code>small</code> (~466 MB, mayor precisión) se pueden elegir directamente en la interfaz; el catálogo interno también verifica <code>medium</code> (~1,530 MB) y detecta archivos <code>ggml-*.bin</code> compatibles colocados en tu carpeta de caché local de Whisper.</span></li>
+            <li><span data-lang="es"><strong>Gestión limpia de procesos y archivos temporales:</strong> El audio se convierte en un WAV mono temporal de 16 kHz dentro de una carpeta temporal aislada que siempre se borra al finalizar, fallar o cancelar. Los subprocesos se ejecutan dentro de un Windows Job Object para que pulsar <strong>Cancelar</strong> detenga limpiamente tanto <code>ffmpeg</code> como <code>whisper-cli</code>.</span></li>
+          </ul>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="es">Genera y traduce un archivo de video o audio del juego, paso a paso</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="es">Selecciona la carpeta del juego y abre Herramientas &rarr; En juego y mods</span></h3>
+              <p data-lang="es">Carga la carpeta de tu juego en <strong>Lexi Game Translator</strong>, elige el idioma de destino y el motor de traducción en las pestañas Resumen / Traducción, luego abre <strong>Herramientas &rarr; En juego y mods</strong> y busca la tarjeta <strong>Subtitulador local de audio/video Whisper</strong>.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/18_whisper_subtitles.webp" data-lightbox>
+                  <img src="/img/guides/18_whisper_subtitles.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Panel del Subtitulador local de audio/video Whisper en Lexi Game Translator mostrando el escáner multimedia, selector de modelo y el botón Generar y traducir .srt">
+                </a>
+                <figcaption>
+                  <span data-lang="es">Herramientas &rarr; En juego y mods: Subtitulador local de audio/video Whisper con instalación en un clic, selector de modelo y control para cancelar</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Pulsa Analizar multimedia e instala Whisper + FFmpeg una sola vez</span></h3>
+              <p data-lang="es">Pulsa <strong>Analizar multimedia</strong> para listar cada archivo de video y audio compatible dentro de la carpeta del juego junto con el estado de si ya existe un <code>.srt</code> o <code>.vtt</code> a su lado. Si la etiqueta indica que aún no está instalado, elige <code>base</code> o <code>small</code> y pulsa <strong>Instalar Whisper + FFmpeg</strong> una vez. Lexi descarga los archivos oficiales con protección contra zip-slip y verifica el hash SHA-256 del modelo en tu caché local.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Elige un clip y pulsa Generar y traducir .srt</span></h3>
+              <p data-lang="es">Selecciona en la lista la cinemática o el archivo de voz y pulsa <strong>Generar y traducir .srt</strong>. Primero, <code>ffmpeg</code> extrae una pista mono limpia de 16 kHz; segundo, <code>whisper-cli</code> escribe un <code>.srt</code> de origen en UTF-8 junto al archivo multimedia; tercero, Lexi traduce cada subtítulo a <code>&lt;folder&gt;/&lt;language&gt;/&lt;name&gt;.srt</code> usando el motor y la caché de traducción que hayas configurado.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Revisa líneas repetidas con MT difusa y control Regex</span></h3>
+              <p data-lang="es">Como los subtítulos generados comparten la misma caché de traducción que el resto del proyecto, puedes revisar frases recurrentes, pulir terminología entre archivos o ejecutar comprobaciones por lotes con <strong>Copias de seguridad y memoria &rarr; Caché y transferencia &rarr; Memoria de traducción difusa</strong> y las herramientas integradas de <strong>Calidad y edición</strong>.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/19_fuzzy_tm_regex.webp" data-lightbox>
+                  <img src="/img/guides/19_fuzzy_tm_regex.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Panel de Memoria de traducción difusa y Buscar y reemplazar con Regex en Lexi Game Translator">
+                </a>
+                <figcaption>
+                  <span data-lang="es">Memoria de traducción difusa y control Regex: reutiliza líneas coincidentes de la memoria y aplica correcciones masivas con limpieza</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Existing SRT/VTT protection details -->
+        <section class="g-block g-prose" aria-labelledby="existing">
+          <h2 id="existing"><span data-lang="es">Cómo protege Lexi los archivos de subtítulos <code>.srt</code> y <code>.vtt</code> existentes</span></h2>
+          <p data-lang="es">Cuando un juego ya incluye subtítulos <code>.srt</code> o WebVTT (<code>.vtt</code>), no necesitas Whisper en absoluto: la traducción estándar de subtítulos se ejecuta automáticamente como parte de la traducción normal del proyecto en <strong>Basic</strong>:</p>
+          <pre class="g-code"><code>1
+<span class="t">00:00:04,200 --&gt; 00:00:07,650</span>
+Hold the gate until the signal fires!</code></pre>
+          <ul class="notes">
+            <li><span data-lang="es"><strong>Tiempos y encabezados sin pérdida:</strong> Los números de subtítulo, intervalos de tiempo, bloques WebVTT <code>WEBVTT</code> / <code>NOTE</code> / <code>STYLE</code> / <code>REGION</code> y ajustes de posición permanecen intactos. Cualquier <code>--&gt;</code> accidental dentro del texto traducido se corrige a <code>-&gt;</code> para no romper nunca las líneas de tiempo.</span></li>
+            <li><span data-lang="es"><strong>Manifiesto de propiedad (<code>.lexi_subtitles.json</code>):</strong> Lexi registra el hash SHA-256 de cada archivo de subtítulos que escribe. Si un juego ya trae su propia traducción para tu idioma de destino —o editas manualmente un <code>.srt</code> traducido— Lexi detecta el hash ajeno o editado y se niega a sobrescribirlo.</span></li>
+            <li><span data-lang="es"><strong>Guía de ritmo de estudio (AI Studio Pro):</strong> Al traducir subtítulos con el Motor AI Studio de Lexi Pro, Lexi añade pautas de ritmo para subtítulos (apuntando a un máximo de 20 caracteres/s, hasta 42 caracteres/línea y alineación estricta 1 a 1 sin fusionar bloques).</span></li>
+          </ul>
+        </section>
+
+        <!-- 5. Honest limits -->
+        <section class="g-block g-prose" aria-labelledby="limits">
+          <h2 id="limits"><span data-lang="es">Límites honestos que conviene conocer antes de empezar</span></h2>
+          <ul class="notes">
+            <li><span data-lang="es"><strong>Tiempo de procesamiento en CPU:</strong> <code>whisper-cli</code> local se ejecuta en tu PC sin servidores GPU en la nube. Las cinemáticas cortas terminan rápido con <code>base</code>, mientras que los videos largos de varios minutos o modelos mayores (<code>small</code> / <code>medium</code>) tardan bastante más según tu procesador.</span></li>
+            <li><span data-lang="es"><strong>Tiempo máximo por archivo:</strong> Cada trabajo de transcripción de Whisper tiene un límite estricto de 10 minutos (600 s en total entre la extracción de audio con FFmpeg, limitada a 300 s, y <code>whisper-cli</code>). Los vídeos largos —especialmente en CPU con <code>small</code> o <code>medium</code>— pueden agotar este tiempo; divide los archivos largos en clips más cortos o cambia a <code>base</code>.</span></li>
+            <li><span data-lang="es"><strong>Precisión del reconocimiento de voz:</strong> Música de fondo intensa, voces superpuestas, efectos de sonido o diálogos muy bajos pueden generar errores de transcripción. Una revisión rápida del <code>.srt</code> de origen generado antes o después de traducir mejora la claridad.</span></li>
+            <li><span data-lang="es"><strong>Compatibilidad del reproductor de video del juego:</strong> Generar un archivo <code>.srt</code> junto a un video ayuda en juegos cuyo motor carga subtítulos externos (como los cargadores de subtítulos de Ren'Py) o al ver cinemáticas en un reproductor externo. Si el motor de un juego ignora por completo los archivos <code>.srt</code> externos, usa <a href="/es/live-ocr-image-studio-guide/">OCR de pantalla en vivo</a> para subtítulos incrustados en imagen.</span></li>
+          </ul>
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="es">Uso personal y cómo compartir</span></h2>
+            <p data-lang="es">Genera y traduce subtítulos para tu uso personal. El doblaje, las cinemáticas y los guiones pertenecen al desarrollador del juego: pide permiso antes de compartir paquetes de subtítulos públicamente.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="es">Preguntas frecuentes <span>/</span> Subtítulos de juegos y Whisper</span></p>
+          <h2 id="faq-title"><span data-lang="es">Respuestas breves<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="es">¿Qué es gratis en Basic frente a lo que requiere Lexi Pro para los subtítulos de juegos?</span></summary>
+            <p data-lang="es">Traducir archivos de subtítulos <code>.srt</code> y <code>.vtt</code> ya existentes dentro de la carpeta del juego (incluidos archivos <code>.rpa</code> en Ren'Py) es gratis para siempre en Basic, con conservación de marcas de tiempo y protección de propiedad. Generar subtítulos <code>.srt</code> nuevos desde archivos de video o audio con el subtitulador local Whisper + FFmpeg requiere Lexi Pro ($19.99 de pago único De por vida o $6/mes en Patreon, con una prueba gratuita única de 3 días de Pro por equipo).</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Qué formatos de archivo de video y audio admite Whisper local?</span></summary>
+            <p data-lang="es">Lexi escanea la carpeta del juego seleccionada buscando archivos de video (<code>.mp4</code>, <code>.webm</code>, <code>.ogv</code>, <code>.mkv</code>) y de audio (<code>.mp3</code>, <code>.ogg</code>, <code>.wav</code>, <code>.flac</code>). Antes de transcribir, FFmpeg convierte el archivo elegido en un WAV mono temporal de 16 kHz que se elimina automáticamente en cuanto la tarea termina, falla o se cancela.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Lexi sube los videos o archivos de voz de mi juego a la nube?</span></summary>
+            <p data-lang="es">No. La transcripción de voz a texto se ejecuta localmente en tu PC mediante <code>whisper-cli</code> (<code>whisper.cpp</code>) y FFmpeg. No se descarga nada hasta que pulsas explícitamente <strong>Instalar Whisper + FFmpeg</strong>, y los archivos de modelo <code>ggml</code> descargados se verifican con sumas de comprobación SHA-256 fijadas. Si además eliges Ollama, LM Studio o llama.cpp locales para traducir, todo el flujo permanece sin conexión.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Qué modelos de Whisper puedo usar y cuánto ocupan?</span></summary>
+            <p data-lang="es">Puedes elegir <code>base</code> (~142 MB) para ejecuciones más rápidas o <code>small</code> (~466 MB) para mayor precisión directamente en la app. El catálogo interno también admite <code>medium</code> (~1,530 MB) con verificación SHA-256 y reconoce modelos <code>ggml-*.bin</code> compatibles colocados en el directorio de caché local de Whisper.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Traducir subtítulos sobrescribirá archivos .srt oficiales o editados a mano?</span></summary>
+            <p data-lang="es">No. Los subtítulos traducidos se escriben en una subcarpeta de idioma (<code>&lt;folder&gt;/&lt;language&gt;/&lt;name&gt;.srt</code> o <code>.vtt</code>) junto a un manifiesto de propiedad SHA-256 <code>.lexi_subtitles.json</code>. Lexi solo actualiza archivos que generó previamente y que no hayan sido editados a mano; los subtítulos oficiales del juego y tus ediciones manuales quedan intactos.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Puedo cancelar limpiamente una transcripción larga de Whisper?</span></summary>
+            <p data-lang="es">Sí. Tanto FFmpeg como <code>whisper-cli</code> se ejecutan dentro de un Windows Job Object administrado. Al pulsar <strong>Cancelar</strong> se cierra limpiamente el árbol de procesos en segundo plano y se borran los archivos WAV temporales.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="es">¿Listo para subtitular las cinemáticas de tu juego<em>?</em></span></h2>
+          <p data-lang="es">Descarga Lexi Game Translator para Windows 10 y 11: traducción gratuita en Basic para archivos .srt/.vtt existentes, más transcripción local con Whisper + FFmpeg en Lexi Pro (con prueba gratuita de 3 días).</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="/es/download/">
+              <span data-lang="es">Descargar para Windows</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/es/lexi-game-translator/">
+              <span data-lang="es">Acerca de <span lang="en">Lexi Game Translator</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/es/supported-engines/">
+              <span data-lang="es">Los 18 motores</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="es">Guías relacionadas</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/es/ai-ollama-setup-guide/"><span data-lang="es">Configuración gratuita de IA y Ollama local</span></a></h3>
+              <p data-lang="es">Combina la transcripción local de Whisper con Ollama, LM Studio o llama.cpp sin conexión para un flujo totalmente offline.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">OCR de pantalla en vivo y Estudio de imágenes</span></a></h3>
+              <p data-lang="es">Traduce subtítulos incrustados en video en vivo en pantalla o edita texto dibujado en CG y menús.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/renpy-translation-guide/"><span data-lang="es">Cómo traducir un juego de Ren'Py</span></a></h3>
+              <p data-lang="es">Traduce scripts de Ren'Py, archivos .rpa y subtítulos externos .srt de cinemáticas automáticamente.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/save-editor-guide/"><span data-lang="es">Editor de partidas y herramientas</span></a></h3>
+              <p data-lang="es">Edita partidas con copias SHA-256, unifica términos en 18 motores y gana días Pro con invitaciones.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/es/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+    <li><a href="/es/download/"><span data-lang="es">Descargar</span></a></li>
+    <li><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+    <li><a href="/es/supported-engines/"><span data-lang="es">Motores compatibles</span></a></li>
+    <li><a href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a></li>
+    <li><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a></li>
+    <li><a href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a></li>
+    <li><a href="/es/unreal-engine-translation-guide/"><span data-lang="es">Guía de Unreal Engine</span></a></li>
+    <li><a href="/es/godot-translation-guide/"><span data-lang="es">Guía de Godot</span></a></li>
+    <li><a href="/es/gamemaker-translation-guide/"><span data-lang="es">Guía de GameMaker</span></a></li>
+    <li><a href="/es/twine-translation-guide/"><span data-lang="es">Guía de Twine</span></a></li>
+    <li><a href="/es/game-video-audio-subtitle-guide/"><span data-lang="es">Subtítulos de juegos (Whisper)</span></a></li>
+    <li><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">OCR en vivo y Estudio de imágenes</span></a></li>
+    <li><a href="/es/save-editor-guide/"><span data-lang="es">Editor de partidas y herramientas</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="es">Cerrar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

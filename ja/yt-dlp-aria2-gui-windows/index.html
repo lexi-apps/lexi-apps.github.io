@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 向け無料 yt-dlp &amp; aria2 GUI（コマンド不要）</title>
+<meta name="description" content="yt-dlp、aria2c、FFmpeg、7-Zip を統合した Windows 無料 GUI。動画保存、クリップ切り出し、M4A/Opus 抽出、並列分割ダウンロードをコマンドなしで。">
+<link rel="canonical" href="https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Windows 向け無料 yt-dlp &amp; aria2 GUI（コマンド不要）">
+<meta property="og:description" content="Lexi Download Manager は yt-dlp、aria2c、FFmpeg、7-Zip を同梱した Windows GUI。視覚的な形式選択、クリップ切り出し、キュー、yt-dlp/aria2c 自動更新に対応。">
+<meta property="og:url" content="https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager：yt-dlp、aria2c、FFmpeg、7-Zip 向けの Windows 無料 GUI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Windows 向け無料 yt-dlp &amp; aria2 GUI（コマンド不要）">
+<meta name="twitter:description" content="yt-dlp、aria2c、FFmpeg、7-Zip 同梱の Windows 無料デスクトップ GUI。PATH 設定や PowerShell コマンド不要、yt-dlp と aria2c は自動更新。">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Windows 向け無料 yt-dlp & aria2 GUI（コマンド不要）",
+      "description": "Lexi Download Manager を yt-dlp、aria2c、FFmpeg、7-Zip の Windows 無料デスクトップ GUI として使う方法：視覚的な形式選択、クリップ切り出し、SponsorBlock、マルチパートキュー、BitTorrent に対応。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/",
+      "mainEntityOfPage": "https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ja/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/ja/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Windows 向け yt-dlp & aria2 GUI",
+          "item": "https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "yt-dlp、aria2c、FFmpeg、Python を個別にインストールする必要がありますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。Lexi Download Manager は yt-dlp、aria2c、LGPL ビルドの FFmpeg、7-Zip をひとつの Windows インストーラーに同梱しています。Python の導入、Windows の PATH 環境変数の編集、バイナリの手動取得は不要で、yt-dlp と aria2c はバックグラウンドで自動更新され、FFmpeg と 7-Zip は Lexi のリリースとともに更新されます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi の yt-dlp GUI はどの動画サイトと形式に対応していますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "内部で yt-dlp を使用しているため、1,000 以上の動画サイト、プレイリスト、チャンネルに対応しています。視覚的な Choose video format ピッカーで最大 4K 解像度やテレビ・編集ソフト向け H.264 互換プロファイルを選択でき、字幕取得、SponsorBlock 区間スキップ、開始・終了時刻によるクリップ切り出し、M4A / Opus 音声抽出も可能です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi は直接ファイル・ミラー・BitTorrent 用の aria2 GUI としても使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。Lexi は直接ファイル、マルチパートダウンロード、.torrent ファイル、マグネットリンクを aria2c およびマルチ接続ネイティブ HTTP エンジンで処理します。aria2.conf を書かずに、キュー管理、ピースビットフィールド進捗バー、リアルタイム速度グラフ、全体・個別速度制限、スケジュール、HTTP/HTTPS・SOCKS5 プロキシ対応（yt-dlp およびネイティブ HTTP エンジン経由；SOCKS4 は非対応）、さらに .onion リンク専用の Tor ルーティング（通常のダウンロードは Tor を経由しません）を利用できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "任意のカスタム yt-dlp / aria2c コマンドラインフラグを渡せますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。Lexi は普段使いのダウンロードを快適にするクリーンなデスクトップ GUI として設計されており、yt-dlp や aria2c の生のコマンドラインオプションをすべて露出しているわけではありません。自作シェルスクリプト、後処理フック、特殊な CLI フラグが必要な場合は、ターミナルから直接 yt-dlp や aria2c を実行する方が適しています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager はオープンソースですか？本当に無料ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Download Manager は広告・バンドル提案・有料機能制限なしの 100% 無料です。Lexi デスクトップアプリ本体はクローズドソースのフリーウェアですが、同梱されているオープンソースエンジン（yt-dlp、aria2c、FFmpeg LGPL、7-Zip）は元のライセンスを保持し、すべての GitHub Release に完全なソースアーカイブを併せて公開しています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi は macOS や Linux で動きますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。Lexi Download Manager は現在 Windows 10 および Windows 11（64 ビット）のみ対応しています。macOS、Linux、32 ビット版 Windows のビルドはありません。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホームに戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <a class="nav-home" href="/ja/"><span aria-hidden="true">←</span> <span data-lang="ja">ホーム</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">アプリ</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">ガイド</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">Godot ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ja">KiriKiri ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ja">TyranoBuilder ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ja">GameMaker ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ja">Twine ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ja">全18エンジン</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ja">ライブOCRと画像スタジオ</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ja">無料AIとOllamaの設定</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="ja">セーブエディターとツール</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="ja">Ren'Py ギャラリー &amp; コンソール</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="ja">RPG Maker F10 ヘルパー</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="ja">ゲーム字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="ja">JoiPlay Android ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="ja">ゲーム翻訳ツール比較</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="ja">日本語ゲームを英語に</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/ja/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">IDM・ダウンローダー比較</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">M3U8・HLS・blob 動画</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Real-Debrid とファイルホスター</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/ja/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">yt-dlp &amp; aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">レジュームと一括ダウンロード</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/ja/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Windows音声入力</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">どこでも翻訳（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">音声入力ツールの比較</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="ja">すべてのアプリ</span></span>
+                <a class="dd__item" href="/ja/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">インストールヘルプ</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="itch.io の Lexi Apps">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/yt-dlp-aria2-gui-windows/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/yt-dlp-aria2-gui-windows/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/yt-dlp-aria2-gui-windows/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/yt-dlp-aria2-gui-windows/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/yt-dlp-aria2-gui-windows/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/yt-dlp-aria2-gui-windows/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/yt-dlp-aria2-gui-windows/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="ja">yt-dlp &amp; aria2 GUI</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">ガイド <span>/</span> yt-dlp GUI <span>/</span> aria2 GUI <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="ja">Windows 向け無料 yt-dlp &amp; aria2 GUI<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="ja"><strong>Lexi Download Manager</strong> は <strong>yt-dlp</strong>、<strong>aria2c</strong>、<strong>FFmpeg</strong>、<strong>7-Zip</strong> をひとつのクリーンな Windows デスクトップ GUI に同梱しています。<code>PATH</code> 設定も PowerShell コマンドも不要で、<code>yt-dlp</code> / <code>aria2c</code> 自動更新付きの無料動画ダウンローダー GUI とマルチパート aria2 マネージャーをすぐ使えます。</p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="ja">インストール直後から使える</span></span>
+              <ul>
+                <li><span data-lang="ja">ひとつのインストーラーに <strong>yt-dlp</strong>、<strong>aria2c</strong>、LGPL <strong>FFmpeg</strong>、<strong>7-Zip</strong> を同梱。Python や手動設定は不要で、<code>yt-dlp</code> と <code>aria2c</code> は自動更新、<code>FFmpeg</code> と <code>7-Zip</code> は Lexi のリリースとともに更新されます。</span></li>
+                <li><span data-lang="ja">視覚的な <strong>Choose video format</strong> ピッカーで 4K/1080p、H.264 互換、クリップ切り出し、SponsorBlock、字幕、M4A/Opus 音声抽出を選択可能。</span></li>
+                <li><span data-lang="ja">マルチパート <code>aria2c</code>＋ネイティブ HTTP ダウンロード、BitTorrent・マグネットリンク、キュー、ピースビットフィールドバー、速度グラフ、HTTP/HTTPS &amp; SOCKS5 プロキシ対応、さらに <code>.onion</code> リンク専用の Tor ルーティングに対応。</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="ja">CLI を使い続けるべきケース</span></span>
+              <ul>
+                <li><span data-lang="ja">自動シェルスクリプトを書く場合や、デスクトップメニューに露出していない特殊な生の <code>yt-dlp</code> / <code>aria2c</code> コマンドラインフラグに依存する場合。</span></li>
+                <li><span data-lang="ja">macOS、Linux、またはヘッドレスサーバー／NAS 対応が必要な場合（Lexi は Windows 10 &amp; 11 64 ビット専用）。</span></li>
+                <li><span data-lang="ja">完全オープンソースのデスクトップフロントエンドを求める場合（Lexi 本体の UI はクローズドソースのフリーウェア；同梱オープンソースツールには完全なソースアーカイブを添付）。</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="ja">Windows版をダウンロード</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/ja/lexi-download-manager/"><span data-lang="ja">Lexi Download Manager を見る</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="このページの内容">
+            <a href="#engines"><span data-lang="ja">同梱エンジン</span></a>
+            <a href="#video-gui"><span data-lang="ja">動画 &amp; yt-dlp GUI</span></a>
+            <a href="#aria2-gui"><span data-lang="ja">マルチパート aria2 GUI</span></a>
+            <a href="#cli-vs-gui"><span data-lang="ja">CLI vs GUI</span></a>
+            <a href="#limits"><span data-lang="ja">正直な制限</span></a>
+            <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="engines" aria-labelledby="e-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1180px;">
+          <h2 id="e-head"><span data-lang="ja">実績ある四つのツールをひとつの Windows GUI に統合<em>。</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="ja">Windows で <code>yt-dlp</code>、<code>aria2c</code>、<code>FFmpeg</code>、<code>7-Zip</code> を手動構築すると、リリース探し・フォルダ展開・システム <code>PATH</code> 編集に加え、動画サイトの仕様変更に伴うバージョン不整合への対処も必要になります。Lexi はこれら四つのエンジンをまとめて同梱し、ひとつの視覚的なワークフローに統合します。</p>
+          </div>
+
+          <div class="cmp-table-wrap" role="region" aria-label="同梱ダウンロードエンジンの概要" tabindex="0">
+            <table class="cmp-table" style="min-width:740px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ja">同梱ツール</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="ja">Lexi での役割</span></th>
+                  <th scope="col"><span data-lang="ja">解消される手動 CLI の手間</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" lang="en">yt-dlp</th>
+                  <td class="is-lexi"><span data-lang="ja">1,000+ 動画サイト、画質プロファイル（4K/1440p/1080p/H.264）、タイムスタンプによるクリップ切り出し、プレイリスト、<strong>SponsorBlock</strong> 区間スキップ、字幕。</span></td>
+                  <td><span data-lang="ja"><code>-F</code> の形式 ID 表や <code>--download-sections</code>・<code>--sponsorblock-remove</code> フラグを覚える必要がなく、エクストラクターもバックグラウンドで自動更新。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span lang="en">aria2c</span> + <span data-lang="ja">HTTP</span></th>
+                  <td class="is-lexi"><span data-lang="ja">マルチパート分割ダウンロード、ミラー、<code>.torrent</code> ファイル、マグネットリンク。高速な直接転送とスマートリトライのためのマルチ接続ネイティブ HTTP エンジンと連携。</span></td>
+                  <td><span data-lang="ja"><code>aria2.conf</code> の手書き、RPC トークン設定、別 Web UI の立ち上げが不要。キュー、ピースビットフィールドバー、速度グラフ、HTTP/HTTPS &amp; SOCKS5 プロキシ対応、<code>.onion</code> リンク向け Tor ルーティングを画面上で操作。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span lang="en">FFmpeg</span> (<span lang="en">LGPL</span>)</th>
+                  <td class="is-lexi"><span data-lang="ja">映像＋音声の <code>MP4</code>/<code>MKV</code> 無劣化多重化、<code>M4A</code> / <code>Opus</code> への音声抽出、無劣化 VOD HLS・エピソード結合。</span></td>
+                  <td><span data-lang="ja">1080p/4K の映像・音声分離ストリームで FFmpeg 不足エラーに悩まされず、手動のコンテナ再多重化コマンドも不要。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">7-Zip</th>
+                  <td class="is-lexi"><span data-lang="ja">ダウンロード後の自動展開や、一覧からの 1 クリック解凍（<code>.zip</code>、<code>.7z</code>、<code>.rar</code>、分割アーカイブ）。</span></td>
+                  <td><span data-lang="ja">大容量の分割アーカイブ完了後にエクスプローラーへ切り替えたり、手動で <code>7z x</code> を実行したりする手間が不要。</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="ja">オープンソースライセンス準拠：</span></strong>
+            <span data-lang="ja">Lexi Download Manager は未改変／LGPL のオープンソースツールを元のライセンスのまま同梱し、すべてのインストーラーと併せて完全なソースアーカイブを <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> で公開しています。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="video-gui" aria-labelledby="v-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="v-head"><span data-lang="ja">yt-dlp &amp; aria2 GUI の使い方（4 ステップ）<em>。</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ja">Lexi をインストール — 四つのツールはすべて同梱済み</span></h3>
+              <p data-lang="ja"><a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> から Windows インストーラーをダウンロードして実行します。四つのツールはすべて Lexi 自身のフォルダに同梱されておりシステムの <code>PATH</code> を汚しません。<code>yt-dlp</code> と <code>aria2c</code> はバックグラウンドで自動更新され、LGPL <code>FFmpeg</code> と <code>7-Zip</code> は Lexi のリリースとともに更新されます。初回起動時に Windows SmartScreen が表示された場合は<a href="/ja/install-help/">インストール手順ガイド</a>をご覧ください。</p>
+            </li>
+
+            <li class="g-step">
+              <h3><span data-lang="ja">動画リンクを貼り付けて Choose video format ピッカーを開く</span></h3>
+              <p data-lang="ja">YouTube や 1,000+ の <code>yt-dlp</code> 対応サイトからリンクをコピーして Lexi に貼り付けます（ブラウザ拡張機能からの直接起動も可能）。ターミナルの形式コードを読み解く代わりに、<strong>Choose video format</strong> モーダルで 4K、1440p、1080p、または <strong>H.264 互換</strong>プリセットを正確なコーデックと推定ファイルサイズ付きで選べます。開始・終了時刻によるクリップ切り出し、<strong>SponsorBlock</strong> スキップ、字幕付きプレイリスト取得、<code>M4A</code> / <code>Opus</code> 音声抽出にも対応します。</p>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/lexi-download-manager/assets/screenshots/video-format.png" data-lightbox>
+                  <img src="/lexi-download-manager/assets/screenshots/video-format.png" width="1264" height="761" loading="lazy" decoding="async" alt="4K・1440p・1080p コーデック、H.264 互換、推定ファイルサイズを表示する yt-dlp 駆動の Lexi Download Manager Choose video format ピッカー">
+                </a>
+                <figcaption>
+                  <span data-lang="ja">Choose video format — 4K/1440p/1080p コーデック・サイズ表示、クリップ切り出し＆音声抽出対応の yt-dlp ピッカー</span>
+                  <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+                </figcaption>
+              </figure>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/dm/guides/guide-video-subtitles-settings.webp" data-lightbox>
+                  <img src="/img/dm/guides/guide-video-subtitles-settings.webp" width="1280" height="800" loading="lazy" decoding="async" alt="H.264 互換プロファイル、並列フラグメント、メタデータ・チャプター埋め込み、SponsorBlock 設定を表示する Lexi Download Manager の動画設定画面">
+                </a>
+                <figcaption>
+                  <span data-lang="ja">Settings → Video — H.264 互換プロファイル、並列フラグメント、メタデータ／チャプター＆SponsorBlock</span>
+                  <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+                </figcaption>
+              </figure>
+            </li>
+
+            <li class="g-step" id="aria2-gui" style="scroll-margin-top:110px;">
+              <h3><span data-lang="ja">直接ファイル、ミラー、.torrent / マグネットリンクを aria2 GUI に貼り付ける</span></h3>
+              <p data-lang="ja">ISO、アーカイブ、直接ミラー、<code>.torrent</code> ファイル、マグネットリンクを貼り付けると、Lexi は自動でマルチパート <code>aria2c</code> またはマルチ接続ネイティブ HTTP エンジンへ振り分けます。リアルタイム速度グラフで転送速度を確認し、ピースビットフィールドバーで分割進捗を把握でき、トレント内の個別ファイル選択やキュー整理に加え、全体またはタスク別の <strong>HTTP / HTTPS / SOCKS5</strong> プロキシ（SOCKS5 は <code>yt-dlp</code> またはネイティブ HTTP エンジン経由で動作；SOCKS4 は非対応）も設定可能です。<code>.onion</code> リンク専用としてローカルの <strong>Tor</strong> インスタンス経由でダウンロードすることもできます（通常のダウンロードは Tor を経由しません）。</p>
+            </li>
+
+            <li class="g-step">
+              <h3><span data-lang="ja">速度制限、スケジュール、Defender スキャン、7-Zip 自動展開を制御する</span></h3>
+              <p data-lang="ja">テキスト設定ファイルを編集する代わりに、全体またはタスク別の速度制限、任意の IDM 風フローティング進捗ウィンドウ、夜間キュースケジュール、不安定なサーバー向けの自動リトライ、<strong>Windows Defender</strong> 自動スキャン、同梱 <strong>7-Zip</strong> によるアーカイブ自動展開を画面から設定できます。</p>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/dm/guides/guide-aria2-downloads.webp" data-lightbox>
+                  <img src="/img/dm/guides/guide-aria2-downloads.webp" width="1280" height="800" loading="lazy" decoding="async" alt="フローティング進捗ウィンドウ、7-Zip 自動展開、Windows Defender スキャン、自動リトライ設定を表示する Lexi Download Manager のダウンロード設定画面">
+                </a>
+                <figcaption>
+                  <span data-lang="ja">Settings → Downloads — フローティング進捗ウィンドウ、7-Zip 自動展開、Windows Defender スキャン＆自動リトライ</span>
+                  <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="cli-vs-gui" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="ja">コマンドライン vs Lexi デスクトップ GUI<em>。</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="ja">Lexi GUI が時間を節約できる場面</span></h3>
+              <p data-lang="ja">普段の動画保存、4K と H.264 形式の視覚的な選択、30秒クリップの切り出し、M4A/Opus 音声抽出、Chrome/Edge/Firefox 拡張機能による自動捕捉、マルチパート速度とピース進捗の監視、BitTorrent・キュー・7-Zip 展開の一元管理。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ja">生の yt-dlp / aria2c CLI が優れる場面</span></h3>
+              <p data-lang="ja">無人の cron ジョブ、PowerShell や Python パイプライン、特殊なメタデータ項目を使うカスタム <code>--output</code> テンプレート、独自の <code>yt-dlp</code> 後処理スクリプト、ヘッドレス Linux/Docker サーバー、または任意の低レベル <code>aria2c</code> フラグ指定が必要な作業。</p>
+            </div>
+          </div>
+
+          <aside class="g-note" id="limits" aria-labelledby="g-note-title" style="scroll-margin-top:110px;">
+            <h2 id="g-note-title"><span data-lang="ja">インストール前に知っておきたい正直な制限</span></h2>
+            <p data-lang="ja"><strong>生フラグのラッパーではありません：</strong>Lexi は日常用途向けのデスクトップ GUI であり、すべての生の <code>yt-dlp</code> / <code>aria2c</code> コマンドラインフラグを公開して<strong>いません</strong>。カスタムシェルスクリプトや特殊な CLI オプションを使う場合は、ターミナルで <code>yt-dlp</code> や <code>aria2c</code> を直接実行する方が適しています。</p>
+            <p data-lang="ja"><strong>ライセンスと対応 OS：</strong>Lexi のデスクトップアプリ本体はフリーウェア（クローズドソース）で、同梱のオープンソースツールは元のライセンスのまま GitHub Releases に完全なソースアーカイブを公開しています。対応環境は <strong>Windows 10 &amp; 11（64 ビット）専用</strong>です。</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="ja">よくある質問<em>。</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ja">yt-dlp、aria2c、FFmpeg、Python を個別にインストールする必要がありますか？</span></summary>
+              <p data-lang="ja">いいえ。Lexi Download Manager は yt-dlp、aria2c、LGPL ビルドの FFmpeg、7-Zip をひとつの Windows インストーラーに同梱しています。Python の導入、Windows の PATH 環境変数の編集、バイナリの手動取得は不要で、yt-dlp と aria2c はバックグラウンドで自動更新され、FFmpeg と 7-Zip は Lexi のリリースとともに更新されます。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Lexi の yt-dlp GUI はどの動画サイトと形式に対応していますか？</span></summary>
+              <p data-lang="ja">内部で yt-dlp を使用しているため、1,000 以上の動画サイト、プレイリスト、チャンネルに対応しています。視覚的な Choose video format ピッカーで最大 4K 解像度やテレビ・編集ソフト向け H.264 互換プロファイルを選択でき、字幕取得、SponsorBlock 区間スキップ、開始・終了時刻によるクリップ切り出し、M4A / Opus 音声抽出も可能です。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Lexi は直接ファイル・ミラー・BitTorrent 用の aria2 GUI としても使えますか？</span></summary>
+              <p data-lang="ja">はい。Lexi は直接ファイル、マルチパートダウンロード、.torrent ファイル、マグネットリンクを aria2c およびマルチ接続ネイティブ HTTP エンジンで処理します。aria2.conf を書かずに、キュー管理、ピースビットフィールド進捗バー、リアルタイム速度グラフ、全体・個別速度制限、スケジュール、HTTP/HTTPS・SOCKS5 プロキシ対応（yt-dlp およびネイティブ HTTP エンジン経由；SOCKS4 は非対応）、さらに .onion リンク専用の Tor ルーティング（通常のダウンロードは Tor を経由しません）を利用できます。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">任意のカスタム yt-dlp / aria2c コマンドラインフラグを渡せますか？</span></summary>
+              <p data-lang="ja">いいえ。Lexi は普段使いのダウンロードを快適にするクリーンなデスクトップ GUI として設計されており、yt-dlp や aria2c の生のコマンドラインオプションをすべて露出しているわけではありません。自作シェルスクリプト、後処理フック、特殊な CLI フラグが必要な場合は、ターミナルから直接 yt-dlp や aria2c を実行する方が適しています。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Lexi Download Manager はオープンソースですか？本当に無料ですか？</span></summary>
+              <p data-lang="ja">Lexi Download Manager は広告・バンドル提案・有料機能制限なしの 100% 無料です。Lexi デスクトップアプリ本体はクローズドソースのフリーウェアですが、同梱されているオープンソースエンジン（yt-dlp、aria2c、FFmpeg LGPL、7-Zip）は元のライセンスを保持し、すべての GitHub Release に完全なソースアーカイブを併せて公開しています。</p>
+            </details>
+            <details>
+              <summary><span data-lang="ja">Lexi は macOS や Linux で動きますか？</span></summary>
+              <p data-lang="ja">いいえ。Lexi Download Manager は現在 Windows 10 および Windows 11（64 ビット）のみ対応しています。macOS、Linux、32 ビット版 Windows のビルドはありません。</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="ja">yt-dlp・aria2c・FFmpeg・7-Zip をワンクリックで導入<em>。</em></span></h2>
+          <p data-lang="ja">Windows 10 &amp; 11（64 ビット）向け無料。広告なし・アカウント不要・PATH 編集不要 — 一度インストールすれば、動画形式の選択、マルチパートキュー、yt-dlp/aria2c の自動更新まで Lexi が自動で行います。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="ja">Windows版をダウンロード</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/ja/lexi-download-manager/"><span data-lang="ja">全機能を見る</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <p class="g-subhead"><span data-lang="ja">関連する Download Manager ガイド</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ja/download-manager-comparison/"><span data-lang="ja">無料 IDM 代替とダウンローダー比較</span></a></h3>
+              <p data-lang="ja">Lexi、IDM、FDM、XDM、JDownloader 2 の正直な横並び比較。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/download-m3u8-blob-video-guide/"><span data-lang="ja">M3U8・HLS・blob 動画のダウンロード</span></a></h3>
+              <p data-lang="ja">VOD HLS プレイリスト、自動字幕、シリーズ全話を無劣化 FFmpeg 結合で保存。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/debrid-download-manager-guide/"><span data-lang="ja">Real-Debrid とファイルホスターガイド</span></a></h3>
+              <p data-lang="ja">Real-Debrid、AllDebrid、TorBox と 200+ ファイルホスター（MEGA・Gofile・Pixeldrain）をひとつに。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/resume-failed-downloads-guide/"><span data-lang="ja">失敗ダウンロードの再開と一括ダウンロード</span></a></h3>
+              <p data-lang="ja">期限切れ 403/410 リンクをやり直しなしで更新、ページ内 2,000 リンクを一括取得、ルール自動化にも対応。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/download/"><span data-lang="ja">ダウンロード</span></a></li>
+    <li><a href="/ja/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="ja">プライバシーポリシー</span></a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

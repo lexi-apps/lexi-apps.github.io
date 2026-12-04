@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ru" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как скачать M3U8, HLS и blob видео в MP4 с субтитрами</title>
+<meta name="description" content="Как скачать M3U8, HLS, DASH и blob видео в MP4 на Windows со встроенными или SRT субтитрами и склейкой серий без потерь — бесплатно, без F12 и консоли.">
+<link rel="canonical" href="https://lexiapps.dev/ru/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/download-m3u8-blob-video-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Как скачать M3U8, HLS и blob видео в MP4 с субтитрами">
+<meta property="og:description" content="Пошаговое руководство для Windows: скачивайте M3U8 (HLS), MPEG-DASH и blob видео в MP4 с субтитрами UTF-8 SRT или mov_text и склейкой серий без потерь.">
+<meta property="og:url" content="https://lexiapps.dev/ru/download-m3u8-blob-video-guide/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Обзор интерфейса Lexi Download Manager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Как скачать M3U8, HLS и blob видео в MP4 с субтитрами">
+<meta name="twitter:description" content="Как скачать M3U8, HLS, DASH и blob видео в MP4 на Windows со встроенными или SRT субтитрами и склейкой серий без потерь — бесплатно, без F12 и консоли.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Как скачать M3U8, HLS и blob видео в MP4 с субтитрами",
+      "description": "Узнайте, почему ссылки на видео вида blob: не работают в обычных загрузчиках и как сохранять VOD-потоки M3U8 (HLS) и MPEG-DASH в MP4 на Windows со встроенными или SRT субтитрами и склейкой серий без потерь.",
+      "inLanguage": "ru",
+      "url": "https://lexiapps.dev/ru/download-m3u8-blob-video-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ru/download-m3u8-blob-video-guide/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ru/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/ru/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Руководство по видео M3U8, HLS и blob",
+          "item": "https://lexiapps.dev/ru/download-m3u8-blob-video-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Почему нельзя просто вставить ссылку blob:https:// в загрузчик?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "URL вида blob: — это временный указатель в памяти вкладки браузера, созданный через Media Source Extensions. На внешнем сервере такого файла нет, поэтому вставка ссылки в отдельную программу всегда заканчивается ошибкой. Расширение браузера должно перехватить настоящий манифест .m3u8 (HLS) или .mpd (MPEG-DASH), который получает плеер."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как скачать M3U8 или HLS поток в MP4 без F12 DevTools и команд FFmpeg?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Установите Lexi Download Manager и официальное расширение для Chrome или Firefox, затем запустите видео на странице. Расширение обнаружит исходный VOD-поток .m3u8 или .mpd вместе с активными заголовками и cookie и передаст его в Lexi, который скачает сегменты и аккуратно соберёт их в один файл MP4."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Работает ли расширение Lexi и в Chrome, и в Firefox?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да. Официальные расширения опубликованы в Chrome Web Store (для Chrome, Edge, Brave, Opera и Vivaldi) и Firefox Add-ons. Офлайн-файлы расширений также встроены в Lexi Download Manager в разделе Настройки -> Расширение браузера."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли скачать видео с субтитрами, встроенными прямо в файл MP4?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да. Когда Lexi обнаруживает дорожки субтитров .vtt, .srt или blob:, вы можете сохранить их отдельным файлом .srt в UTF-8, встроить как переключаемые мягкие субтитры mov_text прямо в .mp4 за один проход FFmpeg без потерь или вовсе пропустить субтитры."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Может ли Lexi скачивать потоки с защитой DRM (например, Netflix) или прямые трансляции HLS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Lexi Download Manager никогда не обходит защиту DRM (Widevine, PlayReady или FairPlay), поэтому зашифрованные сервисы вроде Netflix или Disney+ не поддерживаются. Встроенный движок HLS и MPEG-DASH поддерживает только конечные VOD-потоки и отклоняет прямые трансляции (плейлисты без маркера завершения или динамические живые манифесты)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Перекодируется ли видео при объединении серий и падает ли качество?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Окно «Объединить видео в один файл» в Lexi склеивает серии без потерь с помощью копирования потоков FFmpeg без перекодирования видео и аудио, а также автоматически сдвигает тайминги субтитров, чтобы они оставались в синхроне на всём протяжении."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ru/" aria-label="Lexi Apps, на главную" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Основная навигация">
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">←</span> <span data-lang="ru">Главная</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Приложения</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ru/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ru/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ru">Руководства</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/ru/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Руководство по Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Руководство по RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Руководство по Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">Руководство по Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Руководство по WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ru">Руководство по Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ru">Руководство по KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ru">Руководство по TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ru">Руководство по GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ru">Руководство по Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ru">Все 18 движков</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ru">Живой OCR и студия изображений</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ru">Бесплатный AI и настройка Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="ru">Редактор сохранений и инструменты</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="ru">Галерея и консоль Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="ru">Помощник F10 для RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="ru">Субтитры к играм (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="ru">Руководство по JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="ru">Сравнение программ для перевода игр</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ru/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="ru">Японские игры на русский</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/ru/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">IDM и менеджеры загрузок</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/ru/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Видео M3U8, HLS и blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Real-Debrid и файлообменники</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ru">GUI для yt-dlp и aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ru">Докачка и пакетная загрузка</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/ru/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Голосовой ввод Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ru">Перевод везде (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ru/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ru">Сравнение голосового ввода</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="ru">Все приложения</span></span>
+                <a class="dd__item" href="/ru/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ru">Помощь с установкой</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Поддержка</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Присоединиться к сообществу в Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps на itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Поддержать на Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ru">Настройки</span></span>
+      <button type="button" class="dd__btn" aria-label="Язык">
+        <span id="lang-cur">RU</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/download-m3u8-blob-video-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/download-m3u8-blob-video-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/download-m3u8-blob-video-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/download-m3u8-blob-video-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/download-m3u8-blob-video-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/download-m3u8-blob-video-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/download-m3u8-blob-video-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/download-m3u8-blob-video-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Акцентный цвет">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Цепочка навигации">
+            <p class="g-crumbs"><a href="/ru/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ru/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="ru">Руководство по видео M3U8, HLS и blob</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ru">Руководство <span>/</span> Видео M3U8, HLS и Blob <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="ru">Как скачать M3U8, HLS и blob видео в MP4<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ru">Ссылку на видео вида <code>blob:https://…</code> нельзя просто вставить в загрузчик, потому что она существует только в памяти вкладки браузера. На самом деле современные веб-плееры подгружают нарезанные фрагменты <code>.m3u8</code> (<strong>HLS</strong>) или <code>.mpd</code> (<strong>MPEG-DASH</strong>) вместе с субтитрами <code>.vtt</code>, <code>.srt</code> или <code>blob:</code>. С помощью <strong>Lexi Download Manager</strong> и его расширения для Chrome или Firefox вы можете захватывать такие VOD-потоки, сохранять или встраивать субтитры и объединять серии в один файл <code>.mp4</code> без потерь — без F12 DevTools и командной строки.</p>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="ru">Скачать для Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/ru/lexi-download-manager/"><span data-lang="ru">Подробнее о Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="На этой странице">
+            <a href="#how"><span data-lang="ru">Как это работает</span></a>
+            <a href="#steps"><span data-lang="ru">Пошаговая инструкция</span></a>
+            <a href="#subtitles-series"><span data-lang="ru">Субтитры и склейка серий</span></a>
+            <a href="#limits"><span data-lang="ru">Честные ограничения</span></a>
+            <a href="#troubleshooting"><span data-lang="ru">Решение проблем</span></a>
+            <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+          </nav>
+        </header>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/lexi-download-manager/assets/screenshots/extension-popup.webp" data-lightbox>
+            <img src="/lexi-download-manager/assets/screenshots/extension-popup.webp" width="1280" height="800" decoding="async" alt="Окно расширения Lexi Download Manager со списком обнаруженных видеопотоков HLS master.m3u8 и MP4, готовых к загрузке">
+          </a>
+          <figcaption>
+            <span data-lang="ru">Окно расширения браузера — обнаруживает VOD-потоки HLS master.m3u8 и прямые MP4 в один клик</span>
+            <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. How it works -->
+        <section class="g-block g-prose" id="how" aria-labelledby="how-head">
+          <h2 id="how-head"><span data-lang="ru">Почему для blob-видео нужен загрузчик M3U8 / HLS<em>.</em></span></h2>
+          <p data-lang="ru">Когда вы смотрите код видео на странице и видите <code>src="blob:https://site.com/9f3c…"</code>, это не ссылка на файл. JavaScript-плеер браузера создал её локально через Media Source Extensions и подаёт в неё сотни мелких сегментов <code>.ts</code> или <code>.m4s</code> из манифеста <strong>HLS</strong> (<code>.m3u8</code>) или <strong>MPEG-DASH</strong> (<code>.mpd</code>) — часто с отдельными аудиодорожками и субтитрами <code>.vtt</code>, <code>.srt</code> или в памяти <code>blob:</code>.</p>
+          <p data-lang="ru">Копировать ссылку <code>blob:</code> в отдельную программу бесполезно: буфер памяти читает только сама вкладка браузера. Надёжный способ скачать HLS или blob видео в Chrome, Edge или Firefox — дать расширению перехватить реальный запрос манифеста (вместе с активными cookie и заголовками сессии) и передать весь пакет настольному движку, который параллельно скачает сегменты и без потерь соберёт их в <code>.mp4</code>.</p>
+        </section>
+
+        <!-- 2. Step-by-step -->
+        <section class="g-block" id="steps" aria-labelledby="steps-head">
+          <h2 id="steps-head"><span data-lang="ru">Как скачать видео M3U8, HLS и blob: пошагово<em>.</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">Установите Lexi Download Manager и расширение для браузера</span></h3>
+              <p data-lang="ru">Скачайте и установите <strong>Lexi Download Manager</strong> для Windows 10 или 11 (64-бит) со страницы <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">релизов на GitHub</a> (нужна помощь с Windows SmartScreen? Смотрите наше <a href="/ru/install-help/">руководство по установке</a>). Затем добавьте официальное расширение из <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) или <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a>. Офлайн-файлы расширений также встроены в <strong>Настройки → Расширение браузера</strong>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Запустите видео, чтобы расширение перехватило поток и субтитры</span></h3>
+              <p data-lang="ru">Откройте страницу с видео и нажмите воспроизведение. Если нужны субтитры, один раз включите кнопку <strong>CC</strong> в плеере, чтобы сайт загрузил дорожку субтитров. Нажмите значок расширения Lexi: оно автоматически покажет обнаруженные VOD-потоки <code>.m3u8</code> (HLS), <code>.mpd</code> (MPEG-DASH) или прямые <code>.mp4</code> вместе со всеми найденными субтитрами — без F12 DevTools, поиска во вкладке Network и флагов командной строки.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Выберите разрешение и режим субтитров (SRT или встраивание в MP4)</span></h3>
+              <p data-lang="ru">Выберите нужное качество (например, 1080p или 720p) и способ сохранения субтитров: отдельный чистый файл <code>.srt</code> в UTF-8 рядом с видео, встроенные переключаемые субтитры <code>mov_text</code> прямо в <code>.mp4</code> за один проход FFmpeg без потерь или без субтитров. Lexi скачивает сегменты параллельно и автоматически собирает готовый <code>.mp4</code>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Сканируйте многосерийные сериалы и склеивайте без потерь в один файл</span></h3>
+              <p data-lang="ru">Сохраняете многосерийный сериал, курс или аниме — включая одностраничные (SPA) плееры, где серии переключаются кнопками <code>&lt;button&gt;</code> без смены адреса страницы? Откройте <strong>Сканер сериалов</strong> в Lexi, чтобы поставить серии в очередь по порядку, а затем окно <strong>Объединить видео в один файл</strong>, чтобы склеить готовые серии без перекодирования и со сдвигом таймингов субтитров.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 3. Subtitles & Series Merge -->
+        <section class="g-block g-prose" id="subtitles-series" aria-labelledby="sub-head">
+          <h2 id="sub-head"><span data-lang="ru">Субтитры, настройки видео и склейка серий без потерь<em>.</em></span></h2>
+          <p data-lang="ru">Именно на скачивании M3U8 с субтитрами браузерные инструменты часто ломаются: метки WebVTT сбивают таймкоды, кодировка портит символы, а при склейке серий теряется синхронизация. Lexi чисто решает все эти задачи прямо в настольном приложении:</p>
+
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ru">Отдельный файл UTF-8 SRT</span></span>
+              <p data-lang="ru">Конвертирует WebVTT (<code>.vtt</code>) и встроенные субтитры <code>blob:</code> в чистые файлы <code>.srt</code> в UTF-8 с тем же именем, что и у видео, чтобы любой плеер подхватывал их автоматически.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ru">Встроенные мягкие субтитры MP4</span></span>
+              <p data-lang="ru">Вшивает субтитры как переключаемые дорожки <code>mov_text</code> прямо внутрь <code>.mp4</code> за один проход ремуксинга FFmpeg — их можно включать и отключать в VLC, MPC-HC и на Smart TV.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ru">Склейка серий без потерь</span></span>
+              <p data-lang="ru">Объединяет выбранные серии по порядку с копированием потоков FFmpeg (без потери качества) и сдвигает тайминги субтитров каждой серии по точной длительности, сохраняя синхронизацию от начала до конца.</p>
+            </div>
+          </div>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/img/dm/guides/guide-hls-series-merge.webp" data-lightbox>
+              <img src="/img/dm/guides/guide-hls-series-merge.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Окно объединения видео в один файл в Lexi Download Manager: склейка трёх серий без потерь с параметрами субтитров SRT">
+            </a>
+            <figcaption>
+              <span data-lang="ru">Окно склейки серий — объединяйте многосерийные VOD-загрузки без потерь со сдвигом таймингов SRT-субтитров</span>
+              <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+            </figcaption>
+          </figure>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/img/dm/guides/guide-video-subtitles-settings.webp" data-lightbox>
+              <img src="/img/dm/guides/guide-video-subtitles-settings.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Настройки видео и субтитров Lexi Download Manager: выбор качества, режим встраивания субтитров и параметры метаданных">
+            </a>
+            <figcaption>
+              <span data-lang="ru">Настройки видео и субтитров — задайте разрешение по умолчанию, режим субтитров (SRT / встроенные mov_text / выкл.) и метаданные</span>
+              <span class="g-zoom-hint"><span data-lang="ru">Нажмите, чтобы увеличить</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 4. Honest Limits -->
+        <aside class="g-note" id="limits" aria-labelledby="limits-head">
+          <h2 id="limits-head"><span data-lang="ru">Честные ограничения, о которых стоит знать заранее<em>.</em></span></h2>
+          <p data-lang="ru"><strong>Только конечные VOD-потоки (без прямых эфиров HLS/DASH):</strong> встроенный движок HLS (<code>.m3u8</code>) и MPEG-DASH (<code>.mpd</code>) в Lexi поддерживает только конечные видео по запросу (VOD) и явно отклоняет прямые трансляции (плейлисты без <code>#EXT-X-ENDLIST</code> или динамические живые манифесты).</p>
+          <p data-lang="ru"><strong>Без обхода DRM:</strong> зашифрованные потоки Widevine, PlayReady и FairPlay (такие как Netflix, Disney+, Prime Video и другие платные DRM-платформы) <strong>не поддерживаются</strong>. Lexi никогда не взламывает и не обходит DRM.</p>
+          <p data-lang="ru"><strong>Только Windows 10 и 11 (64-бит) и личный офлайн-просмотр:</strong> Lexi работает на 64-битных Windows 10 и 11. Уважайте права правообладателей и скачивайте только те видео, которые разрешено сохранять для личного просмотра офлайн.</p>
+        </aside>
+
+        <!-- 5. Troubleshooting -->
+        <section class="g-block" id="troubleshooting" aria-labelledby="tips-head">
+          <h2 id="tips-head"><span data-lang="ru">Решение частых проблем с M3U8 и субтитрами<em>.</em></span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="ru">Ошибки 403 Forbidden</span></dt>
+              <dd><span data-lang="ru">Многие видео-CDN отклоняют прямые запросы сегментов без точных заголовков <code>Origin</code>, <code>Referer</code> или cookie сессии плеера. Lexi применяет <strong>3-уровневую адаптацию заголовков и Origin</strong> вместе с cookie от расширения браузера. Если короткоживущий подписанный токен истёк посреди загрузки, ненадолго запустите видео во вкладке и нажмите <strong>Refresh Link</strong>, чтобы продолжить.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ru">Дорожки субтитров blob</span></dt>
+              <dd><span data-lang="ru">Некоторые веб-плееры подгружают субтитры через API и передают их элементу <code>&lt;video&gt;</code> только как временный URL <code>blob:</code>. Поскольку расширение перехватывает текст субтитров напрямую через <code>inlineText</code> на странице, Lexi всё равно сохраняет их как чистый файл <code>.srt</code> в UTF-8 или встраивает в <code>.mp4</code>.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ru">Вшитые (hardsub) и переключаемые CC</span></dt>
+              <dd><span data-lang="ru">Если субтитры впечены прямо в кадр видео (hardsub), отдельной дорожки <code>.vtt</code> или <code>.srt</code> для извлечения нет — они уже видны в скачанном файле. Переключаемые субтитры плеера (<strong>CC</strong>) захватываются как отдельные текстовые дорожки, которые можно включать и отключать после загрузки.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ru">Ремуксинг FFmpeg за один проход</span></dt>
+              <dd><span data-lang="ru">Lexi использует встроенную LGPL-сборку FFmpeg для упаковки сегментов HLS/DASH и необязательных субтитров <code>mov_text</code> в <code>.mp4</code> за один проход копирования потоков. Видео и аудио не перекодируются: исходное качество сохраняется полностью, а сборка занимает секунды вместо минут.</span></dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ (exact match with FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="faq-head"><span data-lang="ru">Часто задаваемые вопросы<em>.</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ru">Почему нельзя просто вставить ссылку blob:https:// в загрузчик?</span></summary>
+              <p data-lang="ru">URL вида blob: — это временный указатель в памяти вкладки браузера, созданный через Media Source Extensions. На внешнем сервере такого файла нет, поэтому вставка ссылки в отдельную программу всегда заканчивается ошибкой. Расширение браузера должно перехватить настоящий манифест .m3u8 (HLS) или .mpd (MPEG-DASH), который получает плеер.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Как скачать M3U8 или HLS поток в MP4 без F12 DevTools и команд FFmpeg?</span></summary>
+              <p data-lang="ru">Установите Lexi Download Manager и официальное расширение для Chrome или Firefox, затем запустите видео на странице. Расширение обнаружит исходный VOD-поток .m3u8 или .mpd вместе с активными заголовками и cookie и передаст его в Lexi, который скачает сегменты и аккуратно соберёт их в один файл MP4.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Работает ли расширение Lexi и в Chrome, и в Firefox?</span></summary>
+              <p data-lang="ru">Да. Официальные расширения опубликованы в Chrome Web Store (для Chrome, Edge, Brave, Opera и Vivaldi) и Firefox Add-ons. Офлайн-файлы расширений также встроены в Lexi Download Manager в разделе Настройки -> Расширение браузера.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Можно ли скачать видео с субтитрами, встроенными прямо в файл MP4?</span></summary>
+              <p data-lang="ru">Да. Когда Lexi обнаруживает дорожки субтитров .vtt, .srt или blob:, вы можете сохранить их отдельным файлом .srt в UTF-8, встроить как переключаемые мягкие субтитры mov_text прямо в .mp4 за один проход FFmpeg без потерь или вовсе пропустить субтитры.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Может ли Lexi скачивать потоки с защитой DRM (например, Netflix) или прямые трансляции HLS?</span></summary>
+              <p data-lang="ru">Нет. Lexi Download Manager никогда не обходит защиту DRM (Widevine, PlayReady или FairPlay), поэтому зашифрованные сервисы вроде Netflix или Disney+ не поддерживаются. Встроенный движок HLS и MPEG-DASH поддерживает только конечные VOD-потоки и отклоняет прямые трансляции (плейлисты без маркера завершения или динамические живые манифесты).</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Перекодируется ли видео при объединении серий и падает ли качество?</span></summary>
+              <p data-lang="ru">Нет. Окно «Объединить видео в один файл» в Lexi склеивает серии без потерь с помощью копирования потоков FFmpeg без перекодирования видео и аудио, а также автоматически сдвигает тайминги субтитров, чтобы они оставались в синхроне на всём протяжении.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA & Related Guides -->
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="ru">Сохраняйте видео M3U8 и HLS чисто на Windows<em>.</em></span></h2>
+          <p data-lang="ru">Lexi Download Manager на 100% бесплатен для Windows 10 и 11 (64-бит): без рекламы и аккаунта, с официальными расширениями Chrome и Firefox, встроенным VOD HLS/DASH, субтитрами и склейкой серий без потерь.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="ru">Скачать для Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/ru/lexi-download-manager/"><span data-lang="ru">Все возможности</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <p class="g-subhead"><span data-lang="ru">Похожие руководства по менеджеру загрузок</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ru/debrid-download-manager-guide/"><span data-lang="ru">Руководство по Real-Debrid, AllDebrid и TorBox</span></a></h3>
+              <p data-lang="ru">Подключите API-ключи Debrid с шифрованием Windows DPAPI, 59 семейств файлообменников и Click'n'Load 2.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/yt-dlp-aria2-gui-windows/"><span data-lang="ru">GUI для yt-dlp и aria2 на Windows</span></a></h3>
+              <p data-lang="ru">Работайте с yt-dlp, aria2c, FFmpeg и 7-Zip в удобном интерфейсе: обрезка клипов, пресеты и очереди.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/resume-failed-downloads-guide/"><span data-lang="ru">Докачка прерванных и пакетная загрузка</span></a></h3>
+              <p data-lang="ru">Восстанавливайте истёкшие CDN-ссылки через Refresh Link, ограничивайте скорость из строки состояния и импортируйте списки URL.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/download-manager-comparison/"><span data-lang="ru">Сравнение с IDM и менеджерами загрузок</span></a></h3>
+              <p data-lang="ru">Честное сравнение Lexi, IDM, FDM, XDM и JDownloader 2 по функциям и ограничениям.</p>
+            </div>
+          </div>
+
+          <p class="cmp-legal">
+            <span data-lang="ru">Уведомление о товарных знаках: Chrome, Firefox, Edge, Windows, Netflix, Disney+, Widevine, PlayReady, FairPlay и FFmpeg являются товарными знаками их правообладателей. Lexi Apps не связан ни с одним стриминговым сервисом или разработчиком браузеров.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ru/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+    <li><a href="/ru/download/"><span data-lang="ru">Скачать</span></a></li>
+    <li><a href="/ru/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="ru">Политика конфиденциальности</span></a></li>
+    <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

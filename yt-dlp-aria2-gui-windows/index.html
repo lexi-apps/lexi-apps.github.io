@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free yt-dlp &amp; aria2 GUI for Windows (No Command Line)</title>
+<meta name="description" content="Free Windows GUI for yt-dlp, aria2c, FFmpeg and 7-Zip. Download videos, trim clips, extract M4A/Opus audio and run multi-part downloads without commands.">
+<link rel="canonical" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Free yt-dlp &amp; aria2 GUI for Windows (No Command Line)">
+<meta property="og:description" content="Lexi Download Manager bundles yt-dlp, aria2c, FFmpeg and 7-Zip in one clean Windows desktop GUI — visual format picker, clip trimming, queues and automatic yt-dlp/aria2c updates.">
+<meta property="og:url" content="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager: free Windows GUI for yt-dlp, aria2c, FFmpeg and 7-Zip">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free yt-dlp &amp; aria2 GUI for Windows (No Command Line)">
+<meta name="twitter:description" content="Free Windows desktop GUI bundling yt-dlp, aria2c, FFmpeg and 7-Zip — no PATH setup, no PowerShell commands, automatic yt-dlp and aria2c updates.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="en">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Free yt-dlp & aria2 GUI for Windows (No Command Line)",
+      "description": "How to use Lexi Download Manager as a free Windows desktop GUI for yt-dlp, aria2c, FFmpeg and 7-Zip with visual format picking, clip trimming, SponsorBlock, multi-part queues and BitTorrent.",
+      "inLanguage": "en",
+      "url": "https://lexiapps.dev/yt-dlp-aria2-gui-windows/",
+      "mainEntityOfPage": "https://lexiapps.dev/yt-dlp-aria2-gui-windows/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Download Manager", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-download-manager/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Lexi Download Manager", "item": "https://lexiapps.dev/lexi-download-manager/" },
+        { "@type": "ListItem", "position": 3, "name": "yt-dlp & aria2 GUI for Windows", "item": "https://lexiapps.dev/yt-dlp-aria2-gui-windows/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Do I need to install yt-dlp, aria2c, FFmpeg, or Python separately?", "acceptedAnswer": { "@type": "Answer", "text": "No. Lexi Download Manager bundles yt-dlp, aria2c, an LGPL build of FFmpeg, and 7-Zip inside one Windows installer. You do not need to install Python, edit Windows PATH variables, or download separate binaries — yt-dlp and aria2c update automatically in the background, while FFmpeg and 7-Zip update with Lexi releases." } },
+        { "@type": "Question", "name": "Which video sites and formats work with Lexi's yt-dlp GUI?", "acceptedAnswer": { "@type": "Answer", "text": "Because Lexi uses yt-dlp under the hood, it supports over 1,000 video sites, playlists, and channels. In the visual Choose video format picker you can pick resolutions up to 4K, choose an H.264 compatibility profile for TVs and editors, download subtitles, skip SponsorBlock segments, trim clips by start and end timestamps, or extract audio as M4A or Opus." } },
+        { "@type": "Question", "name": "Can Lexi act as an aria2 GUI for direct files, mirrors, and BitTorrent?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Lexi routes direct files, multi-part downloads, .torrent files, and magnet links through aria2c and its multi-connection native HTTP engine. You get visual queues, piece bitfield progress bars, a live speed graph, global or per-task speed limits, schedules, HTTP/HTTPS and SOCKS5 proxy support (via yt-dlp and the native HTTP engine; SOCKS4 is not supported), and Tor routing for .onion links only (regular downloads are never routed through Tor) without writing aria2.conf files." } },
+        { "@type": "Question", "name": "Can I pass arbitrary custom yt-dlp or aria2c command-line flags?", "acceptedAnswer": { "@type": "Answer", "text": "No. Lexi is designed as a clean desktop GUI for everyday downloading and does not expose every raw command-line flag of yt-dlp or aria2c. If your workflow relies on custom shell scripts, post-processing hooks, or specialized CLI flags, running yt-dlp or aria2c directly in a terminal remains the better choice." } },
+        { "@type": "Question", "name": "Is Lexi Download Manager open source and really free?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi Download Manager is 100% free with no ads, no bundled offers, and no feature paywalls. The Lexi desktop application itself is closed-source freeware, while the bundled open-source engines (yt-dlp, aria2c, FFmpeg LGPL, and 7-Zip) keep their original licenses and their complete source archives are published alongside every GitHub Release." } },
+        { "@type": "Question", "name": "Does Lexi work on macOS or Linux?", "acceptedAnswer": { "@type": "Answer", "text": "No. Lexi Download Manager currently supports Windows 10 and Windows 11 (64-bit) only. There are no macOS, Linux, or 32-bit Windows builds." } }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="en">Skip to content</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Lexi Apps, back to home" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="en">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Primary">
+      <a class="nav-home" href="/"><span aria-hidden="true">←</span> <span data-lang="en">Home</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Guides</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Ren'Py guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">RPG Maker guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Unity guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="en">Unreal Engine guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="en">WOLF RPG guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="en">Godot guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="en">KiriKiri guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="en">TyranoBuilder guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="en">GameMaker guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="en">Twine guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="en">All 18 engines</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="en">Live OCR &amp; Image Studio</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="en">Free AI &amp; Ollama setup</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="en">Save Editor &amp; Tools</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="en">Ren'Py Gallery &amp; Console</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="en">RPG Maker F10 Helper</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="en">Game Subtitles (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="en">JoiPlay Android guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="en">Game translator comparison</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="en">Japanese games to English</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">IDM &amp; download managers</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">M3U8, HLS &amp; blob videos</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Real-Debrid &amp; file hosts</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="en">yt-dlp &amp; aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="en">Resume &amp; batch downloads</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Windows voice typing</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">Translate anywhere (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Voice dictation comparison</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="en">All apps</span></span>
+                <a class="dd__item" href="/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Install help</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Support</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Join Discord Community">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps on itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Support on Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Settings</span></span>
+      <button type="button" class="dd__btn" aria-label="Language">
+        <span id="lang-cur">EN</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item is-on" href="/yt-dlp-aria2-gui-windows/" hreflang="en" lang="en" data-set-lang="en" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/yt-dlp-aria2-gui-windows/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/yt-dlp-aria2-gui-windows/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/yt-dlp-aria2-gui-windows/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/yt-dlp-aria2-gui-windows/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/yt-dlp-aria2-gui-windows/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/yt-dlp-aria2-gui-windows/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Accent color">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Breadcrumb">
+            <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="en">yt-dlp &amp; aria2 GUI</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> yt-dlp GUI <span>/</span> aria2 GUI <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="en">Free yt-dlp &amp; aria2 GUI for Windows<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en"><strong>Lexi Download Manager</strong> bundles <strong>yt-dlp</strong>, <strong>aria2c</strong>, <strong>FFmpeg</strong>, and <strong>7-Zip</strong> inside one clean Windows desktop GUI — giving you a free video downloader GUI and multi-part aria2 download manager with zero <code>PATH</code> setup, no PowerShell commands, and automatic <code>yt-dlp</code> / <code>aria2c</code> updates.</p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="en">Ready out of the box</span></span>
+              <ul>
+                <li><span data-lang="en">One installer includes <strong>yt-dlp</strong>, <strong>aria2c</strong>, LGPL <strong>FFmpeg</strong>, and <strong>7-Zip</strong> — no Python or manual setup; <code>yt-dlp</code> and <code>aria2c</code> update automatically, while <code>FFmpeg</code> and <code>7-Zip</code> update with Lexi releases.</span></li>
+                <li><span data-lang="en">Visual <strong>Choose video format</strong> picker for 4K/1080p, H.264 compatibility, clip trimming, SponsorBlock, subtitles, and M4A/Opus audio extraction.</span></li>
+                <li><span data-lang="en">Multi-part <code>aria2c</code> + native HTTP downloads, BitTorrent &amp; magnet links, queues, piece bitfield bars, live speed graph, HTTP/HTTPS &amp; SOCKS5 proxy support, plus Tor routing for <code>.onion</code> links only.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="en">Keep using the CLI if</span></span>
+              <ul>
+                <li><span data-lang="en">You write automated shell scripts or rely on niche raw <code>yt-dlp</code> / <code>aria2c</code> command-line flags not exposed in desktop menus.</span></li>
+                <li><span data-lang="en">You need macOS, Linux, or headless server/NAS support (Lexi is Windows 10 &amp; 11 64-bit only).</span></li>
+                <li><span data-lang="en">You require a fully open-source desktop frontend (Lexi's own UI is closed-source freeware; bundled open-source tools ship with full source archives).</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="en">Download for Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/lexi-download-manager/"><span data-lang="en">Explore Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="On this page">
+            <a href="#engines"><span data-lang="en">Bundled engines</span></a>
+            <a href="#video-gui"><span data-lang="en">Video &amp; yt-dlp GUI</span></a>
+            <a href="#aria2-gui"><span data-lang="en">Multi-part aria2 GUI</span></a>
+            <a href="#cli-vs-gui"><span data-lang="en">CLI vs GUI</span></a>
+            <a href="#limits"><span data-lang="en">Honest limits</span></a>
+            <a href="#faq"><span data-lang="en">FAQ</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="engines" aria-labelledby="e-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1180px;">
+          <h2 id="e-head"><span data-lang="en">Four proven tools bundled in one Windows GUI<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="en">Setting up <code>yt-dlp</code>, <code>aria2c</code>, <code>FFmpeg</code>, and <code>7-Zip</code> manually on Windows means hunting down releases, unpacking folders, editing system <code>PATH</code> variables, and troubleshooting version mismatches whenever a video site changes its extractor. Lexi packages all four engines together and wires them into one visual workflow.</p>
+          </div>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Bundled download engines overview" tabindex="0">
+            <table class="cmp-table" style="min-width:740px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="en">Bundled tool</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="en">What it handles in Lexi</span></th>
+                  <th scope="col"><span data-lang="en">Manual CLI pain avoided</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" lang="en">yt-dlp</th>
+                  <td class="is-lexi"><span data-lang="en">1,000+ video sites, quality profiles (4K/1440p/1080p/H.264), clip trimming by timestamps, playlists, <strong>SponsorBlock</strong> segment skipping, and subtitles.</span></td>
+                  <td><span data-lang="en">No <code>-F</code> format ID tables, no memorizing <code>--download-sections</code> or <code>--sponsorblock-remove</code> flags, and automatic background extractor updates.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span lang="en">aria2c</span> + <span data-lang="en">HTTP</span></th>
+                  <td class="is-lexi"><span data-lang="en">Multi-part segmented downloads, mirrors, <code>.torrent</code> files, and magnet links — paired with Lexi's multi-connection native HTTP engine for fast direct transfers and smart retries.</span></td>
+                  <td><span data-lang="en">No hand-written <code>aria2.conf</code>, RPC token setup, or separate web UI; you get queues, piece bitfield bars, live speed graphs, HTTP/HTTPS &amp; SOCKS5 proxy support, and Tor routing for <code>.onion</code> links visually.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span lang="en">FFmpeg</span> (<span lang="en">LGPL</span>)</th>
+                  <td class="is-lexi"><span data-lang="en">Lossless video+audio muxing into <code>MP4</code>/<code>MKV</code>, clean audio extraction to <code>M4A</code> or <code>Opus</code>, and lossless VOD HLS / episode merging.</span></td>
+                  <td><span data-lang="en">No missing-FFmpeg warnings when 1080p/4K video and audio streams arrive separately, and no manual container remux commands.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">7-Zip</th>
+                  <td class="is-lexi"><span data-lang="en">Automatic post-download extraction and 1-click archive unpacking (<code>.zip</code>, <code>.7z</code>, <code>.rar</code>, split archives) right from the download list.</span></td>
+                  <td><span data-lang="en">No switching to Explorer or running <code>7z x</code> manually after large multi-part archives finish downloading.</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="en">Open-source license compliance:</span></strong>
+            <span data-lang="en">Lexi Download Manager bundles unmodified/LGPL open-source tools under their original licenses and publishes their complete source archives alongside every installer on <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="video-gui" aria-labelledby="v-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="v-head"><span data-lang="en">How the yt-dlp &amp; aria2 GUI works in 4 steps<em>.</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="en">Install Lexi — all four tools come pre-bundled</span></h3>
+              <p data-lang="en">Download the Windows installer from <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> and run it. All four tools come pre-bundled inside Lexi's own folder without touching your system <code>PATH</code>: <code>yt-dlp</code> and <code>aria2c</code> update automatically in the background, while LGPL <code>FFmpeg</code> and <code>7-Zip</code> update with Lexi releases. If Windows SmartScreen appears on first run, check our <a href="/install-help/">install help guide</a>.</p>
+            </li>
+
+            <li class="g-step">
+              <h3><span data-lang="en">Paste any video link to open the visual Choose video format picker</span></h3>
+              <p data-lang="en">Copy a link from YouTube or any of 1,000+ <code>yt-dlp</code> supported sites and paste it into Lexi (or trigger it straight from the browser extension). Instead of decoding terminal format codes, the <strong>Choose video format</strong> modal lists 4K, 1440p, 1080p, or <strong>H.264 compatible</strong> presets with exact codecs and estimated file sizes. You can also trim clips by start/end timestamps, skip <strong>SponsorBlock</strong> segments, pull playlists with subtitles, or extract audio directly as <code>M4A</code> or <code>Opus</code>.</p>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/lexi-download-manager/assets/screenshots/video-format.png" data-lightbox>
+                  <img src="/lexi-download-manager/assets/screenshots/video-format.png" width="1264" height="761" loading="lazy" decoding="async" alt="Lexi Download Manager Choose video format picker powered by yt-dlp showing 4K, 1440p and 1080p codecs, H.264 compatibility and estimated file sizes">
+                </a>
+                <figcaption>
+                  <span data-lang="en">Choose video format — visual yt-dlp picker with 4K/1440p/1080p codecs, sizes, clip trim &amp; audio extraction</span>
+                  <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+                </figcaption>
+              </figure>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/dm/guides/guide-video-subtitles-settings.webp" data-lightbox>
+                  <img src="/img/dm/guides/guide-video-subtitles-settings.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Lexi Download Manager Settings Video screen showing H.264 compatibility profile, parallel fragments, embedded metadata and chapters, and SponsorBlock options">
+                </a>
+                <figcaption>
+                  <span data-lang="en">Settings → Video — H.264 compatibility profile, parallel fragments, metadata/chapters &amp; SponsorBlock</span>
+                  <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+                </figcaption>
+              </figure>
+            </li>
+
+            <li class="g-step" id="aria2-gui" style="scroll-margin-top:110px;">
+              <h3><span data-lang="en">Paste direct files, mirrors, or .torrent / magnet links for the aria2 GUI</span></h3>
+              <p data-lang="en">When you paste an ISO, archive, direct mirror, <code>.torrent</code> file, or magnet link, Lexi automatically routes the task to multi-part <code>aria2c</code> or its multi-connection native HTTP engine. Watch live throughput on the speed graph, inspect segment completion with piece bitfield bars, pick individual files inside torrents, organize queues, and configure global or per-task <strong>HTTP / HTTPS / SOCKS5</strong> proxies (SOCKS5 runs via <code>yt-dlp</code> or the native HTTP engine; SOCKS4 is not supported). For <code>.onion</code> links only, you can also route downloads through your own local <strong>Tor</strong> instance — regular downloads are never routed through Tor.</p>
+            </li>
+
+            <li class="g-step">
+              <h3><span data-lang="en">Control speed limits, schedules, Defender scans &amp; automatic 7-Zip extraction</span></h3>
+              <p data-lang="en">Instead of editing text config files, set global or per-download speed limits, toggle the optional IDM-style floating progress window, schedule overnight queues, enable automatic retries for flaky servers, trigger automatic <strong>Windows Defender</strong> scans, and let bundled <strong>7-Zip</strong> unpack finished archives automatically.</p>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/dm/guides/guide-aria2-downloads.webp" data-lightbox>
+                  <img src="/img/dm/guides/guide-aria2-downloads.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Lexi Download Manager Settings Downloads screen showing floating progress window, automatic 7-Zip archive extraction, Windows Defender scan and auto-retry controls">
+                </a>
+                <figcaption>
+                  <span data-lang="en">Settings → Downloads — floating progress window, automatic 7-Zip extraction, Windows Defender scan &amp; auto-retry</span>
+                  <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="cli-vs-gui" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="en">Command line vs Lexi desktop GUI<em>.</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="en">When Lexi GUI saves you time</span></h3>
+              <p data-lang="en">Everyday video downloads, picking 4K vs H.264 formats visually, clipping a 30-second segment, extracting M4A/Opus audio, capturing browser downloads automatically via Chrome/Edge/Firefox extensions, watching multi-part speed &amp; piece progress, or managing BitTorrent, queues, and 7-Zip extraction from one window.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="en">When raw yt-dlp / aria2c CLI is better</span></h3>
+              <p data-lang="en">Unattended cron jobs, PowerShell or Python pipelines, custom <code>--output</code> templates with niche metadata fields, custom <code>yt-dlp</code> post-processor scripts, headless Linux/Docker servers, or workflows that require passing arbitrary low-level <code>aria2c</code> flags.</p>
+            </div>
+          </div>
+
+          <aside class="g-note" id="limits" aria-labelledby="g-note-title" style="scroll-margin-top:110px;">
+            <h2 id="g-note-title"><span data-lang="en">Honest limits to know before installing</span></h2>
+            <p data-lang="en"><strong>Not a raw flag wrapper:</strong> Lexi is a desktop GUI designed for everyday use; it does <strong>not</strong> expose every raw <code>yt-dlp</code> or <code>aria2c</code> command-line flag. If you write custom shell scripts or need exotic CLI flags, running <code>yt-dlp</code> or <code>aria2c</code> directly in a terminal remains better.</p>
+            <p data-lang="en"><strong>License &amp; platform:</strong> Lexi's own desktop application is freeware (closed source), while bundled open-source tools keep their original licenses with full source archives published on GitHub Releases. Lexi supports <strong>Windows 10 &amp; 11 (64-bit) only</strong>.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="en">Frequently asked questions<em>.</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="en">Do I need to install yt-dlp, aria2c, FFmpeg, or Python separately?</span></summary>
+              <p data-lang="en">No. Lexi Download Manager bundles yt-dlp, aria2c, an LGPL build of FFmpeg, and 7-Zip inside one Windows installer. You do not need to install Python, edit Windows PATH variables, or download separate binaries — yt-dlp and aria2c update automatically in the background, while FFmpeg and 7-Zip update with Lexi releases.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Which video sites and formats work with Lexi's yt-dlp GUI?</span></summary>
+              <p data-lang="en">Because Lexi uses yt-dlp under the hood, it supports over 1,000 video sites, playlists, and channels. In the visual Choose video format picker you can pick resolutions up to 4K, choose an H.264 compatibility profile for TVs and editors, download subtitles, skip SponsorBlock segments, trim clips by start and end timestamps, or extract audio as M4A or Opus.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Can Lexi act as an aria2 GUI for direct files, mirrors, and BitTorrent?</span></summary>
+              <p data-lang="en">Yes. Lexi routes direct files, multi-part downloads, .torrent files, and magnet links through aria2c and its multi-connection native HTTP engine. You get visual queues, piece bitfield progress bars, a live speed graph, global or per-task speed limits, schedules, HTTP/HTTPS and SOCKS5 proxy support (via yt-dlp and the native HTTP engine; SOCKS4 is not supported), and Tor routing for .onion links only (regular downloads are never routed through Tor) without writing aria2.conf files.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Can I pass arbitrary custom yt-dlp or aria2c command-line flags?</span></summary>
+              <p data-lang="en">No. Lexi is designed as a clean desktop GUI for everyday downloading and does not expose every raw command-line flag of yt-dlp or aria2c. If your workflow relies on custom shell scripts, post-processing hooks, or specialized CLI flags, running yt-dlp or aria2c directly in a terminal remains the better choice.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Is Lexi Download Manager open source and really free?</span></summary>
+              <p data-lang="en">Lexi Download Manager is 100% free with no ads, no bundled offers, and no feature paywalls. The Lexi desktop application itself is closed-source freeware, while the bundled open-source engines (yt-dlp, aria2c, FFmpeg LGPL, and 7-Zip) keep their original licenses and their complete source archives are published alongside every GitHub Release.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Does Lexi work on macOS or Linux?</span></summary>
+              <p data-lang="en">No. Lexi Download Manager currently supports Windows 10 and Windows 11 (64-bit) only. There are no macOS, Linux, or 32-bit Windows builds.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="en">Get yt-dlp, aria2c, FFmpeg &amp; 7-Zip in one click<em>.</em></span></h2>
+          <p data-lang="en">Free for Windows 10 &amp; 11 (64-bit). No ads, no account, no PATH editing — install once and let Lexi handle video formats, multi-part queues, and automatic yt-dlp/aria2c updates.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="en">Download for Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/lexi-download-manager/"><span data-lang="en">All features</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/install-help/"><span data-lang="en">Install help</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <p class="g-subhead"><span data-lang="en">Related Download Manager guides</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/download-manager-comparison/"><span data-lang="en">Free IDM alternative &amp; comparison</span></a></h3>
+              <p data-lang="en">Honest side-by-side comparison of Lexi, IDM, FDM, XDM and JDownloader 2.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/download-m3u8-blob-video-guide/"><span data-lang="en">Download M3U8, HLS &amp; blob videos</span></a></h3>
+              <p data-lang="en">Capture VOD HLS playlists, auto subtitles and series episodes with lossless FFmpeg merge.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/debrid-download-manager-guide/"><span data-lang="en">Real-Debrid &amp; file hosts guide</span></a></h3>
+              <p data-lang="en">Use Real-Debrid, AllDebrid, TorBox and 200+ file hosts (MEGA, Gofile, Pixeldrain) in one app.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/resume-failed-downloads-guide/"><span data-lang="en">Resume failed &amp; batch downloads</span></a></h3>
+              <p data-lang="en">Refresh expired 403/410 links without starting over, grab 2,000 page links, and automate rules.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/"><span data-lang="en">Main Site</span></a></li>
+    <li><a href="/download/"><span data-lang="en">Download</span></a></li>
+    <li><a href="/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="en">Privacy Policy</span></a></li>
+    <li><a href="/install-help/"><span data-lang="en">Install help</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="en">Close</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

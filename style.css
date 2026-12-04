@@ -911,11 +911,13 @@ html:lang(ko) body { word-break: keep-all; }
 /* Hyphenation for languages with long compound words. */
 html:lang(de) body, html:lang(fr) body, html:lang(pl) body, html:lang(ru) body { hyphens: auto; -webkit-hyphens: auto; }
 
-/* Language dropdown with many items (about 12): two columns on wide screens, one scrolling column in the compact menu. */
+/* Dropdowns with many items (Languages / Guides): two columns on wide screens, one scrolling column in the compact menu. */
 @media (min-width: 1101px) {
   .dd__box:has(> .dd__item:nth-child(7)) {
     display: grid; grid-template-columns: repeat(2, minmax(275px, 1fr));
-    max-height: min(70vh, 520px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    max-width: calc(100vw - 32px);
+    max-height: min(76vh, 560px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
   }
   .dd__box:has(> .dd__item:nth-child(7)) > .dd__item { border-bottom: 1px solid var(--line); }
   .dd__box:has(> .dd__item:nth-child(7)) > .dd__item:nth-child(odd) { border-right: 1px solid var(--line); }
@@ -925,4 +927,43 @@ html:lang(de) body, html:lang(fr) body, html:lang(pl) body, html:lang(ru) body {
     max-height: min(46vh, 340px); overflow-y: auto; overscroll-behavior: contain;
     scrollbar-width: thin; scrollbar-color: var(--line) transparent;
   }
+}
+
+/* Guides dropdown: the same menu on every page, grouped by app. Group headings (.dd__group-h) are
+   plain text, not links: arrow-key navigation (dropdowns.js) only moves between .dd__item links.
+   Wide screens: Game Translator in two columns (engines | features), the other apps in a third. */
+.dd__group-h {
+  display: block; padding: 14px 16px 9px;
+  font: 500 10px/1.2 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim);
+}
+.dd__group + .dd__group { border-top: 1px solid var(--line); }
+@media (min-width: 1101px) {
+  .dd__box--guides {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    width: min(840px, calc(100vw - 32px));
+    max-height: calc(100vh - 96px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  .dd__group--gt {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto repeat(11, auto);
+    grid-auto-flow: column; align-self: start;
+  }
+  .dd__box--guides > .dd__col { align-self: stretch; border-left: 1px solid var(--line); }
+  .dd__group--gt > .dd__group-h { grid-column: 1 / -1; grid-row: 1; }
+  .dd__group--gt > .dd__item { border-bottom: 1px solid var(--line); }
+  .dd__group--gt > .dd__item:nth-of-type(-n+11) { border-right: 1px solid var(--line); }
+  .dd__group--gt > .dd__item:nth-of-type(11) { border-bottom: 0; }
+  .dd__box--guides .dd__item-left { min-width: 0; }
+  /* long labels (ru, es, pt-br…) wrap inside their column instead of running into the next one */
+  .dd__box--guides .dd__item { white-space: normal; }
+  .dd__box--guides .dd__item-left { flex: 1 1 auto; }
+  .dd__box--guides .dd__item-left > :last-child { min-width: 0; overflow-wrap: anywhere; }
+}
+/* compact menu: one column that scrolls inside the sheet, like the other long dropdowns */
+@media (max-width: 1100px) {
+  .js .top .dd__box--guides {
+    max-height: min(60vh, 480px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  .js .top .dd__group-h { padding: 18px 12px 8px 16px; }
 }

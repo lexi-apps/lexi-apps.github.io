@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windowsで選択テキスト＆Discordメッセージを翻訳 — LexiDictate</title>
+<meta name="description" content="Windows上のあらゆるアプリで選択テキストを翻訳（Alt + Q）、Discordやチャットの入力文をその場で置換（Alt + W）、14言語への音声翻訳も可能なLexiDictate。">
+<link rel="canonical" href="https://lexiapps.dev/ja/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/translate-anywhere-windows-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Windowsのどこでも選択テキスト＆Discordメッセージを翻訳">
+<meta property="og:description" content="Discord、WhatsApp、ブラウザー、PDF、デスクトップアプリ対応の無料Windowsショートカット翻訳：Alt + Qカード、Alt + Wその場置換、14言語音声翻訳。">
+<meta property="og:url" content="https://lexiapps.dev/ja/translate-anywhere-windows-guide/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Windows向けLexiDictateの画面上即時翻訳およびチャットその場翻訳機能">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Windowsのどこでも選択テキスト＆Discordメッセージを翻訳">
+<meta name="twitter:description" content="Alt + QでWindows上の外国語メッセージを読み取り、Alt + Wで入力文をその場で翻訳置換、さらに14言語へ音声で直接翻訳できます。">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Windowsのどこでも選択テキストとDiscordメッセージを翻訳",
+      "description": "無料のLexiDictateを使い、Alt + Qで任意のデスクトップアプリ内の選択テキストを翻訳し、Alt + WでDiscord・Slack・WhatsAppの入力メッセージをその場で置換し、音声で14言語に翻訳する方法。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/translate-anywhere-windows-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ja/translate-anywhere-windows-guide/",
+      "image": "https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "LexiDictate",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ja/lexi-dictate/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LexiDictate",
+          "item": "https://lexiapps.dev/ja/lexi-dictate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "どこでも翻訳ガイド",
+          "item": "https://lexiapps.dev/ja/translate-anywhere-windows-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "ボットなしでWindows版Discordのメッセージを翻訳するには？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Discordデスクトップアプリで任意のメッセージをハイライトし、小さなフローティングアイコンをクリックするかAlt + Qを押すと、フォーカスを奪わないコンパクトなカードに翻訳が表示されます。別言語で返信したいときは、Discordのチャット欄に自分の言語で入力し、Enterを押す前にAlt + Wを押して下書きをその場で置換します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Alt + W でDiscordやWhatsAppのメッセージが誤送信されることはありますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。LexiDictateはテキスト置換後にEnterキーを一切押しません。クリップボードに画像やファイルがあってUnicodeフォールバックモードを使う複数行メッセージでも、Shift + Enterを使用するためチャットが途中送信されることはなく、Ctrl + Zで元の文章に戻せます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "テキストを選択するたびにLexiDictateはAPIを呼び出しますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。テキストを選択しただけでは（有効時に）小さなフローティングアイコンが表示されるだけで、API呼び出しはゼロです。アイコンをクリックするかAlt + QまたはAlt + Wを押したときだけ翻訳リクエストが送信され、同じ内容の再翻訳にはメモリ内の20件キャッシュが使われます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Alt + Q と Alt + W で別々の翻訳先言語を設定できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。各ショートカットは対応14言語の中からそれぞれ独立した翻訳先言語を持てます。たとえばAlt + Qは受信した英語メッセージを母国語へ翻訳し、Alt + Wは入力した返信を英語へ翻訳するよう設定したり、Alt + Wで双方向自動翻訳を有効にしたりできます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "LexiDictateはWindows 11向けのQTranslate代替になりますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windowsアプリ全体でのショートカットによるポップアップ翻訳やその場テキスト置換の用途なら、はい。従来のQTranslateと異なり、LexiDictateは自分のGemini APIキーを使って自然で文脈に沿ったチャット口調で翻訳し、システム全体の音声入力や14言語への音声翻訳も備えています。一方で、APIキー不要の組み込み辞書検索や読み上げ再生、複数エンジンの切り替えを求める場合は、QTranslateのほうが別の形で向いています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "翻訳中にウィンドウを切り替えたり、巨大なドキュメント内でAlt + Wを押したりするとどうなりますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "LexiDictateは貼り付け前にフォーカスとウィンドウIDを確認します。翻訳中にウィンドウを切り替えたり、別の場所をクリックしたり、タイピングを始めたりすると、誤った入力欄へ貼り付けずに結果をクリップボードへコピーします。またターミナルやエクスプローラーでは動作をブロックし、大きな複数行ドキュメントでの無差別なCtrl + Aも防ぎます。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホームに戻る" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="メインナビゲーション">
+      <a class="nav-home" href="/ja/"><span aria-hidden="true">&larr;</span> <span data-lang="ja">ホーム</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">アプリ</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ja/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ja/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ja">ガイド</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/ja/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Ren'Pyガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Unityガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">Unreal Engineガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ja">Godot ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ja">KiriKiri ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ja">TyranoBuilder ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ja">GameMaker ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ja">Twine ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ja">全18エンジン</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ja">ライブOCRと画像スタジオ</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ja">無料AIとOllamaの設定</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="ja">セーブエディターとツール</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="ja">Ren'Py ギャラリー &amp; コンソール</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="ja">RPG Maker F10 ヘルパー</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="ja">ゲーム字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="ja">JoiPlay Android ガイド</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="ja">ゲーム翻訳ツール比較</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ja/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="ja">日本語ゲームを英語に</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/ja/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">IDM・ダウンローダー比較</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">M3U8・HLS・blob 動画</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">Real-Debrid とファイルホスター</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ja">yt-dlp &amp; aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ja">レジュームと一括ダウンロード</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/ja/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">Windows音声入力</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/ja/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ja">どこでも翻訳（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ja/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ja">音声入力ツールの比較</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="ja">すべてのアプリ</span></span>
+                <a class="dd__item" href="/ja/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ja">インストールヘルプ</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">サポート</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discordコミュニティに参加">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="itch.io の Lexi Apps">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreonで支援">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ja">設定</span></span>
+      <button type="button" class="dd__btn" aria-label="言語">
+        <span id="lang-cur">JA</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/translate-anywhere-windows-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/translate-anywhere-windows-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/translate-anywhere-windows-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/translate-anywhere-windows-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/translate-anywhere-windows-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/translate-anywhere-windows-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/translate-anywhere-windows-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/translate-anywhere-windows-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="アクセントカラー">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-dictate/" lang="en">LexiDictate</a><span aria-hidden="true">/</span><span><span data-lang="ja">どこでも翻訳ガイド</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">ガイド <span>/</span> Windows 10 &amp; 11 <span>/</span> Discord・デスクトップ翻訳</span></p>
+          <h1 id="g-title">
+            <span class="h1-kw"><span data-lang="ja">PCでDiscordメッセージを翻訳、選択テキスト翻訳ショートカット、Windows 11 QTranslate代替</span></span>
+            <span data-lang="ja">Windowsのどこでも選択テキスト＆チャットを翻訳<em>。</em></span>
+          </h1>
+          <p class="sec__lede" data-lang="ja">Discord、Slack、WhatsAppデスクトップ、PDFリーダー、ゲームランチャーには標準の翻訳ボタンがありません。<strong>LexiDictate</strong>は三つの軽量なシステム全体ショートカット——選択範囲を読む<code>Alt + Q</code>、チャット欄に入力した文をその場で置換する<code>Alt + W</code>、14言語への音声入力翻訳——をLexiアカウント不要・無料で追加します。</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="ja">以下のLexiDictateの仕様はすべてWindows版アプリのソースコードから確認済みです。他ツール比較メモは2026年十二月4日確認。</span>
+          </p>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener"><span data-lang="ja">LexiDictate を無料ダウンロード</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/ja/windows-voice-typing-guide/"><span data-lang="ja">音声入力セットアップ</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="このページの内容">
+            <a href="#workflows"><span data-lang="ja">3つのワークフロー</span></a>
+            <a href="#apps"><span data-lang="ja">Discord＆アプリ</span></a>
+            <a href="#setup"><span data-lang="ja">設定と安全性</span></a>
+            <a href="#compare"><span data-lang="ja">他ツールとの比較</span></a>
+            <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+          </nav>
+        </header>
+
+        <!-- 1. Three translation workflows -->
+        <section class="g-block g-prose" aria-labelledby="workflows">
+          <h2 id="workflows"><span data-lang="ja">タブを切り替えずに翻訳する三つの方法</span></h2>
+          <p data-lang="ja">三つのワークフローはすべてあなた自身のGoogle AI Studio（Gemini）APIキープールを共有し、チャットの口調や絵文字を保ち、操作中のアプリからフォーカスを奪いません：</p>
+
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ja">1. あらゆるテキストを読む（Alt + Q）</span></span>
+              <p data-lang="ja">Discord、PDF、ブラウザー、デスクトップアプリ内でテキストを選択し、小さなフローティングアイコンをクリックするか<code>Alt + Q</code>を押します。ワンクリックの<strong>コピー</strong>、<strong>置換</strong>（編集欄内）、14言語すべてで選択言語を維持する方向切り替えを備えたコンパクトカードが開きます。選択しただけではAPI呼び出しはゼロで、再検索は20件のRAMキャッシュを利用します。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ja">2. その場で翻訳置換（Alt + W）</span></span>
+              <p data-lang="ja">Discord、WhatsApp、Slack、メール欄などに母国語で返信を入力し、<code>Alt + W</code>を押します。LexiDictateは選択範囲（または未選択時はコンパクトな入力ボックス全体、最大1,500文字）を翻訳してその場へ直接貼り付け、短い<code>Translated (Ctrl+Z to undo)</code>トーストを表示します。オプションの<strong>双方向自動翻訳</strong>を有効にすると、すでに翻訳先言語の文章は自動で元の言語へ戻せます。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ja">3. 1言語で話し、14言語で入力</span></span>
+              <p data-lang="ja">トレイまたはポップアップの右クリックメニューから音声入力モードを<strong>翻訳</strong>に切り替え、英語、ドイツ語、日本語、スペイン語、フランス語、韓国語、ロシア語、中国語ほか6言語から選択します。<code>Right Alt</code>を押したまま（または<code>F9</code>を押して）母国語で自然に話すと、翻訳先言語の整ったテキストがアクティブな入力欄に直接貼り付けられます。</p>
+            </div>
+          </div>
+
+          <figure class="frame g-fig" style="margin-top:26px;">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/lexi-dictate/assets/screenshots/translate-workflow-en.png" data-lightbox>
+              <img src="/lexi-dictate/assets/screenshots/translate-workflow-en.png" width="720" height="540" loading="lazy" decoding="async" alt="Replace・Copyボタン付きAlt + Q翻訳カード、Alt + Wその場取り消しトースト、ライブ音声カプセルを表示したLexiDictate英語UI">
+            </a>
+            <figcaption>
+              <span data-lang="ja">実際の英語UIスクリーンショット — Alt + Qフローティングカード（Replace &amp; Copy付き）、Alt + Wその場トースト、ライブ音声カプセル</span>
+              <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 2. Where it shines -->
+        <section class="g-block g-prose" aria-labelledby="apps">
+          <h2 id="apps"><span data-lang="ja">ショートカット翻訳が最も役立つ場面</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">Discord＆ゲームコミュニティ</span></h3>
+              <p data-lang="ja">サーバーボットやブラウザー版Discordを使わずに、<code>Alt + Q</code>で海外サーバーの会話を読めます。返信は自分の言語で下書きし、<code>Alt + W</code>でその場置換して内容を確認してから自分でEnterを押せます。フルスクリーンのゲームを起動するとゲームモードが自動でショートカットを一時停止します。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">WhatsApp、Slack＆Teams</span></h3>
+              <p data-lang="ja">Electron製デスクトップアプリやネイティブチャットアプリで動作します。複数行のUnicodeフォールバック時は素の<code>Enter</code>ではなく<code>Shift + Enter</code>を送信するため長文返信が途中で送信されず、絵文字のサロゲートペアも崩れません。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">PDF、ドキュメント＆ランチャー</span></h3>
+              <p data-lang="ja">ブラウザー拡張機能はChromeやEdgeの外では動きません。LexiDictateなら、Steam、itch.io、PDFビューアー、Notion、Obsidian、デスクトップメールクライアント内の選択箇所も同じショートカットで翻訳できます。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">14の対応言語</span></h3>
+              <p data-lang="ja">英語、トルコ語、ドイツ語、フランス語、スペイン語、イタリア語、ロシア語、日本語、韓国語、簡体字中国語、アラビア語、ポルトガル語、オランダ語、ポーランド語に対応し、<code>Alt + Q</code>（読む用）と<code>Alt + W</code>（書く用）で別々の言語を設定できます。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Settings & built-in safety -->
+        <section class="g-block g-prose" aria-labelledby="setup">
+          <h2 id="setup"><span data-lang="ja">ショートカット設定と組み込みの安全ガード</span></h2>
+          <p data-lang="ja">どちらの翻訳ショートカットも任意のキーや組み合わせに変更でき、完全にオフにすることもできます（無効時はLexiDictateがキーを横取りしないため、他のWindowsアプリが通常どおりキーを受け取れます）。</p>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/lexi-dictate/assets/screenshots/general-translate-en.png" data-lightbox>
+              <img src="/lexi-dictate/assets/screenshots/general-translate-en.png" width="880" height="630" loading="lazy" decoding="async" alt="選択範囲翻訳、その場翻訳＆置換、独立した対象言語、双方向自動翻訳を表示したLexiDictate一般設定画面">
+            </a>
+            <figcaption>
+              <span data-lang="ja">設定 &rarr; 一般 — Alt + Q読み取り言語、Alt + Wその場言語、ボックス全体取得、双方向自動翻訳を設定</span>
+              <span class="g-zoom-hint"><span data-lang="ja">クリックで拡大</span></span>
+            </figcaption>
+          </figure>
+
+          <ul class="notes" style="margin-top:20px;">
+            <li><span data-lang="ja"><strong>フォーカス＆入力ガード：</strong><code>Alt + W</code>の翻訳中にウィンドウを切り替えたり、別の場所をクリックしたり、タイピングを始めたりすると、LexiDictateは貼り付けを中止して結果をクリップボードへコピーします。</span></li>
+            <li><span data-lang="ja"><strong>大容量ドキュメント＆ターミナル保護：</strong>選択範囲なしでの入力欄全体自動選択はコンパクトな入力欄（最大1,500文字）でのみ動作し、縦長の複数行エディター、ターミナル、エクスプローラーでは誤った<code>Ctrl + A</code>から保護されます。</span></li>
+            <li><span data-lang="ja"><strong>クリップボード＆<code>Esc</code>配慮：</strong>一時的なクリップボード操作にはWindows履歴除外フラグを付与するため<code>Win + V</code>が汚れません。<code>Esc</code>を押すと実行中の翻訳をキャンセルでき、待機中の選択アイコンが他アプリの<code>Esc</code>を妨害することもありません。</span></li>
+          </ul>
+        </section>
+
+        <!-- 4. Honest comparison -->
+        <section class="g-block" aria-labelledby="compare" style="max-width:1160px;">
+          <h2 id="compare"><span data-lang="ja">LexiDictate vs. QTranslate、ブラウザー拡張機能＆Discordボット</span></h2>
+          <p class="cmp-table-hint"><span data-lang="ja">2026年十二月4日に公式ツール説明およびLexiDictateのソースコードから確認。ご自身の作業スタイルに合うものをお選びください。</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Windowsテキスト翻訳方式の比較" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ja">項目</span></th>
+                  <th scope="col" class="is-lexi" lang="en">LexiDictate</th>
+                  <th scope="col" lang="en">QTranslate</th>
+                  <th scope="col"><span data-lang="ja">ブラウザ拡張機能</span></th>
+                  <th scope="col"><span data-lang="ja">Discordボット</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ja">使える場所</span></th>
+                  <td class="is-lexi"><span data-lang="ja">すべてのWindowsデスクトップアプリ（Discord、WhatsApp、Slack、ブラウザー、PDF、Word）</span></td>
+                  <td><span data-lang="ja">グローバルホットキーによる全Windowsデスクトップアプリ（<code>Ctrl + Q</code>、<code>Ctrl</code> 二度押し）</span></td>
+                  <td><span data-lang="ja">そのブラウザー内のWebページのみ</span></td>
+                  <td><span data-lang="ja">Discord内のみ（ボットまたはユーザーアプリが許可された場所）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">入力中メッセージの翻訳＆置換</span></th>
+                  <td class="is-lexi"><span data-lang="ja">対応 — <code>Alt + W</code>で選択範囲またはコンパクト欄全体を置換、口調/絵文字保持、<code>Ctrl + Z</code>で戻せる</span></td>
+                  <td><span data-lang="ja">対応 — 選択した翻訳サービスでハイライト箇所を置換</span></td>
+                  <td><span data-lang="ja">拡張機能により異なる；ブラウザーの入力欄のみ対応</span></td>
+                  <td><span data-lang="ja">入力欄内の直接置換なし；スラッシュコマンドやリアクションに依存</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">音声入力＆音声翻訳</span></th>
+                  <td class="is-lexi"><span data-lang="ja">内蔵 — 自分の言語で話し、14言語で貼り付け</span></td>
+                  <td><span data-lang="ja">音声入力なし（読み上げ再生＆辞書機能を搭載）</span></td>
+                  <td><span data-lang="ja">ほとんど非対応</span></td>
+                  <td><span data-lang="ja">いいえ</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">エンジン＆料金</span></th>
+                  <td class="is-lexi"><span data-lang="ja">アプリ無料；自分のGoogle AI Studio（Gemini）APIキーを使用（マルチキー429プール）</span></td>
+                  <td><span data-lang="ja">無料；Google、Bing、DeepL、Yandexなどを切り替え</span></td>
+                  <td><span data-lang="ja">拡張機能により無料またはフリーミアム</span></td>
+                  <td><span data-lang="ja">無料枠あり、または月額有料ボットプラン</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cmp-table-hint" style="margin-top:12px;"><span data-lang="ja">関連ガイド：<a href="/ja/voice-dictation-comparison/">LexiDictateとWispr Flow、Win + H、Handyの比較</a> &middot; <a href="/ja/windows-voice-typing-guide/">Windows音声入力セットアップガイド</a>。</span></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="ja">FAQ <span>/</span> どこでも翻訳</span></p>
+          <h2 id="faq-title"><span data-lang="ja">かんたん回答<em>。</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="ja">ボットなしでWindows版Discordのメッセージを翻訳するには？</span></summary>
+            <p data-lang="ja">Discordデスクトップアプリで任意のメッセージをハイライトし、小さなフローティングアイコンをクリックするか<code>Alt + Q</code>を押すと、フォーカスを奪わないコンパクトなカードに翻訳が表示されます。別言語で返信したいときは、Discordのチャット欄に自分の言語で入力し、Enterを押す前に<code>Alt + W</code>を押して下書きをその場で置換します。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">Alt + W でDiscordやWhatsAppのメッセージが誤送信されることはありますか？</span></summary>
+            <p data-lang="ja">いいえ。LexiDictateはテキスト置換後にEnterキーを一切押しません。クリップボードに画像やファイルがあってUnicodeフォールバックモードを使う複数行メッセージでも、<code>Shift + Enter</code>を使用するためチャットが途中送信されることはなく、<code>Ctrl + Z</code>で元の文章に戻せます。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">テキストを選択するたびにLexiDictateはAPIを呼び出しますか？</span></summary>
+            <p data-lang="ja">いいえ。テキストを選択しただけでは（有効時に）小さなフローティングアイコンが表示されるだけで、API呼び出しはゼロです。アイコンをクリックするか<code>Alt + Q</code>または<code>Alt + W</code>を押したときだけ翻訳リクエストが送信され、同じ内容の再翻訳にはメモリ内の20件キャッシュが使われます。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">Alt + Q と Alt + W で別々の翻訳先言語を設定できますか？</span></summary>
+            <p data-lang="ja">はい。各ショートカットは対応14言語の中からそれぞれ独立した翻訳先言語を持てます。たとえば<code>Alt + Q</code>は受信した英語メッセージを母国語へ翻訳し、<code>Alt + W</code>は入力した返信を英語へ翻訳するよう設定したり、<code>Alt + W</code>で双方向自動翻訳を有効にしたりできます。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">LexiDictateはWindows 11向けのQTranslate代替になりますか？</span></summary>
+            <p data-lang="ja">Windowsアプリ全体でのショートカットによるポップアップ翻訳やその場テキスト置換の用途なら、はい。従来のQTranslateと異なり、LexiDictateは自分のGemini APIキーを使って自然で文脈に沿ったチャット口調で翻訳し、システム全体の音声入力や14言語への音声翻訳も備えています。一方で、APIキー不要の組み込み辞書検索や読み上げ再生、複数エンジンの切り替えを求める場合は、QTranslateのほうが別の形で向いています。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">翻訳中にウィンドウを切り替えたり、巨大なドキュメント内でAlt + Wを押したりするとどうなりますか？</span></summary>
+            <p data-lang="ja">LexiDictateは貼り付け前にフォーカスとウィンドウIDを確認します。翻訳中にウィンドウを切り替えたり、別の場所をクリックしたり、タイピングを始めたりすると、誤った入力欄へ貼り付けずに結果をクリップボードへコピーします。またターミナルやエクスプローラーでは動作をブロックし、大きな複数行ドキュメントでの無差別な<code>Ctrl + A</code>も防ぎます。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="ja">ひとつのショートカットで、あらゆるWindowsアプリ内を翻訳<em>。</em></span></h2>
+          <p data-lang="ja">Windows 10・11（64-bit）向けに無料 — Alt + Q読み取りカード、Alt + Wその場チャット置換、14言語音声入力、ゲームモード、DPAPI暗号化Geminiキー。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="ja">Windows版をダウンロード</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/ja/lexi-dictate/">
+              <span data-lang="ja"><span lang="en">LexiDictate</span>について</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/ja/voice-dictation-comparison/">
+              <span data-lang="ja">音声入力ツールを比較する</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/download/"><span data-lang="ja">ダウンロード</span></a></li>
+    <li><a href="/ja/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-dictate/privacy"><span data-lang="ja">プライバシーポリシー</span></a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ja/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

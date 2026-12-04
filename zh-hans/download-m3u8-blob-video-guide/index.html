@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>如何下载 M3U8、HLS 与 Blob 视频（MP4 + 字幕）</title>
+<meta name="description" content="在 Windows 上免费将 M3U8、HLS、DASH 和 blob 视频下载为 MP4，支持内嵌或 SRT 字幕及多集无损合并，无需 F12 或命令行。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/download-m3u8-blob-video-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/download-m3u8-blob-video-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="如何下载 M3U8、HLS 与 Blob 视频（MP4 + 字幕）">
+<meta property="og:description" content="Windows 分步指南：将 M3U8（HLS）、MPEG-DASH 和 blob 视频下载为 MP4，支持 UTF-8 SRT 或内嵌 mov_text 字幕以及剧集无损合并。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager 界面概览">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="如何下载 M3U8、HLS 与 Blob 视频（MP4 + 字幕）">
+<meta name="twitter:description" content="在 Windows 上免费将 M3U8、HLS、DASH 和 blob 视频下载为 MP4，支持内嵌或 SRT 字幕及多集无损合并，无需 F12 或命令行。">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "如何下载 M3U8、HLS 与 Blob 视频（MP4 + 字幕）",
+      "description": "了解为什么 blob: 视频地址在常规下载器中会失败，以及如何在 Windows 上将点播 M3U8（HLS）和 MPEG-DASH 流保存为 MP4，同时支持内嵌或 SRT 字幕与多集无损合并。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/zh-hans/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "M3U8、HLS 与 blob 视频指南",
+          "item": "https://lexiapps.dev/zh-hans/download-m3u8-blob-video-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么不能把 blob:https:// 视频地址直接粘贴到下载器里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "blob: 地址是浏览器标签页通过 Media Source Extensions 在内存中创建的临时指针。它并不存在于任何外部服务器上，因此粘贴到独立应用里一定会失败。必须由浏览器扩展捕获提供给播放器的真实 .m3u8（HLS）或 .mpd（MPEG-DASH）清单文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "不用 F12 开发者工具或 FFmpeg 命令，怎么把 M3U8 或 HLS 流下载成 MP4？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "安装 Lexi Download Manager 及其官方 Chrome 或 Firefox 扩展，然后在视频页面点击播放。扩展会自动检测底层的点播 .m3u8 或 .mpd 流以及当前请求头和 Cookie，并发送到 Lexi，由 Lexi 下载全部分段并干净地封装成单个 MP4 文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi 浏览器扩展同时支持 Chrome 和 Firefox 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "支持。官方扩展已同时上架 Chrome Web Store（适用于 Chrome、Edge、Brave、Opera 和 Vivaldi）与 Firefox Add-ons。Lexi Download Manager 内部也在“设置 -> 浏览器扩展”中内置了离线扩展文件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "下载视频时可以把字幕直接内嵌到 MP4 文件里吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。当 Lexi 检测到 .vtt、.srt 或 blob: 字幕轨时，你可以将其保存为 UTF-8 编码的 .srt 外挂字幕文件，通过一次无损 FFmpeg 处理将可切换的 mov_text 软字幕直接内嵌进 .mp4，或者直接跳过字幕。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi 能下载 Netflix 这类带 DRM 保护的流，或者直播 HLS 流吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。Lexi Download Manager 绝不绕过 Widevine、PlayReady 或 FairPlay 等 DRM 加密保护，因此不支持 Netflix、Disney+ 等加密流媒体平台。Lexi 内置的 HLS 和 MPEG-DASH 引擎仅支持有限时长的点播流，并会拒绝实时直播流（不含结束标记的播放列表或动态直播清单）。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "合并多集视频时会重新编码或降低画质吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。Lexi 的“将视频合并为单个文件”弹窗使用 FFmpeg 流复制方式无损拼接各集，不对视频或音轨重新编码，并会自动偏移字幕时间轴，确保合并后的每一集字幕都保持同步。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，返回首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="主导航">
+      <a class="nav-home" href="/zh-hans/"><span aria-hidden="true">←</span> <span data-lang="zh-hans">首页</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">应用</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/zh-hans/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">指南</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/zh-hans/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Ren'Py 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">RPG Maker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Unity 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">Unreal Engine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">WOLF RPG 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="zh-hans">Godot 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="zh-hans">KiriKiri 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="zh-hans">TyranoBuilder 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="zh-hans">GameMaker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="zh-hans">Twine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="zh-hans">全部 18 种引擎</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="zh-hans">实时 OCR 与图片工作室</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="zh-hans">免费 AI 与 Ollama 设置</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="zh-hans">存档编辑器与工具</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="zh-hans">Ren'Py 画廊与控制台</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="zh-hans">RPG Maker F10 助手</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="zh-hans">游戏字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="zh-hans">JoiPlay Android 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="zh-hans">游戏翻译工具对比</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="zh-hans">日文游戏汉化</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/zh-hans/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">IDM 与下载管理器</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/zh-hans/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">M3U8、HLS 与 blob 视频</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Real-Debrid 与网盘站点</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">yt-dlp 与 aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">断点续传与批量下载</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/zh-hans/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Windows 语音输入</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">语音输入工具对比</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="zh-hans">所有应用</span></span>
+                <a class="dd__item" href="/zh-hans/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">安装帮助</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">支持我们</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="加入 Discord 社区">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps 的 itch.io 页面">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="在 Patreon 上支持">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">设置</span></span>
+      <button type="button" class="dd__btn" aria-label="语言">
+        <span id="lang-cur">中文</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/download-m3u8-blob-video-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/download-m3u8-blob-video-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/download-m3u8-blob-video-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/download-m3u8-blob-video-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/download-m3u8-blob-video-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/download-m3u8-blob-video-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/download-m3u8-blob-video-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/download-m3u8-blob-video-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="主题色">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">M3U8、HLS 与 blob 视频指南</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> M3U8、HLS 与 Blob 视频 <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">如何将 M3U8、HLS 与 blob 视频下载为 MP4<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans"><code>blob:https://…</code> 视频地址无法直接粘贴到下载器里，因为它仅存在于浏览器标签页的内存中。实际上，现代网页播放器是在后台加载分段的 <code>.m3u8</code>（<strong>HLS</strong>）或 <code>.mpd</code>（<strong>MPEG-DASH</strong>）切片，并搭配 <code>.vtt</code>、<code>.srt</code> 或 <code>blob:</code> 字幕。借助 <strong>Lexi Download Manager</strong> 及其 Chrome 或 Firefox 扩展，你可以抓取这些点播流、保存或内嵌字幕，并将多集剧集无损合并为单个 <code>.mp4</code>——全程无需 F12 开发者工具，也不用敲命令行。</p>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="zh-hans">下载 Windows 版</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/zh-hans/lexi-download-manager/"><span data-lang="zh-hans">了解 Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#how"><span data-lang="zh-hans">工作原理</span></a>
+            <a href="#steps"><span data-lang="zh-hans">分步指南</span></a>
+            <a href="#subtitles-series"><span data-lang="zh-hans">字幕与剧集合并</span></a>
+            <a href="#limits"><span data-lang="zh-hans">诚实说明局限</span></a>
+            <a href="#troubleshooting"><span data-lang="zh-hans">故障排除</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/lexi-download-manager/assets/screenshots/extension-popup.webp" data-lightbox>
+            <img src="/lexi-download-manager/assets/screenshots/extension-popup.webp" width="1280" height="800" decoding="async" alt="Lexi Download Manager 浏览器扩展弹窗，列出已检测到的 HLS master.m3u8 与 MP4 视频流，随时可下载">
+          </a>
+          <figcaption>
+            <span data-lang="zh-hans">浏览器扩展弹窗——一键识别点播 HLS master.m3u8 与直连 MP4 视频流</span>
+            <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. How it works -->
+        <section class="g-block g-prose" id="how" aria-labelledby="how-head">
+          <h2 id="how-head"><span data-lang="zh-hans">为什么 blob 视频需要 M3U8 / HLS 下载器<em>。</em></span></h2>
+          <p data-lang="zh-hans">当你检查网页视频元素并看到 <code>src="blob:https://site.com/9f3c…"</code> 时，这个地址并不是可直接下载的文件。它是浏览器的 JavaScript 播放器通过 Media Source Extensions 在本地生成的，然后不断把 <strong>HLS</strong>（<code>.m3u8</code>）或 <strong>MPEG-DASH</strong>（<code>.mpd</code>）清单里列出的数百个 <code>.ts</code> 或 <code>.m4s</code> 小切片送入播放器——通常还附带独立音轨以及 <code>.vtt</code>、<code>.srt</code> 或内存中的 <code>blob:</code> 字幕。</p>
+          <p data-lang="zh-hans">把 <code>blob:</code> 地址复制到任何独立下载器都会立刻失败，因为只有当前浏览器标签页能读取自己的内存缓冲区。在 Chrome、Edge 或 Firefox 中下载 HLS 或 blob 视频的可靠做法，是由浏览器扩展监听真实的清单请求（连同当前会话的 Cookie 和请求头），再把完整信息交给桌面端引擎，由它并发拉取分段并无损封装为 <code>.mp4</code>。</p>
+        </section>
+
+        <!-- 2. Step-by-step -->
+        <section class="g-block" id="steps" aria-labelledby="steps-head">
+          <h2 id="steps-head"><span data-lang="zh-hans">分步下载 M3U8、HLS 与 blob 视频<em>。</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">安装 Lexi Download Manager 与浏览器扩展</span></h3>
+              <p data-lang="zh-hans">从 <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载并安装适用于 Windows 10 或 11（64 位）的 <strong>Lexi Download Manager</strong>（遇到 Windows SmartScreen 提示？请查看我们的<a href="/zh-hans/install-help/">安装帮助指南</a>）。然后从 <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a>（Chrome、Edge、Brave、Opera、Vivaldi）或 <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a> 添加官方扩展。离线扩展文件也已内置在 <strong>Settings → Browser Extension</strong> 中。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">播放视频，让扩展嗅探视频流与字幕</span></h3>
+              <p data-lang="zh-hans">打开视频页面并点击播放。如果需要字幕，先点一下播放器的 <strong>CC</strong> 按钮，让网页加载字幕轨。点击 Lexi 扩展图标，它会自动列出检测到的点播 <code>.m3u8</code>（HLS）、<code>.mpd</code>（MPEG-DASH）或直连 <code>.mp4</code> 流，以及发现的字幕轨——无需打开 F12 开发者工具、在 Network 面板翻找或手写命令行参数。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">选择分辨率与字幕模式（SRT 或内嵌 MP4）</span></h3>
+              <p data-lang="zh-hans">选择目标画质（例如 1080p 或 720p），并设定 Lexi 处理字幕的方式：在视频旁保存干净的 UTF-8 <code>.srt</code> 外挂字幕文件、通过单次无损 FFmpeg 封装将可切换的 <code>mov_text</code> 软字幕直接内嵌进 <code>.mp4</code>，或跳过字幕。Lexi 会并发拉取全部分段并自动封装成最终的 <code>.mp4</code>。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">扫描多集剧集并无损合并为单个文件</span></h3>
+              <p data-lang="zh-hans">想要保存多集剧集、课程或番剧页面——甚至是通过 <code>&lt;button&gt;</code> 切换剧集且网址不变的单页应用（SPA）播放器？打开 Lexi 的<strong>剧集扫描器</strong>按顺序将各集加入队列，再用<strong>将视频合并为单个文件</strong>弹窗把下载好的剧集无损拼接在一起，字幕时间轴自动偏移且完全不重新编码。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 3. Subtitles & Series Merge -->
+        <section class="g-block g-prose" id="subtitles-series" aria-labelledby="sub-head">
+          <h2 id="sub-head"><span data-lang="zh-hans">字幕、视频设置与无损剧集合并<em>。</em></span></h2>
+          <p data-lang="zh-hans">下载带字幕的 M3U8 视频往往是浏览器工具最容易出问题的地方——WebVTT 时间戳错乱、编码导致特殊字符乱码，或多集拼接后字幕音画不同步。Lexi 在桌面端干净地解决了这三个难题：</p>
+
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">UTF-8 SRT 外挂字幕</span></span>
+              <p data-lang="zh-hans">将 WebVTT（<code>.vtt</code>）和内联 <code>blob:</code> 字幕转换为干净的 UTF-8 <code>.srt</code> 文件，并与视频同名保存，方便各类播放器自动加载。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">内嵌 MP4 软字幕</span></span>
+              <p data-lang="zh-hans">在单次 FFmpeg 封装过程中，将字幕作为可切换的 <code>mov_text</code> 轨直接写入 <code>.mp4</code>——在 VLC、MPC-HC 和智能电视上均可自由开关。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">无损剧集合并</span></span>
+              <p data-lang="zh-hans">使用 FFmpeg 流复制按顺序拼接所选剧集（无任何画质损失），并按精确时长偏移每集字幕，让字幕从头到尾严丝合缝。</p>
+            </div>
+          </div>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/img/dm/guides/guide-hls-series-merge.webp" data-lightbox>
+              <img src="/img/dm/guides/guide-hls-series-merge.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Lexi Download Manager“将视频合并为单个文件”弹窗，无损合并三集视频并附带 SRT 字幕选项">
+            </a>
+            <figcaption>
+              <span data-lang="zh-hans">剧集合并弹窗——无损合并多集点播视频并自动偏移 SRT 字幕时间轴</span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/img/dm/guides/guide-video-subtitles-settings.webp" data-lightbox>
+              <img src="/img/dm/guides/guide-video-subtitles-settings.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Lexi Download Manager 视频与字幕设置界面，显示画质偏好、字幕内嵌模式与元数据选项">
+            </a>
+            <figcaption>
+              <span data-lang="zh-hans">视频与字幕设置——配置默认分辨率、字幕模式（SRT / 内嵌 mov_text / 关闭）与元数据</span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 4. Honest Limits -->
+        <aside class="g-note" id="limits" aria-labelledby="limits-head">
+          <h2 id="limits-head"><span data-lang="zh-hans">开始前需要了解的诚实局限<em>。</em></span></h2>
+          <p data-lang="zh-hans"><strong>仅支持有限时长的点播流（不支持 HLS/DASH 直播）：</strong>Lexi 内置的 HLS（<code>.m3u8</code>）与 MPEG-DASH（<code>.mpd</code>）引擎仅支持有限时长的点播（VOD）视频，并会明确拒绝实时直播（不含 <code>#EXT-X-ENDLIST</code> 的播放列表或动态直播清单）。</p>
+          <p data-lang="zh-hans"><strong>不支持绕过 DRM：</strong>受 Widevine、PlayReady 或 FairPlay 加密保护的流媒体（如 Netflix、Disney+、Prime Video 或其他付费 DRM 平台）<strong>不受支持</strong>。Lexi 绝不会尝试破解或规避 DRM。</p>
+          <p data-lang="zh-hans"><strong>仅限 Windows 10 &amp; 11（64 位）及个人离线观看：</strong>Lexi 运行于 64 位 Windows 10 和 11。请尊重内容版权方权益，仅下载你获得许可用于个人离线观看的视频。</p>
+        </aside>
+
+        <!-- 5. Troubleshooting -->
+        <section class="g-block" id="troubleshooting" aria-labelledby="tips-head">
+          <h2 id="tips-head"><span data-lang="zh-hans">常见 M3U8 与字幕问题排查<em>。</em></span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="zh-hans">403 Forbidden 错误</span></dt>
+              <dd><span data-lang="zh-hans">许多视频 CDN 会拒绝缺少播放器原始 <code>Origin</code>、<code>Referer</code> 或会话 Cookie 的裸分段请求。Lexi 会结合浏览器扩展转发的 Cookie，自动应用<strong>3 级请求头与 Origin 适配</strong>。若短期签名令牌在传输中途过期，只需在视频标签页短暂播放一下，再点<strong>刷新链接</strong>即可续传。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">Blob 字幕轨</span></dt>
+              <dd><span data-lang="zh-hans">部分网页播放器会先拉取经 API 封装的字幕，仅以临时 <code>blob:</code> 地址暴露给 <code>&lt;video&gt;</code> 元素。由于扩展会直接在页面内通过 <code>inlineText</code> 捕获字幕内容，Lexi 依然可以将其保存为干净的 UTF-8 <code>.srt</code> 文件，或直接内嵌到 <code>.mp4</code> 中。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">硬字幕与可选 CC 字幕的区别</span></dt>
+              <dd><span data-lang="zh-hans">如果字幕已被直接烧录进视频画面像素中（硬字幕），就不存在可单独提取的 <code>.vtt</code> 或 <code>.srt</code> 轨——下载后的视频本身就已自带字幕。而播放器中可切换的字幕（<strong>CC</strong>）会被捕获为独立文本轨，下载后可自由开启或关闭。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">单次 FFmpeg 无损封装</span></dt>
+              <dd><span data-lang="zh-hans">Lexi 使用内置的 LGPL 版 FFmpeg，通过单次流复制操作将 HLS/DASH 分段及可选的 <code>mov_text</code> 字幕封装为 <code>.mp4</code>。视频和音频流全程不重新编码，完好保留原始画质，通常几秒即可完成而无需等待数分钟。</span></dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ (exact match with FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="faq-head"><span data-lang="zh-hans">常见问题<em>。</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">为什么不能把 blob:https:// 视频地址直接粘贴到下载器里？</span></summary>
+              <p data-lang="zh-hans">blob: 地址是浏览器标签页通过 Media Source Extensions 在内存中创建的临时指针。它并不存在于任何外部服务器上，因此粘贴到独立应用里一定会失败。必须由浏览器扩展捕获提供给播放器的真实 .m3u8（HLS）或 .mpd（MPEG-DASH）清单文件。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">不用 F12 开发者工具或 FFmpeg 命令，怎么把 M3U8 或 HLS 流下载成 MP4？</span></summary>
+              <p data-lang="zh-hans">安装 Lexi Download Manager 及其官方 Chrome 或 Firefox 扩展，然后在视频页面点击播放。扩展会自动检测底层的点播 .m3u8 或 .mpd 流以及当前请求头和 Cookie，并发送到 Lexi，由 Lexi 下载全部分段并干净地封装成单个 MP4 文件。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi 浏览器扩展同时支持 Chrome 和 Firefox 吗？</span></summary>
+              <p data-lang="zh-hans">支持。官方扩展已同时上架 Chrome Web Store（适用于 Chrome、Edge、Brave、Opera 和 Vivaldi）与 Firefox Add-ons。Lexi Download Manager 内部也在“设置 -> 浏览器扩展”中内置了离线扩展文件。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">下载视频时可以把字幕直接内嵌到 MP4 文件里吗？</span></summary>
+              <p data-lang="zh-hans">可以。当 Lexi 检测到 .vtt、.srt 或 blob: 字幕轨时，你可以将其保存为 UTF-8 编码的 .srt 外挂字幕文件，通过一次无损 FFmpeg 处理将可切换的 mov_text 软字幕直接内嵌进 .mp4，或者直接跳过字幕。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi 能下载 Netflix 这类带 DRM 保护的流，或者直播 HLS 流吗？</span></summary>
+              <p data-lang="zh-hans">不能。Lexi Download Manager 绝不绕过 Widevine、PlayReady 或 FairPlay 等 DRM 加密保护，因此不支持 Netflix、Disney+ 等加密流媒体平台。Lexi 内置的 HLS 和 MPEG-DASH 引擎仅支持有限时长的点播流，并会拒绝实时直播流（不含结束标记的播放列表或动态直播清单）。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">合并多集视频时会重新编码或降低画质吗？</span></summary>
+              <p data-lang="zh-hans">不会。Lexi 的“将视频合并为单个文件”弹窗使用 FFmpeg 流复制方式无损拼接各集，不对视频或音轨重新编码，并会自动偏移字幕时间轴，确保合并后的每一集字幕都保持同步。</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA & Related Guides -->
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="zh-hans">在 Windows 上轻松保存 M3U8 与 HLS 视频<em>。</em></span></h2>
+          <p data-lang="zh-hans">Lexi Download Manager 对 Windows 10 &amp; 11（64 位）100% 免费——无广告、无需账号，提供官方 Chrome 与 Firefox 扩展，内置点播 HLS/DASH、字幕处理及剧集无损合并。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="zh-hans">下载 Windows 版</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/zh-hans/lexi-download-manager/"><span data-lang="zh-hans">查看全部功能</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <p class="g-subhead"><span data-lang="zh-hans">相关下载管理器指南</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/debrid-download-manager-guide/"><span data-lang="zh-hans">Real-Debrid、AllDebrid 与 TorBox 指南</span></a></h3>
+              <p data-lang="zh-hans">通过 Windows DPAPI 加密连接 Debrid API 密钥，支持 59 类网盘站点与 Click'n'Load 2。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/yt-dlp-aria2-gui-windows/"><span data-lang="zh-hans">Windows 版 yt-dlp 与 aria2 GUI</span></a></h3>
+              <p data-lang="zh-hans">可视化使用 yt-dlp、aria2c、FFmpeg 和 7-Zip，支持片段裁剪、预设与队列管理。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/resume-failed-downloads-guide/"><span data-lang="zh-hans">恢复失败下载与批量下载</span></a></h3>
+              <p data-lang="zh-hans">用“刷新链接”修复过期 CDN 地址，从状态栏即时限速并批量导入链接列表。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/download-manager-comparison/"><span data-lang="zh-hans">IDM 与下载器对比</span></a></h3>
+              <p data-lang="zh-hans">诚实横向对比 Lexi、IDM、FDM、XDM 与 JDownloader 2。</p>
+            </div>
+          </div>
+
+          <p class="cmp-legal">
+            <span data-lang="zh-hans">商标声明：Chrome、Firefox、Edge、Windows、Netflix、Disney+、Widevine、PlayReady、FairPlay 和 FFmpeg 均为各自所有者的商标。Lexi Apps 与任何流媒体服务或浏览器厂商均无关联。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

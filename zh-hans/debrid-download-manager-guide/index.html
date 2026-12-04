@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real-Debrid、AllDebrid 与 TorBox 下载管理器（Windows）</title>
+<meta name="description" content="在 Windows 上连接 Real-Debrid、AllDebrid 与 TorBox：DPAPI 加密密钥、59 类网盘站点、Click&#x27;n&#x27;Load 2，零广告且无需 Java。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/debrid-download-manager-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/debrid-download-manager-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Real-Debrid、AllDebrid 与 TorBox 下载管理器（Windows）">
+<meta property="og:description" content="在 Windows 的 Lexi Download Manager 中配置 Real-Debrid、AllDebrid 和 TorBox：DPAPI 加密 API 密钥、按站点自动路由、59 类网盘站点与 Click&#x27;n&#x27;Load 2。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/debrid-download-manager-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager 界面概览">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Real-Debrid、AllDebrid 与 TorBox 下载管理器（Windows）">
+<meta name="twitter:description" content="在 Windows 上连接 Real-Debrid、AllDebrid 与 TorBox：DPAPI 加密密钥、59 类网盘站点、Click&#x27;n&#x27;Load 2，零广告且无需 Java。">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Real-Debrid、AllDebrid 与 TorBox 下载管理器（Windows）",
+      "description": "如何在 Windows 上通过 Lexi Download Manager 连接 Real-Debrid、AllDebrid 与 TorBox：Windows DPAPI 密钥加密、优先级路由、59 类原生网盘站点（200+ 镜像）、可选开启的 Click'n'Load 2，以及与 JDownloader 2 的诚实对比。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/debrid-download-manager-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/debrid-download-manager-guide/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/zh-hans/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Real-Debrid 与网盘站点指南",
+          "item": "https://lexiapps.dev/zh-hans/debrid-download-manager-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Download Manager 支持哪些 Debrid 服务？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Download Manager 原生支持 Real-Debrid、AllDebrid 和 TorBox。你可以只连接一个服务商，也可以同时接入全部三个，并在“设置 -> 账户 -> Debrid 服务”中用上下箭头调整它们的回退优先级。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我的 Real-Debrid、AllDebrid 和 TorBox API 密钥是如何存储的？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "所有 Debrid API 密钥和保存的站点凭据都使用 Windows DPAPI 在你的电脑本地加密。密钥采用只写机制，绝不在界面中以明文回显，也绝不会发送到任何 Lexi 服务器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "没有 Debrid 账号时，Lexi 会绕过 MEGA 或 Pixeldrain 的流量限制吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。Lexi 可以原生解析 MEGA、Pixeldrain、Gofile、Buzzheavier 及其他 55+ 类网盘站点的直链、文件夹与列表，但绝不会绕过服务器强制的带宽配额，也不会自动破解验证码。在有限额的网盘上不限速全速下载，需要你自己的 Debrid 订阅或浏览器验证。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Click'n'Load 2（Filecrypt）在 Lexi 里是如何工作的？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "出于安全考虑，Click'n'Load 2 默认关闭。当你在“设置 -> 扩展”中手动开启后，Lexi 会启动仅限本机回环（127.0.0.1:9666）的监听器，让 Filecrypt 及兼容的加密链接页可以将解密后的下载列表直接送入队列。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果网盘要求输入验证码，或者链接在下载中途过期怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果站点需要交互式验证码且没有 Debrid 服务商为其解除限制，点击“在浏览器中打开”即可在你自己的浏览器里完成验证并将链接交回 Lexi。如果临时 CDN 链接在下载中途过期，可使用“刷新链接”填入新地址继续下载，不会丢失已下载的数据。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我应该选 Lexi Download Manager 还是 JDownloader 2？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如果你依赖数百个老牌冷门网盘、.dlc 容器文件，或需要 macOS 和 Linux 支持，选 JDownloader 2 更合适。如果你使用 Windows 10 或 11，想要一款零捆绑广告、无需 Java 运行环境、具备 DPAPI 加密 Debrid 密钥，并集成点播 HLS 抓取、yt-dlp 与 BitTorrent 的干净原生应用，就选 Lexi Download Manager。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，返回首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="主导航">
+      <a class="nav-home" href="/zh-hans/"><span aria-hidden="true">←</span> <span data-lang="zh-hans">首页</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">应用</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/zh-hans/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">指南</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/zh-hans/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Ren'Py 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">RPG Maker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Unity 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">Unreal Engine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">WOLF RPG 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="zh-hans">Godot 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="zh-hans">KiriKiri 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="zh-hans">TyranoBuilder 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="zh-hans">GameMaker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="zh-hans">Twine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="zh-hans">全部 18 种引擎</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="zh-hans">实时 OCR 与图片工作室</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="zh-hans">免费 AI 与 Ollama 设置</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="zh-hans">存档编辑器与工具</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="zh-hans">Ren'Py 画廊与控制台</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="zh-hans">RPG Maker F10 助手</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="zh-hans">游戏字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="zh-hans">JoiPlay Android 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="zh-hans">游戏翻译工具对比</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="zh-hans">日文游戏汉化</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/zh-hans/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">IDM 与下载管理器</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">M3U8、HLS 与 blob 视频</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/zh-hans/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Real-Debrid 与网盘站点</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">yt-dlp 与 aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">断点续传与批量下载</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/zh-hans/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Windows 语音输入</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">语音输入工具对比</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="zh-hans">所有应用</span></span>
+                <a class="dd__item" href="/zh-hans/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">安装帮助</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">支持我们</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="加入 Discord 社区">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps 的 itch.io 页面">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="在 Patreon 上支持">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">设置</span></span>
+      <button type="button" class="dd__btn" aria-label="语言">
+        <span id="lang-cur">中文</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/debrid-download-manager-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/debrid-download-manager-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/debrid-download-manager-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/debrid-download-manager-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/debrid-download-manager-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/debrid-download-manager-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/debrid-download-manager-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/debrid-download-manager-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="主题色">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">Real-Debrid 与网盘站点指南</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> Debrid 与网盘站点 <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">Windows 上的 Real-Debrid、AllDebrid 与 TorBox 下载管理器<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans"><strong>Lexi Download Manager</strong> 可在 Windows 10 &amp; 11 上直接连接你的 <strong>Real-Debrid</strong>、<strong>AllDebrid</strong> 与 <strong>TorBox</strong> 账号，无需 Java 运行环境、零广告且无安装器捆绑推广——同时内置 <strong>59 类网盘站点（200+ 镜像）</strong>解析器，覆盖 Pixeldrain、Gofile、Buzzheavier 和 MEGA，并支持按需开启的 <strong>Click'n'Load 2（Filecrypt）</strong>。</p>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="zh-hans">下载 Windows 版</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/zh-hans/lexi-download-manager/"><span data-lang="zh-hans">了解 Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#setup"><span data-lang="zh-hans">配置步骤</span></a>
+            <a href="#routing"><span data-lang="zh-hans">自动路由</span></a>
+            <a href="#hosts"><span data-lang="zh-hans">支持的站点</span></a>
+            <a href="#vs-jd2"><span data-lang="zh-hans">对比 JDownloader 2</span></a>
+            <a href="#limits"><span data-lang="zh-hans">诚实说明局限</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/img/dm/guides/guide-debrid-settings.webp" data-lightbox>
+            <img src="/img/dm/guides/guide-debrid-settings.webp" width="1280" height="800" decoding="async" alt="Lexi Download Manager“设置 → 账户”界面，展示 Real-Debrid、AllDebrid 与 TorBox 优先级排序及加密的站点账户">
+          </a>
+          <figcaption>
+            <span data-lang="zh-hans">设置 &rarr; 账户——Real-Debrid、AllDebrid 与 TorBox 优先级排序，采用 DPAPI 本地加密存储</span>
+            <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Setup Steps -->
+        <section class="g-block" id="setup" aria-labelledby="setup-head">
+          <h2 id="setup-head"><span data-lang="zh-hans">4 步配置 Real-Debrid、AllDebrid 或 TorBox<em>。</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">打开 Settings → Accounts → Debrid services</span></h3>
+              <p data-lang="zh-hans">从 <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 在 Windows 10 或 11（64 位）上安装 <strong>Lexi Download Manager</strong>，然后打开 <strong>Settings → Accounts → Debrid services</strong>。你可以只接入一个 Debrid 账号，也可以同时叠加多个服务商。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">配置 API 密钥并设置回退优先级</span></h3>
+              <p data-lang="zh-hans">点击 <strong>Real-Debrid</strong>、<strong>AllDebrid</strong> 或 <strong>TorBox</strong> 旁的 <strong>Configure</strong>，粘贴你的 API 密钥，再点 <strong>Test</strong> 确认高级会员状态与到期日期。密钥经 <strong>Windows DPAPI</strong> 在本地加密且只写不读——绝不以明文回显。如果同时使用多家服务商，可用上下箭头调整回退优先级。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">让 Lexi 自动为各站点选择路由</span></h3>
+              <p data-lang="zh-hans">你无需为每个网站手动配置路由规则。Lexi 会针对各类网盘自动套用合适的内置策略：在免费高速镜像上优先使用原生解析器，将有限额的网盘交给最高优先级的 Debrid 服务商处理，而在站点需要交互式验证码时自动回退至浏览器扩展。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">粘贴链接、开启 Click'n'Load 2 或使用“在浏览器中打开”</span></h3>
+              <p data-lang="zh-hans">将单个文件链接或整个文件夹（MEGA、Gofile、Pixeldrain 列表、MediaFire、Google Drive）直接粘贴进 Lexi。如果使用 Filecrypt 或加密链接页，可在 <strong>Settings → Extension</strong> 中按需开启监听 <code>127.0.0.1:9666</code> 的 <strong>Click'n'Load 2</strong>。遇到 Debrid 未覆盖的验证码站点，使用一键<strong>在浏览器中打开</strong>完成验证即可把下载直接交回 Lexi。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 2. Automatic routing & automation -->
+        <section class="g-block g-prose" id="routing" aria-labelledby="routing-head">
+          <h2 id="routing-head"><span data-lang="zh-hans">自动站点路由、自动解压与链接恢复<em>。</em></span></h2>
+          <p data-lang="zh-hans">不同网盘的特性各异：像 Gofile 或 Buzzheavier 这类高速直连镜像往往无需消耗 Debrid 流量即可跑满带宽，而 1Fichier 或 Rapidgator 等有限额的网盘则更适合直接走 Debrid 解限。Lexi 会根据每个站点自动应用三条内置的按站点路由规则：</p>
+
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">直连优先（自动）</span></span>
+              <p data-lang="zh-hans">在支持原生解析的高速镜像上，Lexi 会优先调用内置解析器以节省你的 Debrid 站点配额；当站点受限时，再自动回退到 Real-Debrid、AllDebrid 或 TorBox。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Debrid 优先（自动）</span></span>
+              <p data-lang="zh-hans">在有限额的网盘站点上，Lexi 会直接将链接送往最高优先级的 Debrid 服务商以获取完整多线程速度，必要时自动顺延至备用 Debrid 密钥。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Debrid 或浏览器交接</span></span>
+              <p data-lang="zh-hans">在需要验证码的网盘站点上，Lexi 会在可用时自动通过 Debrid 服务商处理，或让你点击“在浏览器中打开”完成验证，再由扩展直接把下载交回 Lexi。</p>
+            </div>
+          </div>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/img/dm/guides/guide-aria2-downloads.webp" data-lightbox>
+              <img src="/img/dm/guides/guide-aria2-downloads.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Lexi Download Manager“设置 → 下载”界面，展示自动 7-Zip 解压、Windows Defender 扫描、悬浮进度窗口与重试设置">
+            </a>
+            <figcaption>
+              <span data-lang="zh-hans">设置 &rarr; 下载——自动 7-Zip 解压、Windows Defender 扫描、悬浮进度窗口与自动重试</span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/img/dm/guides/guide-resume-refresh-snail.webp" data-lightbox>
+              <img src="/img/dm/guides/guide-resume-refresh-snail.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Lexi Download Manager 主窗口，展示过期链接的“刷新链接”按钮、“在浏览器中打开”交接以及状态栏限速器">
+            </a>
+            <figcaption>
+              <span data-lang="zh-hans">主窗口——过期 CDN 地址的“刷新链接”、一键“在浏览器中打开”交接与状态栏即时限速</span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 3. Supported Hosts Table -->
+        <section class="g-block" id="hosts" aria-labelledby="hosts-head" style="max-width:1240px;">
+          <h2 id="hosts-head"><span data-lang="zh-hans">支持的 Debrid 服务与网盘站点<em>。</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="zh-hans">直接核实自 Lexi Download Manager 源代码。小屏幕设备可左右滑动查看。</span></p>
+          <div class="cmp-table-wrap" role="region" aria-label="支持的 Debrid 服务与网盘站点" tabindex="0">
+            <table class="cmp-table" style="min-width:720px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">类别</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="zh-hans">支持的服务与镜像</span></th>
+                  <th scope="col"><span data-lang="zh-hans">Lexi 的处理方式</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">Debrid 服务</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>Real-Debrid</strong>、<strong>AllDebrid</strong>、<strong>TorBox</strong></span></td>
+                  <td><span data-lang="zh-hans">经 Windows DPAPI 加密的只写 API 密钥、实时账户状态测试、带自动回退的服务商优先级排序，以及按站点自动路由。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">直连网盘站点（59 类 / 200+ 镜像）</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>Pixeldrain</strong>（文件、列表与镜像）、<strong>Gofile</strong>（文件夹与密码）、<strong>Buzzheavier</strong>（含镜像）、<strong>MEGA</strong>（文件与文件夹）、<strong>1Fichier</strong>（含密码）、<strong>MediaFire</strong>（文件夹）、<strong>Google Drive</strong>（文件夹）、<strong>Krakenfiles</strong>、<strong>Yandex Disk</strong>、<strong>Dropbox</strong>、<strong>Koofr</strong>、<strong>SwissTransfer</strong>、<strong>Bunkr</strong>、<strong>Mixdrop</strong> 等</span></td>
+                  <td><span data-lang="zh-hans">原生解析直接下载地址、原始文件名、多文件目录树及加密链接——随后通过多线程 aria2c 加速传输。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">链接容器</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>Click'n'Load 2</strong>（Filecrypt 及兼容页面）</span></td>
+                  <td><span data-lang="zh-hans">按需开启的监听器（默认关闭），在 Settings → Extension 中启用，严格绑定至本机回环 <code>127.0.0.1:9666</code>。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">验证码网盘站点</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">需要交互式验证或使用短期令牌的站点</span></td>
+                  <td><span data-lang="zh-hans">通过你的 Debrid 服务商自动解除限制，或点击<strong>在浏览器中打开</strong>完成一次验证后直接把下载交回 Lexi。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">下载后工具</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">内置 <strong>7-Zip</strong>、<strong>Windows Defender</strong> 与<strong>状态栏</strong>限速器</span></td>
+                  <td><span data-lang="zh-hans">自动解压压缩包（含分卷压缩包和已保存密码）、可选 Defender 扫描、Mark of the Web 标记以及一键限速。</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. Fair comparison vs JDownloader 2 -->
+        <section class="g-block" id="vs-jd2" aria-labelledby="vs-head">
+          <h2 id="vs-head"><span data-lang="zh-hans">Lexi Download Manager 与 JDownloader 2 对比<em>。</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">不少 Windows 用户都在寻找一款更清爽的 JDownloader 替代工具，用来处理 Real-Debrid、AllDebrid、TorBox、Pixeldrain、Gofile 和 MEGA。两款软件各有优势，取决于你平时下载的内容：</p>
+          </div>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="zh-hans">Lexi Download Manager 的优势</span></h3>
+              <p data-lang="zh-hans">干净的原生 Windows 10/11 界面，零安装器推广、零广告，也无 Java 运行环境负担。Debrid 密钥经本地 Windows DPAPI 加密，支持 59 类现代网盘站点，并在同一应用内集成点播 HLS/DASH 抓取、<code>yt-dlp</code> 视频下载与 BitTorrent。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">JDownloader 2 依然更强的方面</span></h3>
+              <p data-lang="zh-hans">覆盖数百个老牌及小众网盘的庞大插件生态、<code>.dlc</code>/<code>.ccf</code> 容器文件支持、跨平台 Java 支持（macOS、Linux、无头 NAS）以及 MyJDownloader 远程控制。完整细项请查看我们的<a href="/zh-hans/download-manager-comparison/">5 款下载管理器完整对比</a>。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Honest Limits -->
+        <aside class="g-note" id="limits" aria-labelledby="limits-head">
+          <h2 id="limits-head"><span data-lang="zh-hans">开始前需要了解的诚实局限<em>。</em></span></h2>
+          <p data-lang="zh-hans"><strong>不绕过配额或验证码：</strong>Lexi Download Manager <strong>不会</strong>绕过服务器强制的 MEGA 或 Pixeldrain 流量配额，也不会自动破解验证码。要在有限额的站点全速下载，需要你自己的 Debrid 订阅，或通过<strong>在浏览器中打开</strong>手动完成验证。</p>
+          <p data-lang="zh-hans"><strong>Click'n'Load 2 默认关闭且仅限本机回环：</strong>在 Settings → Extension 中开启 Click'n'Load 2 后，仅严格绑定于本机的 <code>127.0.0.1:9666</code>——绝不监听外部网络接口。</p>
+          <p data-lang="zh-hans"><strong>仅支持 Windows 10 &amp; 11（64 位）：</strong>Lexi 不支持 macOS、Linux 或 32 位 Windows。请仅将 Debrid 服务和网盘站点用于你有权下载的内容。</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 6. FAQ (exact match with FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="faq-head"><span data-lang="zh-hans">常见问题<em>。</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Download Manager 支持哪些 Debrid 服务？</span></summary>
+              <p data-lang="zh-hans">Lexi Download Manager 原生支持 Real-Debrid、AllDebrid 和 TorBox。你可以只连接一个服务商，也可以同时接入全部三个，并在“设置 -> 账户 -> Debrid 服务”中用上下箭头调整它们的回退优先级。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">我的 Real-Debrid、AllDebrid 和 TorBox API 密钥是如何存储的？</span></summary>
+              <p data-lang="zh-hans">所有 Debrid API 密钥和保存的站点凭据都使用 Windows DPAPI 在你的电脑本地加密。密钥采用只写机制，绝不在界面中以明文回显，也绝不会发送到任何 Lexi 服务器。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">没有 Debrid 账号时，Lexi 会绕过 MEGA 或 Pixeldrain 的流量限制吗？</span></summary>
+              <p data-lang="zh-hans">不会。Lexi 可以原生解析 MEGA、Pixeldrain、Gofile、Buzzheavier 及其他 55+ 类网盘站点的直链、文件夹与列表，但绝不会绕过服务器强制的带宽配额，也不会自动破解验证码。在有限额的网盘上不限速全速下载，需要你自己的 Debrid 订阅或浏览器验证。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Click'n'Load 2（Filecrypt）在 Lexi 里是如何工作的？</span></summary>
+              <p data-lang="zh-hans">出于安全考虑，Click'n'Load 2 默认关闭。当你在“设置 -> 扩展”中手动开启后，Lexi 会启动仅限本机回环（127.0.0.1:9666）的监听器，让 Filecrypt 及兼容的加密链接页可以将解密后的下载列表直接送入队列。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">如果网盘要求输入验证码，或者链接在下载中途过期怎么办？</span></summary>
+              <p data-lang="zh-hans">如果站点需要交互式验证码且没有 Debrid 服务商为其解除限制，点击“在浏览器中打开”即可在你自己的浏览器里完成验证并将链接交回 Lexi。如果临时 CDN 链接在下载中途过期，可使用“刷新链接”填入新地址继续下载，不会丢失已下载的数据。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">我应该选 Lexi Download Manager 还是 JDownloader 2？</span></summary>
+              <p data-lang="zh-hans">如果你依赖数百个老牌冷门网盘、.dlc 容器文件，或需要 macOS 和 Linux 支持，选 JDownloader 2 更合适。如果你使用 Windows 10 或 11，想要一款零捆绑广告、无需 Java 运行环境、具备 DPAPI 加密 Debrid 密钥，并集成点播 HLS 抓取、yt-dlp 与 BitTorrent 的干净原生应用，就选 Lexi Download Manager。</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA & Related Guides -->
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="zh-hans">干净利落的 Windows Debrid 与网盘下载器<em>。</em></span></h2>
+          <p data-lang="zh-hans">Windows 10 &amp; 11（64 位）免费使用——支持 Real-Debrid、AllDebrid、TorBox、59 类网盘站点、Click'n'Load 2、自动 7-Zip 解压，无广告且无需 Java。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="zh-hans">下载 Windows 版</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/zh-hans/lexi-download-manager/"><span data-lang="zh-hans">查看全部功能</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <p class="g-subhead"><span data-lang="zh-hans">相关下载管理器指南</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/download-m3u8-blob-video-guide/"><span data-lang="zh-hans">如何下载 M3U8、HLS 与 blob 视频</span></a></h3>
+              <p data-lang="zh-hans">将点播 HLS 和 DASH 流保存为 MP4，支持 UTF-8 SRT 或内嵌字幕以及多集无损合并。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/yt-dlp-aria2-gui-windows/"><span data-lang="zh-hans">Windows 版 yt-dlp 与 aria2 GUI</span></a></h3>
+              <p data-lang="zh-hans">可视化使用 yt-dlp、aria2c、FFmpeg 和 7-Zip，支持片段裁剪、预设与队列管理。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/resume-failed-downloads-guide/"><span data-lang="zh-hans">恢复失败下载与批量下载</span></a></h3>
+              <p data-lang="zh-hans">用“刷新链接”修复过期 CDN 地址，从状态栏即时限速并批量导入链接列表。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/download-manager-comparison/"><span data-lang="zh-hans">IDM 与下载器对比</span></a></h3>
+              <p data-lang="zh-hans">诚实横向对比 Lexi、IDM、FDM、XDM 与 JDownloader 2。</p>
+            </div>
+          </div>
+
+          <p class="cmp-legal">
+            <span data-lang="zh-hans">商标声明：Real-Debrid、AllDebrid、TorBox、JDownloader 2（AppWork GmbH）、MEGA、Gofile、Pixeldrain、Buzzheavier、1Fichier、MediaFire、Google Drive、Krakenfiles、Yandex Disk、Dropbox、Koofr、SwissTransfer、Bunkr、Mixdrop 和 Filecrypt 均为各自所有者的商标。Lexi Apps 与上述任何服务均无关联，亦未获得其背书。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
