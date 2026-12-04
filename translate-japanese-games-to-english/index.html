@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Translate Japanese Games to English on PC</title>
+<meta name="description" content="Translate Japanese PC games to English: RPG Maker, WOLF RPG, KiriKiri, Tyrano and Unity games with Lexi, or real-time screen OCR for any game window.">
+<link rel="canonical" href="https://lexiapps.dev/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/translate-japanese-games-to-english/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/translate-japanese-games-to-english/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="How to Translate Japanese Games to English (PC Guide)">
+<meta property="og:description" content="Find your game&#x27;s engine, auto translate Japanese RPG Maker, WOLF RPG, KiriKiri and visual novel games, or read any game window with live screen OCR.">
+<meta property="og:url" content="https://lexiapps.dev/translate-japanese-games-to-english/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator app: overview of a translated game">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Translate Japanese Games to English (PC Guide)">
+<meta name="twitter:description" content="Find your game&#x27;s engine, auto translate Japanese RPG Maker, WOLF RPG, KiriKiri and visual novel games, or read any game window with live screen OCR.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="en">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "How to translate Japanese games to English on PC",
+      "description": "A practical guide to translating Japanese PC games to English: find the engine (RPG Maker, WOLF RPG Editor, KiriKiri, TyranoBuilder, Unity, Ren'Py), translate with Lexi Game Translator after an automatic backup, or use Live Screen OCR for games that cannot be patched.",
+      "inLanguage": "en",
+      "url": "https://lexiapps.dev/translate-japanese-games-to-english/",
+      "mainEntityOfPage": "https://lexiapps.dev/translate-japanese-games-to-english/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Lexi Game Translator", "item": "https://lexiapps.dev/lexi-game-translator/" },
+        { "@type": "ListItem", "position": 3, "name": "Japanese games to English", "item": "https://lexiapps.dev/translate-japanese-games-to-english/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "How do I translate a Japanese game to English on PC?", "acceptedAnswer": { "@type": "Answer", "text": "Drop the game folder onto Lexi Game Translator, choose English as the target language and leave the source language on Auto-detect: after the scan, Lexi recognises Japanese text offline. Then press Translate and launch the game. Lexi backs up every file it changes first. If the game cannot be patched, use Live Screen OCR over the game window instead." } },
+        { "@type": "Question", "name": "Can I auto translate Japanese games for free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Lexi's free Basic tier includes the keyless Google + Microsoft Edge chain, so you can machine translate a whole game without an account or API key. For better results in story-heavy games, Basic also works with your own AI key or a free local model through Ollama, LM Studio or llama.cpp." } },
+        { "@type": "Question", "name": "Can I translate a Japanese game in real time?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, in three ways. Live Screen OCR reads a region of any game window and shows the translation in a transparent overlay: Scan Once is free, hands-free Live OCR is part of Lexi Pro. The Clipboard Bridge (free) translates every line that a text hooker such as Textractor copies. In Unity games, Live Bridge translates new lines inside the game while you play." } },
+        { "@type": "Question", "name": "How do I translate a Japanese RPG Maker game to English?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi supports RPG Maker 2000/2003, XP, VX, VX Ace, MV and MZ and detects the version from the game folder. It reads packed games directly (NW.js packages and .rgss archives), writes the translation into the data files after a backup and keeps control codes such as \\C[1] and \\N[1] intact. There is no in-game language switch: the game simply starts in English." } },
+        { "@type": "Question", "name": "Can Lexi translate WOLF RPG and KiriKiri games?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, when the text can be read. Lexi reads WOLF RPG Editor Data folders and .wolf archives with the standard key, and KiriKiri .ks scripts loose or inside unencrypted .xp3 archives. Password-protected .wolf archives, WOLF RPG Editor Pro files and encrypted .xp3 entries are skipped, and Lexi never tries to break that protection — use Live Screen OCR for those games." } },
+        { "@type": "Question", "name": "How do I play Japanese visual novels in English?", "acceptedAnswer": { "@type": "Answer", "text": "If the visual novel uses KiriKiri, TyranoScript/TyranoBuilder or Ren'Py, Lexi can translate its scripts. Other visual novel engines, such as NScripter, Artemis or Siglus, are not among the 18 supported engines. For those, read the game through Live Screen OCR, or use a text hooker such as Textractor with Lexi's Clipboard Bridge." } },
+        { "@type": "Question", "name": "Is Lexi Game Translator free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Basic tier is free forever, needs no account or sign-in, and includes the keyless built-in Google and Microsoft Edge chain (plus Bing and Yandex with your own key) as well as Free Standard AI with your own API key or local models (Ollama, LM Studio, llama.cpp). Optional Lexi Pro ($19.99 one-time Lifetime or $6/month on Patreon) unlocks the Optimized AI Studio Engine, hands-free HD Live Screen OCR, and full batch Image Studio, with a one-time 3-day free Pro trial per computer." } }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="en">Skip to content</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Lexi Apps, back to home" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="en">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Primary">
+      <a class="nav-home" href="/"><span aria-hidden="true">←</span> <span data-lang="en">Home</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Guides</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/renpy-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Ren'Py guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/rpg-maker-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">RPG Maker guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/unity-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Unity guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/unreal-engine-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="en">Unreal Engine guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/wolf-rpg-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="en">WOLF RPG guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/godot-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="en">Godot guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/kirikiri-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="en">KiriKiri guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/tyrano-translation-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="en">TyranoBuilder guide</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/supported-engines/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="en">All 18 engines</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/live-ocr-image-studio-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="en">Live OCR &amp; Image Studio</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/ai-ollama-setup-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="en">Free AI &amp; Ollama setup</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/save-editor-guide/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="en">Save Editor &amp; Tools</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item" href="/game-translator-comparison/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="en">Game translator comparison</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="dd__item is-on" href="/translate-japanese-games-to-english/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="en">Japanese games to English</span></span></span>
+              <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Support</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Join Discord Community">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps on itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Support on Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Settings</span></span>
+      <button type="button" class="dd__btn" aria-label="Language">
+        <span id="lang-cur">EN</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item is-on" href="/translate-japanese-games-to-english/" hreflang="en" lang="en" data-set-lang="en" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/translate-japanese-games-to-english/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/translate-japanese-games-to-english/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/translate-japanese-games-to-english/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/translate-japanese-games-to-english/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/translate-japanese-games-to-english/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/translate-japanese-games-to-english/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/translate-japanese-games-to-english/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Accent color">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Breadcrumb">
+            <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="en">Japanese games to English</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> Japanese PC games <span>/</span> Step by step</span></p>
+          <h1 id="g-title"><span class="h1-kw"><span data-lang="en">Translate Japanese games to English: RPG Maker, WOLF RPG, KiriKiri and visual novels, auto and real-time translation</span></span><span data-lang="en">How to translate Japanese games to English on PC<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en">Most Japanese PC games never get an official English release. The practical route has three parts: find out which engine the game uses, let <strong>Lexi Game Translator</strong> write the translation into the game's files after a backup, and use <strong>Live Screen OCR</strong> for games that cannot be patched. This guide follows what the app actually does — including what it cannot do.</p>
+          <nav class="g-toc" aria-label="On this page">
+            <a href="#quick"><span data-lang="en">Quick answer</span></a>
+            <a href="#engine"><span data-lang="en">Find the engine</span></a>
+            <a href="#realtime"><span data-lang="en">Real-time translation</span></a>
+            <a href="#mt-ai"><span data-lang="en">Machine translation or AI</span></a>
+            <a href="#japanese"><span data-lang="en">Japanese-specific problems</span></a>
+            <a href="#backup"><span data-lang="en">Backup and undo</span></a>
+            <a href="#faq"><span data-lang="en">FAQ</span></a>
+          </nav>
+        </header>
+
+        <figure class="frame g-hero-fig">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <a class="shot__link" href="/img/guides/06_rpgm_detected.webp" data-lightbox>
+            <img src="/img/guides/06_rpgm_detected.webp" width="2160" height="1350" decoding="async" alt="Lexi Game Translator overview screen with an RPG Maker MZ game detected automatically and a live preview where control codes such as \C[1] and \N[2] stay unchanged">
+          </a>
+          <figcaption>
+            <span data-lang="en">RPG Maker MZ — detected automatically, control codes kept in the live preview</span>
+            <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Quick answer -->
+        <section class="g-block" aria-labelledby="quick">
+          <h2 id="quick"><span data-lang="en">Quick answer: a Japanese game in English in four steps</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="en">Download and install the app</span></h3>
+              <p data-lang="en">Lexi Game Translator is a free app for <strong>Windows 10 and 11 (64-bit)</strong>. Get the installer from the <a href="/download/">Lexi download page</a> or the official <a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">GitHub Releases page</a> and run it. If Windows SmartScreen shows a blue warning the first time, the <a href="/install-help/">install help page</a> shows what to click.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Pick or drop the game folder</span></h3>
+              <p data-lang="en">Select the game folder, or drop it (or its <code>.exe</code>) onto the Lexi window. Lexi recognises the engine from the game's files and runs a read-only scan that counts the lines it can translate. Nothing in the game changes until you press Translate.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Target English, source Auto-detect</span></h3>
+              <p data-lang="en">Pick <strong>English</strong> as the target language and leave the source language on <strong>Auto-detect</strong>. After the scan, Lexi works out the game's language from its own text, offline: lines with kana count as Japanese. The result appears under the source box with a confidence level. If Lexi says it could not detect the language, pick <strong>日本語</strong> yourself — otherwise English is assumed. Then choose an engine: the keyless Google + Microsoft Edge chain is free and needs no setup (more options <a href="#mt-ai">below</a>).</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Press Translate and play</span></h3>
+              <p data-lang="en">Press <strong>Translate</strong> (for Unity games, the Autopilot's <strong>Prepare &amp; Translate</strong>). Before Lexi writes into game files, it copies what it changes into a backup folder inside the game folder. Then press <strong>Launch game</strong> and play the first scenes.</p>
+            </li>
+          </ol>
+          <p style="margin-top:18px;" data-lang="en"><strong>What you get:</strong> for RPG Maker, WOLF RPG, KiriKiri and Tyrano games, the translation is written into the game's own files, so you simply start the game as usual — there is no separate patch to install. RPG Maker and WOLF RPG have no in-game language switch; to go back, you restore the backup. Ren'Py games get a separate translation in <code>game/tl/</code> with an in-game language switch, and Unity games get translation files for XUnity.AutoTranslator plus Live Bridge.</p>
+        </section>
+
+        <!-- 2. Find the engine -->
+        <section class="g-block g-prose" aria-labelledby="engine" style="max-width:1240px;">
+          <h2 id="engine"><span data-lang="en">First, find out which engine your game uses</span></h2>
+          <p data-lang="en">Japanese PC games — especially indie RPGs, horror games and visual novels — are usually built with a handful of engines. You do not have to identify the engine yourself, because Lexi does it when you drop the folder. Knowing it still helps: it tells you which guide to read and whether the text can be patched at all.</p>
+          <p class="cmp-table-hint"><span data-lang="en">Tip: scroll horizontally on smaller screens. "File patch" means the translation is written into the game's files after a backup; "runtime" means text is swapped in while the game runs.</span></p>
+          <div class="cmp-table-wrap" role="region" aria-label="Japanese game engines and how Lexi translates them" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="en">Engine</span></th>
+                  <th scope="col"><span data-lang="en">Signs in the game folder</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="en">How Lexi translates it</span></th>
+                  <th scope="col"><span data-lang="en">Guide</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" lang="en">RPG Maker MV / MZ</th>
+                  <td><span data-lang="en"><code>www/data/</code> (MV) or <code>data/</code> (MZ) with JSON files such as <code>System.json</code>; sometimes packed into <code>package.nw</code> or the <code>.exe</code></span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> JSON data files and <code>js/plugins.js</code>; control codes such as <code>\C[1]</code> stay intact</span></td>
+                  <td><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">RPG Maker VX Ace / VX / XP</th>
+                  <td><span data-lang="en">A <code>.rgss3a</code>, <code>.rgss2a</code> or <code>.rgssad</code> archive next to <code>Game.exe</code>, or a <code>Data</code> folder</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> written back into the archive or the Data files; text inside custom Ruby scripts is not translated</span></td>
+                  <td><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">RPG Maker 2000 / 2003</th>
+                  <td><span data-lang="en"><code>RPG_RT.ldb</code> with <code>RPG_RT.lmt</code>, <code>RPG_RT.exe</code> or <code>Map*.lmu</code> maps</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> the .ldb, .lmt and .lmu files; the original Shift-JIS encoding is kept when the text fits</span></td>
+                  <td><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">WOLF RPG Editor</th>
+                  <td><span data-lang="en">A <code>Data.wolf</code> archive, or <code>Data/BasicData</code> and <code>Data/MapData</code> folders</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> messages, choices and database text in the Data folder or the .wolf archive; password-protected archives are skipped</span></td>
+                  <td><a href="/wolf-rpg-translation-guide/"><span data-lang="en">WOLF RPG guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">KiriKiri (KAG)</th>
+                  <td><span data-lang="en"><code>.xp3</code> archives, <code>startup.tjs</code>, a <code>krkr*.exe</code> or <code>.ks</code> scripts</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> .ks scenario scripts, loose or inside readable .xp3 archives; encrypted entries are skipped</span></td>
+                  <td><a href="/kirikiri-translation-guide/"><span data-lang="en">KiriKiri guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">TyranoScript / TyranoBuilder</th>
+                  <td><span data-lang="en">A <code>tyrano/</code> folder, <code>data/scenario/</code> or a <code>resources/app.asar</code></span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> .ks scenario scripts, loose or inside app.asar; tags stay intact</span></td>
+                  <td><a href="/tyrano-translation-guide/"><span data-lang="en">TyranoBuilder guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">Unity</th>
+                  <td><span data-lang="en">A <code>&lt;Game&gt;_Data</code> folder; <code>GameAssembly.dll</code> (IL2CPP) or <code>Managed/Assembly-CSharp.dll</code> (Mono)</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>Runtime:</strong> with your approval, Autopilot installs BepInEx and XUnity.AutoTranslator and Live Bridge translates new lines while you play; readable language files are translated directly</span></td>
+                  <td><a href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">Ren'Py</th>
+                  <td><span data-lang="en">A <code>game/</code> folder with <code>.rpy</code>, <code>.rpyc</code> or <code>.rpa</code> files</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>Separate translation:</strong> written into <code>game/tl/</code> with an in-game language switch; the game's own scripts are not edited</span></td>
+                  <td><a href="/renpy-translation-guide/"><span data-lang="en">Ren'Py guide</span></a></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">SRPG Studio</th>
+                  <td><span data-lang="en">A <code>data.dts</code> archive, <code>runtime.rts</code> or a <code>.srpgs</code> project file</span></td>
+                  <td class="is-lexi"><span data-lang="en"><strong>File patch:</strong> Localization files, interface text from scripts, and the story in project.dat when it can be read</span></td>
+                  <td><a href="/supported-engines/"><span data-lang="en">Supported engines</span></a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:18px;" data-lang="en">Lexi supports 18 engines in total — also Unreal Engine 4/5, Godot, GameMaker, HTML/Twine and QSP. The <a href="/supported-engines/">supported engines page</a> lists the files that identify each one and its limits.</p>
+          <p data-lang="en"><strong>Not supported:</strong> other Japanese visual novel engines, such as NScripter, Artemis or Siglus, are not among the 18. If Lexi does not find a supported engine in the folder, it shows the game as not supported and writes nothing into it. For those games, use <a href="#realtime">real-time translation</a> below. Translator++ lists more visual novel engines — see the <a href="/game-translator-comparison/">game translator comparison</a>.</p>
+        </section>
+
+        <!-- 3. Real time -->
+        <section class="g-block g-prose" aria-labelledby="realtime">
+          <h2 id="realtime"><span data-lang="en">Translate in real time (any game window)</span></h2>
+          <p data-lang="en">When the text cannot be patched — an unsupported engine, an encrypted archive, a scan that finds no lines, an emulator or a browser game — translate what is on the screen instead. Nothing in the game folder is edited.</p>
+          <ul class="notes">
+            <li><span data-lang="en"><strong>Live Screen OCR:</strong> run the game in windowed or borderless mode. In Lexi, open the <strong>Tools</strong> tab, use <strong>Select Region</strong> to draw a box around the dialogue and press <strong>Scan Once</strong> (free in Basic). <strong>Start Live OCR</strong> (Lexi Pro) watches the box hands-free. The translation appears in a transparent overlay on top of the game, and clicks can pass through to the game.</span></li>
+            <li><span data-lang="en"><strong>Reading Japanese:</strong> choose Japanese as the source language. Windows Built-in OCR can only read Japanese when the Japanese OCR language is installed in Windows. If it is missing, Lexi tells you and suggests adding it in the Windows language settings or downloading the HD OCR Pack (Lexi Pro), which is better at stylised and CJK game fonts.</span></li>
+            <li><span data-lang="en"><strong>Clipboard Bridge:</strong> if you use a text hooker such as Textractor, turn on the Clipboard Monitor Bridge in the Live OCR card (free in Basic). Every line the hooker copies — or that you copy with <kbd>Ctrl+C</kbd> — is translated into the same overlay.</span></li>
+            <li><span data-lang="en"><strong>Unity and Unreal:</strong> in Unity games, Live Bridge translates new text inside the game while you play. In closed Unreal Engine games, Autopilot installs UE4SS, collects text while the game runs and swaps it in on screen.</span></li>
+          </ul>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/09_live_ocr.webp" data-lightbox>
+              <img src="/img/guides/09_live_ocr.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Live Screen OCR and Transparent Overlay settings and live history in Lexi Game Translator">
+            </a>
+            <figcaption>
+              <span><span data-lang="en">Tools → Live Screen OCR controls, overlay appearance sliders, and live translation history.</span></span>
+              <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+            </figcaption>
+          </figure>
+          <p style="margin-top:18px;" data-lang="en"><strong>Consoles and emulators:</strong> Lexi does not patch console ROMs or disc images. For a console game running in an emulator on your PC, Live Screen OCR over the emulator window is the only option Lexi offers. The <a href="/live-ocr-image-studio-guide/">Live OCR &amp; Image Studio guide</a> shows every step.</p>
+        </section>
+
+        <!-- 4. MT vs AI -->
+        <section class="g-block g-prose" aria-labelledby="mt-ai">
+          <h2 id="mt-ai"><span data-lang="en">Machine translation or AI for Japanese?</span></h2>
+          <p data-lang="en">Japanese is hard for machine translation: sentences often leave out who is speaking, and the same line can sound polite, rough or playful depending on the character. Lexi gives you three levels to choose from:</p>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">1. Free keyless (Basic)</span></span>
+              <p data-lang="en"><strong>Google + Microsoft Edge</strong> run in parallel with automatic fallback. No account, no API key, unlimited lines.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">2. Own key machine (Basic)</span></span>
+              <p data-lang="en"><strong>Bing / Microsoft Translator</strong> and <strong>Yandex Translate</strong> are also unlocked in Basic when you enter your own API key.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">3. Cloud &amp; local AI (Basic + Pro Studio)</span></span>
+              <p data-lang="en">Free Standard AI in Basic with your own key or offline <strong>Ollama / LM Studio / llama.cpp</strong>. Lexi Pro ($19.99 Lifetime or $6/mo) adds the Optimized AI Studio Engine.</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="en">The keyless chain is enough to follow the story. For dialogue-heavy games and visual novels, an AI model usually keeps tone and context better. Paid cloud AI always shows an estimate and waits for your approval first. To run a free local model, see the <a href="/ai-ollama-setup-guide/">free AI and Ollama setup guide</a>.</p>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="en">Names and honorifics</span></dt>
+              <dd><span data-lang="en">Character names can come out differently from line to line. In <strong>Glossary</strong> you can keep a name as it is or give it a fixed translation, so names, places and items read the same everywhere. Decide early whether you want honorifics such as -san or -senpai kept, and stay with that choice.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Control codes and tags</span></dt>
+              <dd><span data-lang="en">Japanese games are full of codes: <code>\C[1]</code> and <code>\N[1]</code> in RPG Maker, <code>\c[2]</code> and <code>\self[3]</code> in WOLF RPG, <code>[l]</code> and <code>[r]</code> in KiriKiri. Lexi keeps them as they are and does not write a translated line in which a code went missing.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Long lines</span></dt>
+              <dd><span data-lang="en">English usually needs more room than Japanese. Lexi does not re-wrap text to fit a message box, so a long line can run past the edge of the window. Play the first scenes, then shorten lines that overflow in the built-in editor on the <strong>Quality and editing</strong> page.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Quality check</span></dt>
+              <dd><span data-lang="en">The <strong>Quality and editing</strong> page finds empty, untranslated or broken lines, and <strong>Retranslate problems</strong> sends only those lines again.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 5. Japanese-specific problems -->
+        <section class="g-block g-prose" aria-labelledby="japanese">
+          <h2 id="japanese"><span data-lang="en">Japanese-specific problems: encoding, fonts and encrypted files</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="en">Shift-JIS and other encodings</span></dt>
+              <dd><span data-lang="en">Older Japanese games store text in Shift-JIS, a Japanese code page — for example WOLF RPG Editor 2 games, RPG Maker 2000/2003 and many KiriKiri scripts. Lexi detects the encoding when it reads the files. English needs only basic Latin letters, which Shift-JIS can store, so an English translation keeps the original encoding. Languages with accented letters are a different story: see the <a href="/wolf-rpg-translation-guide/">WOLF RPG</a>, <a href="/rpg-maker-translation-guide/">RPG Maker</a> and <a href="/kirikiri-translation-guide/">KiriKiri</a> guides.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Fonts and empty boxes</span></dt>
+              <dd><span data-lang="en">Fonts in Japanese games normally include the basic Latin letters English needs, so empty boxes are rare in an English translation. If letters do show as boxes, the fix depends on the engine: Unreal Engine games can get a font patch and Ren'Py games get a bundled fallback font, while Lexi does not replace RPG Maker fonts and does not download fonts for Unity games. See the font section of your engine's guide.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Encrypted or packed archives</span></dt>
+              <dd><span data-lang="en">Lexi reads what a game stores openly or with the engine's standard key: RPG Maker <code>.rgss3a</code>, <code>.rgss2a</code> and <code>.rgssad</code> archives, NW.js packages and <code>.wolf</code> archives with the standard key need no unpacking tool. Password-protected <code>.wolf</code> archives, encrypted <code>.xp3</code> entries and other encrypted data are skipped — Lexi never tries to break such protection. Use <a href="#realtime">Live Screen OCR</a> for those games.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Text inside pictures</span></dt>
+              <dd><span data-lang="en">Title screens, buttons and signs painted into images are pixels, not text, so the scan does not collect them. The <a href="/live-ocr-image-studio-guide/">Image Studio</a> can translate text inside game images, including encrypted RPG Maker MV and MZ images.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Garbled text before you translate</span></dt>
+              <dd><span data-lang="en">If the original Japanese game already shows garbled characters or will not start, that is usually a Windows setting, not a translation problem: many older Japanese games expect Japanese as the Windows language for non-Unicode programs. This is outside Lexi.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 6. Backup and undo -->
+        <section class="g-block g-prose" aria-labelledby="backup">
+          <h2 id="backup"><span data-lang="en">Backup and undo</span></h2>
+          <ul class="notes">
+            <li><span data-lang="en">Before Lexi writes into game files, it copies what it changes into a backup folder inside the game folder and locks your first backup.</span></li>
+            <li><span data-lang="en">To go back, open <strong>Backups and memory</strong> and press <strong>Restore</strong>: the files return to how they were on the chosen date, and a safety backup of the current state is made first.</span></li>
+            <li><span data-lang="en">For Unity games, <strong>Uninstall</strong> removes every BepInEx and XUnity file Lexi installed and puts back any file it had replaced.</span></li>
+            <li><span data-lang="en">Finished lines stay in the translation memory. After a game update, scan and translate again: only new or changed lines go to the engine.</span></li>
+          </ul>
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="en">Personal use and sharing</span></h2>
+            <p data-lang="en">A translation made this way is for your own use. The game's story, text and art belong to its developer, so before you share a translated patch publicly (for example with Lexi's patch <code>.zip</code> export), ask the developer for permission.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 7. FAQ (same text as the FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="en">FAQ <span>/</span> Japanese games</span></p>
+          <h2 id="faq-title"><span data-lang="en">Short answers<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="en">How do I translate a Japanese game to English on PC?</span></summary>
+            <p data-lang="en">Drop the game folder onto Lexi Game Translator, choose English as the target language and leave the source language on Auto-detect: after the scan, Lexi recognises Japanese text offline. Then press Translate and launch the game. Lexi backs up every file it changes first. If the game cannot be patched, use Live Screen OCR over the game window instead.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">Can I auto translate Japanese games for free?</span></summary>
+            <p data-lang="en">Yes. Lexi's free Basic tier includes the keyless Google + Microsoft Edge chain, so you can machine translate a whole game without an account or API key. For better results in story-heavy games, Basic also works with your own AI key or a free local model through Ollama, LM Studio or llama.cpp.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">Can I translate a Japanese game in real time?</span></summary>
+            <p data-lang="en">Yes, in three ways. Live Screen OCR reads a region of any game window and shows the translation in a transparent overlay: Scan Once is free, hands-free Live OCR is part of Lexi Pro. The Clipboard Bridge (free) translates every line that a text hooker such as Textractor copies. In Unity games, Live Bridge translates new lines inside the game while you play.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">How do I translate a Japanese RPG Maker game to English?</span></summary>
+            <p data-lang="en">Lexi supports RPG Maker 2000/2003, XP, VX, VX Ace, MV and MZ and detects the version from the game folder. It reads packed games directly (NW.js packages and .rgss archives), writes the translation into the data files after a backup and keeps control codes such as \C[1] and \N[1] intact. There is no in-game language switch: the game simply starts in English.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">Can Lexi translate WOLF RPG and KiriKiri games?</span></summary>
+            <p data-lang="en">Yes, when the text can be read. Lexi reads WOLF RPG Editor Data folders and .wolf archives with the standard key, and KiriKiri .ks scripts loose or inside unencrypted .xp3 archives. Password-protected .wolf archives, WOLF RPG Editor Pro files and encrypted .xp3 entries are skipped, and Lexi never tries to break that protection — use Live Screen OCR for those games.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">How do I play Japanese visual novels in English?</span></summary>
+            <p data-lang="en">If the visual novel uses KiriKiri, TyranoScript/TyranoBuilder or Ren'Py, Lexi can translate its scripts. Other visual novel engines, such as NScripter, Artemis or Siglus, are not among the 18 supported engines. For those, read the game through Live Screen OCR, or use a text hooker such as Textractor with Lexi's Clipboard Bridge.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">Is Lexi Game Translator free?</span></summary>
+            <p data-lang="en">Yes. The Basic tier is free forever, needs no account or sign-in, and includes the keyless built-in Google and Microsoft Edge chain (plus Bing and Yandex with your own key) as well as Free Standard AI with your own API key or local models (Ollama, LM Studio, llama.cpp). Optional Lexi Pro ($19.99 one-time Lifetime or $6/month on Patreon) unlocks the Optimized AI Studio Engine, hands-free HD Live Screen OCR, and full batch Image Studio, with a one-time 3-day free Pro trial per computer.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. CTA and related guides -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="en">Ready to play in your language<em>?</em></span></h2>
+          <p data-lang="en">Lexi Game Translator is free to download for Windows 10 and 11 — 18 engines, keyless free translation, automatic backups, no account required for Basic.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="/download/">
+              <span data-lang="en">Download for Windows</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/game-translator-comparison/">
+              <span data-lang="en">Game translator comparison</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/supported-engines/">
+              <span data-lang="en">All 18 engines</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="en">More translation guides</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/rpg-maker-translation-guide/"><span data-lang="en">How to translate an RPG Maker game</span></a></h3>
+              <p data-lang="en">MV, MZ, VX Ace, VX, XP and 2000/2003: control codes, plugins and encodings.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/wolf-rpg-translation-guide/"><span data-lang="en">How to translate a WOLF RPG Editor game</span></a></h3>
+              <p data-lang="en">Data.wolf, maps, common events and databases, with a Shift-JIS check.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/kirikiri-translation-guide/"><span data-lang="en">How to translate a KiriKiri game</span></a></h3>
+              <p data-lang="en">KAG3 .ks scripts and unencrypted .xp3 archives with automatic Shift-JIS to UTF-16LE upgrade.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/tyrano-translation-guide/"><span data-lang="en">How to translate a TyranoBuilder game</span></a></h3>
+              <p data-lang="en">TyranoScript .ks dialogue, [glink] choices and Electron app.asar packages, with tag safety.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/unity-translation-guide/"><span data-lang="en">How to translate a Unity game</span></a></h3>
+              <p data-lang="en">Mono and IL2CPP games with Autopilot, BepInEx, XUnity.AutoTranslator and Live Bridge.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/renpy-translation-guide/"><span data-lang="en">How to translate a Ren'Py game</span></a></h3>
+              <p data-lang="en">Visual novels: tags, variables and fonts, with an in-game language switch.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/live-ocr-image-studio-guide/"><span data-lang="en">Live Screen OCR &amp; Image Studio</span></a></h3>
+              <p data-lang="en">Translate encrypted games live on screen and edit text baked into CGs and menu art.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/supported-engines/"><span data-lang="en">All 18 supported engines</span></a></h3>
+              <p data-lang="en">How to recognise each engine, what gets translated and the limits.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/"><span data-lang="en">Main Site</span></a></li>
+    <li><a href="/download/"><span data-lang="en">Download</span></a></li>
+    <li><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/install-help/"><span data-lang="en">Install help</span></a></li>
+    <li><a href="/supported-engines/"><span data-lang="en">Supported engines</span></a></li>
+    <li><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></li>
+    <li><a href="/wolf-rpg-translation-guide/"><span data-lang="en">WOLF RPG guide</span></a></li>
+    <li><a href="/kirikiri-translation-guide/"><span data-lang="en">KiriKiri guide</span></a></li>
+    <li><a href="/tyrano-translation-guide/"><span data-lang="en">TyranoBuilder guide</span></a></li>
+    <li><a href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a></li>
+    <li><a href="/live-ocr-image-studio-guide/"><span data-lang="en">Live OCR &amp; Image Studio</span></a></li>
+    <li><a href="/ai-ollama-setup-guide/"><span data-lang="en">AI &amp; Ollama guide</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="en">Close</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
