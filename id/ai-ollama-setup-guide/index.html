@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan AI Gratis &amp; Ollama Lokal — Lexi Game Translator</title>
+<meta name="description" content="Atur terjemahan game AI gratis di Lexi Game Translator dengan kunci API sendiri atau model lokal offline: Ollama, LM Studio, dan llama.cpp.">
+<link rel="canonical" href="https://lexiapps.dev/id/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/ai-ollama-setup-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/ai-ollama-setup-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Panduan AI Gratis &amp; Ollama Lokal — Lexi Game Translator">
+<meta property="og:description" content="Panduan langkah demi langkah untuk AI Standar Gratis tanpa batas (BYOK atau Ollama / LM Studio offline) dan Mesin AI Studio Teroptimasi Lexi Pro.">
+<meta property="og:url" content="https://lexiapps.dev/id/ai-ollama-setup-guide/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Layar pengaturan AI dan Ollama di Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Panduan AI Gratis &amp; Ollama Lokal — Lexi Game Translator">
+<meta name="twitter:description" content="Hubungkan kunci API Anda atau model Ollama / LM Studio offline gratis di Lexi Game Translator, plus cara AI Studio Pro menghemat token.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Panduan Pengaturan AI Gratis, Kunci API Sendiri & Ollama Lokal",
+      "description": "Cara memilih antara terjemahan mesin instan gratis, AI Standar Gratis dengan kunci API sendiri atau model lokal offline (Ollama, LM Studio, llama.cpp), dan Mesin AI Studio Teroptimasi Lexi Pro.",
+      "inLanguage": "id",
+      "url": "https://lexiapps.dev/id/ai-ollama-setup-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/id/ai-ollama-setup-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-06",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/id/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/id/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Panduan pengaturan AI gratis & Ollama",
+          "item": "https://lexiapps.dev/id/ai-ollama-setup-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apakah saya memerlukan Lexi Pro untuk memakai kunci API sendiri, MTranServer, atau Ollama?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. AI Standar Gratis dan mesin offline lokal sudah termasuk dalam paket Basic gratis tanpa paywall, tanpa batas harian, dan tanpa pelambatan. Anda dapat menghubungkan kunci OpenAI, Gemini Langsung, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, atau OpenCode Go milik sendiri — atau berjalan sepenuhnya offline dengan MTranServer (CPU, tanpa GPU), Ollama, LM Studio, atau llama.cpp — tanpa biaya dari Lexi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apa keunggulan Mesin AI Studio Teroptimasi di Lexi Pro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Untuk penerjemahan AI satu game penuh, Mesin AI Studio Teroptimasi menambahkan prefix caching adaptif model guna menekan biaya token prompt berulang, jalur adegan paralel agar proses lebih cepat, Context Bible JIT yang hanya menyuntikkan karakter dan istilah relevan untuk adegan berjalan, perbaikan tag dan bahasa tahap ke-2 otomatis, pengaman server lokal, kartu penghematan langsung, serta perbandingan berdampingan 10 baris melawan AI Standar."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah Lexi membelanjakan uang pada API berbayar tanpa izin saya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Sebelum proses API berbayar dimulai, Lexi menghitung dan menampilkan perkiraan biaya token serta memungkinkan Anda menetapkan batas pengeluaran USD yang ketat. Mesin lokal (MTranServer, Ollama, LM Studio) dan rantai bawaan Google + Edge sepenuhnya gratis."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Di mana kunci API saya disimpan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kunci API yang diketik di kolom kunci hanya berada di memori selama Lexi terbuka dan dikirim langsung dari PC Anda ke penyedia yang Anda pilih. Untuk OpenAI dan Gemini Langsung, Anda dapat menyimpannya secara opsional di Pengelola Kredensial Windows (Lexi/openai/default dan Lexi/gemini_direct/default) serta menghapusnya kapan saja. Lexi tidak pernah mengirim kunci Anda ke server Lexi mana pun."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Model Ollama lokal atau mesin offline mana yang bagus untuk memulai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Jika Anda tidak memiliki GPU 8 GB+, mulailah dengan MTranServer di Basic — mesin ini berjalan murni di CPU secara offline tanpa memerlukan GPU. Dengan Ollama, katalog 15 model Lexi yang menyesuaikan perangkat keras akan memeriksa VRAM GPU dan RAM Anda lalu merekomendasikan model terjemahan khusus (Tencent HY-MT1.5 1.8B/7B dan Google TranslateGemma 4B/12B/27B) atau model cerita multibahasa (Qwen 2.5 / Qwen 3.5 dan Gemma 3 / Gemma 4), serta turut menerima model Ollama kustom atau GGUF hf.co/...."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, kembali ke beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">←</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Aplikasi</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/id/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Panduan</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/ai-ollama-setup-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/ai-ollama-setup-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/ai-ollama-setup-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/ai-ollama-setup-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/ai-ollama-setup-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/ai-ollama-setup-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/ai-ollama-setup-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/ai-ollama-setup-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Jejak navigasi">
+            <p class="g-crumbs"><a href="/id/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="id">Panduan pengaturan AI gratis &amp; Ollama</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="id">Panduan <span>/</span> AI Standar Gratis, Ollama Lokal &amp; AI Studio</span></p>
+          <h1 id="g-title"><span data-lang="id">Terjemahan game AI: kunci sendiri, Ollama offline, atau AI Studio<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="id"><strong>Lexi Game Translator</strong> memungkinkan Anda mulai dengan terjemahan mesin gratis tanpa batas (Google + Edge), menjalankan penerjemah CPU offline tanpa GPU (<strong>MTranServer</strong>), menghubungkan kunci API AI sendiri atau model lokal offline (katalog 15 model <strong>Ollama</strong>, <strong>LM Studio</strong>, <strong>llama.cpp</strong>) secara gratis di <strong>Basic</strong>, atau membuka <strong>Mesin AI Studio Teroptimasi</strong> di Lexi Pro untuk penerjemahan satu game penuh yang lebih cepat dan hemat.</p>
+          <nav class="g-toc" aria-label="Di halaman ini">
+            <a href="#options"><span data-lang="id">Ringkasan jalur</span></a>
+            <a href="#mtranserver"><span data-lang="id">MTranServer (CPU)</span></a>
+            <a href="#byok"><span data-lang="id">Kunci API sendiri</span></a>
+            <a href="#ollama"><span data-lang="id">Ollama Offline</span></a>
+            <a href="#studio"><span data-lang="id">AI Studio Pro</span></a>
+            <a href="#faq"><span data-lang="id">FAQ</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="options">
+          <h2><span data-lang="id">Pilih jalur terjemahan yang tepat</span></h2>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">1 · MT Gratis &amp; MTranServer (Basic)</span></span>
+              <p data-lang="id"><strong>Rantai Google + Edge</strong> bekerja online tanpa kunci, sedangkan <strong>MTranServer</strong> menjalankan terjemahan offline cepat murni di CPU — tanpa GPU.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">2 · AI Standar Gratis (Basic)</span></span>
+              <p data-lang="id">Tanpa batas di Basic. Gunakan kunci Anda sendiri (OpenAI, Gemini Langsung, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, OpenCode Go) atau Ollama offline gratis (katalog 15 model) / LM Studio / llama.cpp.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">3 · AI Studio Teroptimasi (Pro)</span></span>
+              <p data-lang="id">Dirancang untuk penerjemahan AI satu game penuh: prefix caching, jalur adegan paralel, Context Bible JIT, perbaikan tag tahap ke-2 otomatis, dan pelacakan penghematan biaya langsung.</p>
+            </div>
+          </div>
+
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox>
+              <img src="/img/guides/07_ai_ollama_setup.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Pengaturan terjemahan yang menampilkan penerjemah CPU offline MTranServer, katalog 15 model Ollama Lokal, dan preset AI">
+            </a>
+            <figcaption>
+              <span><span data-lang="id">Pengaturan Terjemahan → AI &amp; Lokal: mode CPU offline MTranServer, katalog Ollama yang menyesuaikan perangkat keras, dan preset sekali klik.</span></span>
+              <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block g-prose" id="mtranserver">
+          <h2><span data-lang="id">Opsi 0 — MTranServer: Penerjemah CPU Offline Gratis (Tanpa GPU)</span></h2>
+          <p data-lang="id">Tidak memiliki GPU 8 GB+ untuk LLM lokal, atau ingin terjemahan mesin offline cepat tanpa batas kecepatan dan tanpa panggilan cloud? <strong>MTranServer</strong> (sumber terbuka, Apache-2.0) tersedia gratis di <strong>Basic</strong> dan berjalan murni di CPU Anda:</p>
+          <ul class="notes">
+            <li><span data-lang="id"><strong>Pengaturan GitHub resmi 1-klik ATAU pakai server sendiri:</strong> Klik <strong>Pasang &amp; Jalankan MTranServer</strong> di tab Terjemahan Lexi — Lexi mengunduh rilis resmi GitHub hanya setelah Anda mengeklik, memverifikasi checksum SHA-256-nya, lalu menjalankannya secara lokal di <code>127.0.0.1:8989</code> dalam Windows Job Object terkelola (berhenti bersih saat Lexi ditutup). Sudah menjalankan MTranServer di PC atau LAN lokal? Arahkan Lexi langsung ke alamat lokal Anda.</span></li>
+            <li><span data-lang="id"><strong>Privasi jaringan lokal ketat &amp; keamanan tag:</strong> Lexi membatasi koneksi MTranServer hanya ke loopback (<code>127.0.0.1</code> / <code>::1</code>) dan alamat LAN pribadi, menolak URL internet publik serta pengalihan, dan melindungi tag serta placeholder Ren'Py/RPG Maker/Unreal melalui kodek placeholder Lexi.</span></li>
+          </ul>
+        </div>
+
+        <div class="g-block" id="byok">
+          <h2><span data-lang="id">Opsi A — Hubungkan kunci API Anda sendiri (gratis di Basic)</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="id">Pilih preset penyedia</span></h3>
+              <p data-lang="id">Buka <strong>Terjemahan</strong> di bilah sisi kiri dan pilih <strong>Gemini Langsung</strong>, <strong>OpenAI</strong>, atau <strong>Kecerdasan Buatan (AI)</strong> untuk DeepSeek, Claude, Groq, Mistral, OpenRouter, Cerebras, atau OpenCode Go. Klik salah satu tombol <strong>Pengaturan cepat</strong> untuk mengisi URL dasar dan model secara otomatis.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Tempel kunci Anda &amp; uji koneksi</span></h3>
+              <p data-lang="id">Tempel kunci Anda ke kolom kunci lalu klik <strong>Uji layanan</strong>. Kunci tetap berada di memori selama Lexi terbuka — dan untuk <strong>OpenAI</strong> serta <strong>Gemini Langsung</strong> Anda dapat menyimpannya secara opsional di Pengelola Kredensial Windows (<code>Lexi/openai/default</code>, <code>Lexi/gemini_direct/default</code>) — selalu dikirim langsung dari PC Anda ke penyedia yang dipilih. Sebelum memulai proses berbayar, Lexi menampilkan perkiraan biaya dan mematuhi batas pengeluaran ketat Anda.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Lindungi nama karakter, gender (VNDB) &amp; nada di Glosarium</span></h3>
+              <p data-lang="id">Buka <strong>Glosarium</strong> untuk mengunci nama karakter agar AI tidak pernah menerjemahkan nama seperti <code>Rose</code> atau <code>Jack</code>, menambahkan penggantian istilah tetap, serta menulis sinopsis singkat cerita dan catatan nada secara opsional. Untuk novel visual, Anda juga dapat mengeklik <strong>Impor Karakter VNDB</strong> opsional: Lexi hanya mencari judul game di <code>api.vndb.org</code> publik (tidak pernah mengirim file game atau dialog), otomatis menghapus seluruh blok spoiler dan karakter bertanda spoiler, lalu mengisi nama serta gender karakter ke Context Bible Anda agar kata ganti dan panggilan hormat tetap akurat.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/12_glossary_names.webp" data-lightbox>
+                  <img src="/img/guides/12_glossary_names.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Tab Glosarium yang menampilkan nama karakter terlindungi, terjemahan tetap, dan sinopsis Context Bible">
+                </a>
+                <figcaption>
+                  <span><span data-lang="id">Glosarium melindungi nama di seluruh 18 mesin dan menjaga konsistensi nada AI.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="ollama">
+          <h2><span data-lang="id">Opsi B — AI Lokal Offline &amp; Gratis dengan Ollama (Katalog 15 Model) atau LM Studio</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="id">Katalog 15 model penyesuai perangkat keras (HY-MT1.5, TranslateGemma, Qwen &amp; Gemma)</span></h3>
+              <p data-lang="id">Penasihat Perangkat Keras AI Lokal Lexi mendeteksi GPU <strong>NVIDIA</strong>, <strong>AMD</strong>, dan <strong>Intel</strong> (membaca VRAM 64-bit penuh tanpa batas 4 GB lama) serta RAM sistem, menandai tiap model sebagai nyaman, sedang, atau berat untuk PC Anda, dan memungkinkan Anda mengunduh salah satu dari <strong>15 model terkurasi</strong> dengan sekali klik dari localhost:</p>
+              <ul class="notes">
+                <li><span data-lang="id"><strong>Model terjemahan khusus (5 model — cepat, VRAM rendah, bebas basa-basi obrolan):</strong> <code>Tencent HY-MT1.5 1.8B</code> (~1.2 GB, VRAM 2 GB+), <code>Google TranslateGemma 4B</code> (~3.3 GB, VRAM 4 GB+), <code>Tencent HY-MT1.5 7B</code> (~4.7 GB, VRAM 6 GB+), <code>Google TranslateGemma 12B</code> (~8.1 GB, VRAM 10 GB+), dan <code>Google TranslateGemma 27B</code> (~17 GB, VRAM 20 GB+).</span></li>
+                <li><span data-lang="id"><strong>Model cerita &amp; konteks multibahasa (10 model — nada VN kuat &amp; patuh glosarium):</strong> <code>Qwen 3.5</code> (<code>2B</code>, <code>4B</code>, <code>9B</code>, <code>27B</code>), <code>Qwen 2.5</code> (<code>3B</code>, <code>7B</code>, <code>14B</code>), <code>Gemma 3</code> (<code>4B</code>, <code>12B</code>), dan <code>Gemma 4 12B</code>.</span></li>
+                <li><span data-lang="id"><strong>Dukungan Ollama kustom &amp; GGUF Hugging Face:</strong> Ingin model komunitas lain? Masukkan tag Ollama kustom atau referensi GGUF <code>hf.co/&lt;org&gt;/&lt;repo&gt;:&lt;quant&gt;</code> secara langsung — Lexi akan memvalidasi dan menjalankannya dengan mulus.</span></li>
+              </ul>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Klik preset Ollama atau LM Studio di Lexi</span></h3>
+              <p data-lang="id">Di panel <strong>Terjemahan → Kecerdasan Buatan (AI)</strong> Lexi, klik kartu pengaturan cepat <strong>Ollama</strong> atau <strong>LM Studio</strong>. Lexi mengisi alamat lokal (<code>http://localhost:11434/v1</code> atau <code>http://localhost:1234/v1</code>) secara otomatis — tanpa kunci API, nol biaya internet.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Antrekan banyak game semalaman dengan Ollama Lokal</span></h3>
+              <p data-lang="id">Di <strong>Antrean Batch</strong> (gratis di Basic), Anda dapat memilih <strong>Ollama Lokal</strong> sebagai layanan terjemahan antrean. Tambahkan beberapa folder game, mulai antrean, dan biarkan GPU lokal Anda menerjemahkannya satu per satu tanpa biaya API — plus Anda juga dapat memilih Ollama Lokal untuk penerjemah Safety Net dalam game.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="studio">
+          <h2><span data-lang="id">Opsi C — Mesin AI Studio Teroptimasi Lexi Pro</span></h2>
+          <div class="g-prose">
+            <p data-lang="id">Menerjemahkan RPG atau novel visual 10.000+ baris dengan AI Standar mengirim satu permintaan per waktu dan mengulang instruksi sistem di setiap panggilan. Beralih ke <strong>Mesin AI Studio</strong> (tersedia di Lexi Pro dan uji coba gratis Pro 3 hari) mengoptimalkan penerjemahan satu game penuh dengan prefix caching, jalur adegan paralel, Context Bible JIT, perbaikan tahap ke-2 otomatis, dan penghematan terukur langsung — ditambah tombol <strong>perbandingan 10 baris</strong> agar Anda dapat menguji perbedaannya langsung pada game Anda terlebih dahulu.</p>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/08_ai_studio_telemetry.webp" data-lightbox>
+              <img src="/img/guides/08_ai_studio_telemetry.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Layar ikhtisar yang menampilkan kartu penghematan AI Studio dengan rasio hit cache prefix, token ter-cache, penghematan terukur, dan tombol perbandingan 10 baris">
+            </a>
+            <figcaption>
+              <span><span data-lang="id">Telemetri AI Studio langsung melacak rasio hit cache prefix, baris yang diperbaiki otomatis, dan penghematan terukur.</span></span>
+              <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="id">Pertanyaan yang sering diajukan</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="id">Apakah saya memerlukan Lexi Pro untuk memakai kunci API sendiri, MTranServer, atau Ollama?</span></summary>
+              <p data-lang="id">Tidak. AI Standar Gratis dan mesin offline lokal sudah termasuk dalam paket Basic gratis tanpa paywall, tanpa batas harian, dan tanpa pelambatan. Anda dapat menghubungkan kunci OpenAI, Gemini Langsung, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, atau OpenCode Go milik sendiri — atau berjalan sepenuhnya offline dengan MTranServer (CPU, tanpa GPU), Ollama, LM Studio, atau llama.cpp — tanpa biaya dari Lexi.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apa keunggulan Mesin AI Studio Teroptimasi di Lexi Pro?</span></summary>
+              <p data-lang="id">Untuk penerjemahan AI satu game penuh, Mesin AI Studio Teroptimasi menambahkan prefix caching adaptif model guna menekan biaya token prompt berulang, jalur adegan paralel agar proses lebih cepat, Context Bible JIT yang hanya menyuntikkan karakter dan istilah relevan untuk adegan berjalan, perbaikan tag dan bahasa tahap ke-2 otomatis, pengaman server lokal, kartu penghematan langsung, serta perbandingan berdampingan 10 baris melawan AI Standar.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Bisakah Lexi membelanjakan uang pada API berbayar tanpa izin saya?</span></summary>
+              <p data-lang="id">Tidak. Sebelum proses API berbayar dimulai, Lexi menghitung dan menampilkan perkiraan biaya token serta memungkinkan Anda menetapkan batas pengeluaran USD yang ketat. Mesin lokal (MTranServer, Ollama, LM Studio) dan rantai bawaan Google + Edge sepenuhnya gratis.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Di mana kunci API saya disimpan?</span></summary>
+              <p data-lang="id">Kunci API yang diketik di kolom kunci hanya berada di memori selama Lexi terbuka dan dikirim langsung dari PC Anda ke penyedia yang Anda pilih. Untuk OpenAI dan Gemini Langsung, Anda dapat menyimpannya secara opsional di Pengelola Kredensial Windows (<code>Lexi/openai/default</code> dan <code>Lexi/gemini_direct/default</code>) serta menghapusnya kapan saja. Lexi tidak pernah mengirim kunci Anda ke server Lexi mana pun.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Model Ollama lokal atau mesin offline mana yang bagus untuk memulai?</span></summary>
+              <p data-lang="id">Jika Anda tidak memiliki GPU 8 GB+, mulailah dengan MTranServer di Basic — mesin ini berjalan murni di CPU secara offline tanpa memerlukan GPU. Dengan Ollama, katalog 15 model Lexi yang menyesuaikan perangkat keras akan memeriksa VRAM GPU dan RAM Anda lalu merekomendasikan model terjemahan khusus (Tencent HY-MT1.5 1.8B/7B dan Google TranslateGemma 4B/12B/27B) atau model cerita multibahasa (Qwen 2.5 / Qwen 3.5 dan Gemma 3 / Gemma 4), serta turut menerima model Ollama kustom atau GGUF <code>hf.co/...</code>.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Unduh Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="id">Coba AI Standar Gratis atau Ollama hari ini</span></h2>
+            <p data-lang="id">Unduh Lexi Game Translator untuk Windows 10 dan 11 — sudah termasuk AI Standar Gratis tanpa batas, 18 mesin, dan uji coba Pro 3 hari sekali pakai untuk mencoba AI Studio.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/id/lexi-game-translator/"><span data-lang="id">Unduh Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/id/live-ocr-image-studio-guide/"><span data-lang="id">Panduan OCR Langsung &amp; Studio Gambar</span></a>
+              <a class="btn btn--ghost" href="/id/supported-engines/"><span data-lang="id">Semua 18 mesin yang didukung</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="/id/renpy-translation-guide/"><span data-lang="id">Panduan Ren'Py</span></a></li>
+    <li><a href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker</span></a></li>
+    <li><a href="/id/unity-translation-guide/"><span data-lang="id">Panduan Unity</span></a></li>
+    <li><a href="/id/unreal-engine-translation-guide/"><span data-lang="id">Panduan Unreal Engine</span></a></li>
+    <li><a href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan WOLF RPG</span></a></li>
+    <li><a href="/id/godot-translation-guide/"><span data-lang="id">Panduan Godot</span></a></li>
+    <li><a href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan KiriKiri</span></a></li>
+    <li><a href="/id/tyrano-translation-guide/"><span data-lang="id">Panduan TyranoBuilder</span></a></li>
+    <li><a href="/id/supported-engines/"><span data-lang="id">Mesin yang didukung</span></a></li>
+    <li><a href="/id/live-ocr-image-studio-guide/"><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

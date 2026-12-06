@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternatif IDM Gratis &amp; Download Manager — Lexi Apps</title>
+<meta name="description" content="Perbandingan jujur Lexi Download Manager, IDM, FDM, XDM, dan JDownloader 2: harga, fitur, keterbatasan, langkah migrasi, dan FAQ.">
+<link rel="canonical" href="https://lexiapps.dev/id/download-manager-comparison/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/download-manager-comparison/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/download-manager-comparison/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/download-manager-comparison/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/download-manager-comparison/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/download-manager-comparison/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/download-manager-comparison/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/download-manager-comparison/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/download-manager-comparison/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/download-manager-comparison/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/download-manager-comparison/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Alternatif IDM Gratis &amp; Perbandingan Download Manager">
+<meta property="og:description" content="Perbandingan jujur Lexi Download Manager, IDM, Free Download Manager, XDM, dan JDownloader 2: harga, fitur, kompromi, dan langkah migrasi.">
+<meta property="og:url" content="https://lexiapps.dev/id/download-manager-comparison/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ikhtisar antarmuka Lexi Download Manager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Alternatif IDM Gratis &amp; Perbandingan Download Manager">
+<meta name="twitter:description" content="Perbandingan jujur Lexi Download Manager, IDM, FDM, XDM, dan JDownloader 2: harga, fitur, keterbatasan, dan cara beralih dari IDM.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Alternatif IDM gratis & perbandingan download manager",
+      "description": "Perbandingan jujur berbasis sumber antara Lexi Download Manager, Internet Download Manager (IDM), Free Download Manager (FDM), XDM, dan JDownloader 2, termasuk keunggulan IDM dan aplikasi lainnya.",
+      "inLanguage": "id",
+      "url": "https://lexiapps.dev/id/download-manager-comparison/",
+      "mainEntityOfPage": "https://lexiapps.dev/id/download-manager-comparison/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-02",
+      "dateModified": "2026-12-02",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/id/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/id/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Perbandingan download manager",
+          "item": "https://lexiapps.dev/id/download-manager-comparison/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi Download Manager benar-benar gratis?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya. Lexi Download Manager 100% gratis tanpa iklan, tanpa tawaran bundel penginstal, tanpa batas kecepatan, dan tanpa perlu akun. Dukungan opsional melalui Buy Me a Coffee atau Patreon bersifat sukarela dan tidak mengunci fitur apa pun."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi Download Manager aman?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi berjalan secara lokal di PC Anda, menyimpan kredensial terenkripsi melalui Windows DPAPI, menandai file unduhan dengan Windows Mark of the Web, dan dapat memicu pemindaian Windows Defender setelah selesai. Tidak ada iklan atau pelacak telemetri; laporan crash hanya dikirim jika Anda secara eksplisit memilih untuk mengirimnya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mengapa Windows SmartScreen menampilkan peringatan saat instalasi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi adalah proyek gratis independen dan belum memiliki sertifikat penandatanganan kode Windows berbayar. Windows SmartScreen menandai penginstal baru atau yang belum ditandatangani secara default. Anda dapat memeriksa hash SHA-256 di halaman rilis GitHub dan mengikuti panduan bantuan instalasi kami untuk langkah demi langkahnya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi lebih cepat daripada IDM?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kami tidak mengklaim Lexi lebih cepat daripada IDM. Kecepatan unduh sebenarnya bergantung pada koneksi internet Anda, apakah server mengizinkan banyak koneksi, serta batas kecepatan dari sisi server. Baik IDM maupun Lexi menggunakan pengunduhan tersegmen multi-bagian untuk memaksimalkan jalur Anda saat server mengizinkannya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah Lexi dan IDM tetap terpasang di PC yang sama?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya. Kedua aplikasi dapat tetap terpasang berdampingan tanpa saling mengganggu file masing-masing. Untuk mencegah bentrok saat mengeklik tautan, aktifkan hanya satu ekstensi integrasi browser dalam satu waktu di browser Anda."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi Download Manager berjalan di macOS atau Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Lexi Download Manager saat ini hanya mendukung Windows 10 dan Windows 11 (64-bit). Jika Anda membutuhkan dukungan macOS, Linux, atau Android, Free Download Manager (FDM), XDM, atau JDownloader 2 adalah pilihan yang lebih tepat."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, kembali ke beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">←</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Aplikasi</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/id/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Panduan</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item is-on" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/download-manager-comparison/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/download-manager-comparison/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/download-manager-comparison/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/download-manager-comparison/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/download-manager-comparison/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/download-manager-comparison/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/download-manager-comparison/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/download-manager-comparison/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/download-manager-comparison/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Jejak navigasi">
+            <p class="g-crumbs"><a href="/id/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/id/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="id">Perbandingan download manager</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="id">Perbandingan <span>/</span> Alternatif IDM Gratis <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="id">Alternatif IDM gratis &amp; perbandingan download manager<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="id"><strong>Lexi Download Manager</strong> adalah alternatif gratis bebas iklan untuk <strong>Internet Download Manager (IDM)</strong> di Windows 10 dan 11. Berikut adalah perbandingan jujur dengan IDM, Free Download Manager (FDM), XDM, dan JDownloader 2 — termasuk kekurangan Lexi dan kapan aplikasi lain menjadi pilihan yang lebih bijak.</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="id">Fakta dan harga diverifikasi dari situs web resmi (2026-12-02). Fitur Lexi diverifikasi langsung dari kode sumbernya.</span>
+          </p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="id">Cocok untuk Lexi</span></span>
+              <ul>
+                <li><span data-lang="id">Anda menginginkan pengelola unduhan Windows 100% gratis, bebas iklan, tanpa akun, dan dengan dialog unduhan mengambang ala IDM.</span></li>
+                <li><span data-lang="id">Anda menggunakan BitTorrent, Debrid (Real-Debrid, AllDebrid, TorBox), host file (MEGA, Gofile, Pixeldrain, Buzzheavier), atau unduhan massal VOD HLS / seri dalam satu aplikasi.</span></li>
+                <li><span data-lang="id">Anda memerlukan perutean proxy SOCKS5 / SOCKS5h, atau perutean melalui Tor Anda sendiri (Tor Browser atau layanan tor) dengan isolasi .onion.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="id">Kurang cocok jika</span></span>
+              <ul>
+                <li><span data-lang="id">Anda memerlukan dukungan macOS, Linux, Android, atau Windows 32-bit / versi lama (Lexi hanya untuk Windows 10/11 64-bit).</span></li>
+                <li><span data-lang="id">Anda mewajibkan penginstal tanpa peringatan Windows SmartScreen, atau kode sumber aplikasi yang sepenuhnya open-source.</span></li>
+                <li><span data-lang="id">Anda mengandalkan perekaman siaran HLS langsung (live), pencerminan situs web penuh (Site Grabber), atau ratusan hoster lawas.</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="/id/lexi-download-manager/"><span data-lang="id">Jelajahi Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="id">Unduh untuk Windows</span><span aria-hidden="true">&nearr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="Di halaman ini">
+            <a href="#table"><span data-lang="id">Tabel perbandingan</span></a>
+            <a href="#missing"><span data-lang="id">Kekurangan Lexi</span></a>
+            <a href="#choose"><span data-lang="id">Mana yang dipilih</span></a>
+            <a href="#switch"><span data-lang="id">Beralih dari IDM</span></a>
+            <a href="#faq"><span data-lang="id">FAQ</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="table" aria-labelledby="t-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1240px;">
+          <h2 id="t-head"><span data-lang="id">Perbandingan berdampingan<em>.</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="id">Tips: gulir ke samping pada layar yang lebih kecil. Semua detail kompetitor berasal dari situs web resmi mereka (diperiksa 2026-12-02).</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Tabel perbandingan download manager" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="id">Fitur</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Download Manager</th>
+                  <th scope="col" lang="en">IDM</th>
+                  <th scope="col" lang="en">FDM</th>
+                  <th scope="col" lang="en">XDM</th>
+                  <th scope="col" lang="en">JDownloader 2</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="id">Harga &amp; lisensi</span></th>
+                  <td class="is-lexi"><span data-lang="id"><strong>Gratis</strong> (aplikasi sumber tertutup; arsip kode sumber untuk alat open-source yang dibundel disertakan dalam rilis)</span></td>
+                  <td><span data-lang="id"><strong>Berbayar</strong>: uji coba gratis 30 hari (periksa situs resmi untuk harga lisensi terbaru)</span></td>
+                  <td><span data-lang="id"><strong>Gratis</strong> (periksa situs resmi untuk detail lisensi)</span></td>
+                  <td><span data-lang="id"><strong>Gratis &amp; open source</strong> (GPL v3)</span></td>
+                  <td><span data-lang="id"><strong>Gratis</strong> (komponen open-source dikelola oleh AppWork)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Iklan, tawaran &amp; akun</span></th>
+                  <td class="is-lexi"><span data-lang="id">Tanpa iklan, tanpa tawaran bundel, tanpa akun</span></td>
+                  <td><span data-lang="id">Tanpa iklan, tanpa tawaran bundel; kunci lisensi setelah uji coba</span></td>
+                  <td><span data-lang="id">Tanpa iklan, tanpa tawaran bundel, tanpa akun</span></td>
+                  <td><span data-lang="id">Tanpa iklan, tanpa tawaran bundel, tanpa akun</span></td>
+                  <td><span data-lang="id">Penginstal standar dapat menampilkan tawaran pihak ketiga opsional (penginstal bersih juga tersedia); penggunaan lokal tidak memerlukan akun (MyJDownloader opsional untuk kendali jarak jauh/ekstensi)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Sistem operasi</span></th>
+                  <td class="is-lexi"><span data-lang="id">Hanya Windows 10 / 11 (64-bit)</span></td>
+                  <td><span data-lang="id">Hanya Windows (Windows 7 – 11)</span></td>
+                  <td><span data-lang="id">Windows, macOS, Linux, Android</span></td>
+                  <td><span data-lang="id">Windows (x64 &amp; ARM64), macOS, Linux</span></td>
+                  <td><span data-lang="id">Windows, macOS, Linux (Java, headless/NAS)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Multi-bagian &amp; lanjutkan unduhan</span></th>
+                  <td class="is-lexi"><span data-lang="id">Ya (aria2c + mesin bawaan)</span></td>
+                  <td><span data-lang="id">Ya (segmentasi file dinamis)</span></td>
+                  <td><span data-lang="id">Ya</span></td>
+                  <td><span data-lang="id">Ya</span></td>
+                  <td><span data-lang="id">Ya</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Ekstensi browser</span></th>
+                  <td class="is-lexi"><span data-lang="id">Ekstensi resmi Chrome Web Store &amp; Firefox Add-ons (+ file bundel); dialog unduhan mengambang opsional</span></td>
+                  <td><span data-lang="id">Ekstensi resmi untuk Chrome, Firefox, Edge, Opera, dan lainnya; dialog tangkap klasik</span></td>
+                  <td><span data-lang="id">Ekstensi resmi untuk Chrome, Firefox, Edge (periksa situs resmi untuk browser lain)</span></td>
+                  <td><span data-lang="id">Ekstensi untuk Chrome, Firefox, Edge, Brave, Opera, Vivaldi</span></td>
+                  <td><span data-lang="id">Ekstensi MyJDownloader (Chrome, Firefox, Edge, Opera) + LinkGrabber papan klip + Click'n'Load</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Tangkap video &amp; HLS</span></th>
+                  <td class="is-lexi"><span data-lang="id">yt-dlp + pemotongan klip; mesin <strong>VOD HLS (.m3u8)</strong> bawaan, subtitle otomatis, pemindai seri massal &amp; penggabungan FFmpeg lossless opsional (tanpa HLS live)</span></td>
+                  <td><span data-lang="id">Panel penangkapan video/audio pemutar web dan streaming yang matang</span></td>
+                  <td><span data-lang="id">Situs video yang didukung (periksa situs resmi untuk dukungan situs terkini)</span></td>
+                  <td><span data-lang="id">Penangkapan HTTP, HLS (.m3u8) &amp; MPEG-DASH (.mpd), subtitle .srt, penggabungan MP4 otomatis</span></td>
+                  <td><span data-lang="id">Plugin video yang luas (periksa situs resmi untuk detail format streaming)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">BitTorrent &amp; magnet</span></th>
+                  <td class="is-lexi"><span data-lang="id">Ya (pemilih file, magnet, batas seed &amp; unggah)</span></td>
+                  <td><span data-lang="id">Tidak (hanya HTTP, HTTPS, FTP, MMS)</span></td>
+                  <td><span data-lang="id">Ya (BitTorrent bawaan, magnet, prioritas file)</span></td>
+                  <td><span data-lang="id">Ya (.torrent, magnet, pemilihan file, batas seed)</span></td>
+                  <td><span data-lang="id">Tidak ada klien P2P BitTorrent bawaan (periksa situs resmi untuk detail)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Host file &amp; Debrid</span></th>
+                  <td class="is-lexi"><span data-lang="id">Dukungan bawaan mencakup sekitar 200 domain (MEGA, Gofile, Pixeldrain, Buzzheavier, Google Drive, Yandex, 1Fichier, Bunkr…) + Real-Debrid, AllDebrid, TorBox + Click'n'Load 2 opsional</span></td>
+                  <td><span data-lang="id">Unduhan langsung standar; tidak ada paket hoster/Debrid bawaan</span></td>
+                  <td><span data-lang="id">Unduhan langsung standar; tidak ada paket hoster/Debrid bawaan</span></td>
+                  <td><span data-lang="id">Unduhan langsung standar; tidak ada paket hoster/Debrid bawaan</span></td>
+                  <td><span data-lang="id">Dukungan terluas: ratusan hoster file, kontainer .dlc/.ccf, Click'n'Load &amp; akun premium/multihoster (periksa situs resmi untuk layanan yang didukung)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Proxy, SOCKS5 &amp; Tor</span></th>
+                  <td class="is-lexi"><span data-lang="id">HTTP/HTTPS/SOCKS5/SOCKS5h + perutean melalui Tor Anda sendiri (Tor Browser atau layanan tor) dengan isolasi .onion + proxy per tugas</span></td>
+                  <td><span data-lang="id">Proxy HTTP/HTTPS/FTP + warisi proxy browser + daftar pengecualian (periksa situs resmi untuk jenis proxy lain)</span></td>
+                  <td><span data-lang="id">Pengaturan proxy (lihat situs resmi untuk jenis yang didukung)</span></td>
+                  <td><span data-lang="id">Proxy HTTP / perusahaan dengan autentikasi NTLM</span></td>
+                  <td><span data-lang="id">Connection Manager dengan daftar HTTP, SOCKS5 &amp; multi-proxy</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Antrean &amp; otomatisasi</span></th>
+                  <td class="is-lexi"><span data-lang="id">Banyak antrean, penjadwal, profil kecepatan, aturan, ekstrak otomatis 7z, RSS, folder pantauan, sambung ulang modem</span></td>
+                  <td><span data-lang="id">Banyak antrean, penjadwal, pembatas kecepatan, Site Grabber (pencerminan situs penuh)</span></td>
+                  <td><span data-lang="id">Prioritas, kategori, penjadwal, Snail Mode untuk bandwidth</span></td>
+                  <td><span data-lang="id">Antrean, penjadwal, batas kecepatan, perintah pasca-unduh, CLI headless</span></td>
+                  <td><span data-lang="id">LinkGrabber, penjadwal, ekstrak otomatis, sambung ulang router, kendali jarak jauh</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="id">Sumber resmi yang diperiksa (2026-12-02):</span></strong>
+            <span lang="en">internetdownloadmanager.com</span> · <span lang="en">freedownloadmanager.org</span> · <span lang="en">github.com/subhra74/xdm</span> · <span lang="en">jdownloader.org</span> / <span lang="en">support.jdownloader.org</span>.
+            <span data-lang="id">Harga dan fitur dapat berubah di situs pihak ketiga setelah tanggal ini.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="missing" aria-labelledby="m-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="m-head"><span data-lang="id">Yang dimiliki IDM dan aplikasi lain tetapi belum ada di Lexi<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="id">Sebuah perbandingan hanya berguna jika juga menunjukkan kekurangan aplikasi kami sendiri. Berikut adalah hal-hal nyata yang perlu dipertimbangkan sebelum memasang Lexi Download Manager:</p>
+          </div>
+          <div class="cmp-cards">
+            <div class="cmp-card">
+              <h3><span data-lang="id">Belum memiliki sertifikat penandatanganan kode Windows berbayar</span></h3>
+              <p data-lang="id">Lexi adalah proyek gratis independen yang belum memiliki sertifikat penandatanganan kode Windows berbayar, sehingga Windows SmartScreen menampilkan peringatan saat pertama kali dijalankan. <a href="/id/install-help/">Panduan bantuan instalasi</a> kami menjelaskan cara memverifikasi hash SHA-256 dan melanjutkan dengan aman.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Hanya Windows 10 / 11 (64-bit)</span></h3>
+              <p data-lang="id">Lexi tidak berjalan di macOS, Linux, Android, atau sistem Windows 32-bit lama, dan belum memiliki build ARM64 native. Jika Anda berpindah-pindah sistem operasi, FDM, XDM, atau JDownloader 2 mendukung platform tersebut; IDM juga masih mendukung Windows 7 dan 8.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Proyek lebih baru, HLS khusus VOD &amp; tanpa Site Grabber</span></h3>
+              <p data-lang="id">IDM memiliki lebih dari dua dekade pengembangan kompatibilitas di berbagai situs streaming khusus dan menyertakan Site Grabber untuk seluruh situs web. Mesin HLS bawaan Lexi memang dirancang hanya untuk aliran VOD terbatas (HLS live tidak didukung), dan Lexi menyediakan penangkap tautan serta pemindai seri alih-alih pencerminan situs penuh.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Aplikasi sumber tertutup &amp; daftar hoster lebih sedikit dibanding JDownloader 2</span></h3>
+              <p data-lang="id">Lexi gratis, tetapi kode sumber aplikasinya tidak open source (arsip kode sumber untuk alat open-source yang dibundel, seperti aria2c, FFmpeg, dan 7-Zip, disertakan di setiap rilis). Jika Anda mutlak menginginkan kode open-source, pilih XDM; jika Anda memerlukan ratusan hoster file khusus atau kontainer .dlc, JDownloader 2 tetap tak tertandingi.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="choose" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="id">Download manager mana yang sebaiknya Anda pilih?</span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="id">Pilih Lexi Download Manager jika…</span></h3>
+              <p data-lang="id">Anda menggunakan Windows 10/11 dan menginginkan alur kerja ala IDM yang gratis dan bebas iklan (dialog unduhan mengambang opsional sebagai pengganti prompt browser) yang dipadukan dengan BitTorrent, host file populer (MEGA, Gofile, Pixeldrain, Buzzheavier), Debrid, unduhan massal VOD HLS / seri, serta dukungan SOCKS5 / Tor.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Pilih IDM jika…</span></h3>
+              <p data-lang="id">Anda tidak keberatan membayar lisensi dan lebih memilih pengelola unduhan Windows yang sudah mapan dengan kompatibilitas tangkap situs puluhan tahun, Site Grabber, dan dukungan Windows versi lama (serta tidak memerlukan BitTorrent).</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Pilih Free Download Manager (FDM) jika…</span></h3>
+              <p data-lang="id">Anda menginginkan aplikasi gratis yang berjalan di Windows, macOS, Linux, dan Android dengan BitTorrent bawaan, dan tidak memerlukan pemecah tautan Debrid atau host file bawaan.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Pilih XDM atau JDownloader 2 jika…</span></h3>
+              <p data-lang="id">Pilih <strong>XDM</strong> jika kode open-source penuh (GPL v3), dukungan macOS/Linux/ARM64, penangkapan MPEG-DASH, atau CLI headless paling penting bagi Anda. Pilih <strong>JDownloader 2</strong> jika alur kerja Anda berpusat pada ratusan hoster file, kontainer .dlc, dan kendali jarak jauh MyJDownloader (gunakan penginstal bersih jika ingin melewati tawaran pihak ketiga).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="switch" aria-labelledby="s-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="s-head"><span data-lang="id">Cara beralih dari IDM ke Lexi<em>.</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="id">Pasang Lexi Download Manager</span></h3>
+              <p data-lang="id">Unduh penginstal Windows dari <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> lalu jalankan. Jika Windows SmartScreen menampilkan layar peringatan biru, lihat <a href="/id/install-help/">panduan bantuan instalasi</a> kami.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Tambahkan ekstensi browser resmi</span></h3>
+              <p data-lang="id">Pasang ekstensi dalam satu klik dari <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> (Chrome, Edge, Brave, Opera, Vivaldi) atau <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox Add-ons</a>. File ekstensi offline juga dibundel di dalam aplikasi pada menu <strong>Pengaturan → Ekstensi Browser</strong>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Nonaktifkan ekstensi browser IDM untuk menghindari bentrok</span></h3>
+              <p data-lang="id">Anda tidak harus langsung menghapus instalasi IDM. Buka halaman Ekstensi di browser Anda dan matikan <strong>IDM Integration Module</strong> agar kedua ekstensi tidak mencoba mencegat unduhan yang sama secara bersamaan.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Pilih folder &amp; dialog ala IDM yang familier</span></h3>
+              <p data-lang="id">Di Lexi, atur folder unduhan default Anda dan secara opsional aktifkan <strong>Tanyakan lokasi penyimpanan setiap unduhan (Simpan sebagai)</strong> serta <strong>Tampilkan jendela progres mengambang untuk unduhan</strong> guna mendapatkan dialog ringkas ala IDM (konfirmasi lokasi, kecepatan &amp; segmen langsung, buka file/folder). Jika Anda mengekspor daftar URL ke file <code>.txt</code>, Anda dapat mengimpornya melalui Unduhan Massal.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="id">Pertanyaan yang sering diajukan<em>.</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="id">Apakah Lexi Download Manager benar-benar gratis?</span></summary>
+              <p data-lang="id">Ya. Lexi Download Manager 100% gratis tanpa iklan, tanpa tawaran bundel penginstal, tanpa batas kecepatan, dan tanpa perlu akun. Dukungan opsional melalui Buy Me a Coffee atau Patreon bersifat sukarela dan tidak mengunci fitur apa pun.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apakah Lexi Download Manager aman?</span></summary>
+              <p data-lang="id">Lexi berjalan secara lokal di PC Anda, menyimpan kredensial terenkripsi melalui Windows DPAPI, menandai file unduhan dengan Windows Mark of the Web, dan dapat memicu pemindaian Windows Defender setelah selesai. Tidak ada iklan atau pelacak telemetri; laporan crash hanya dikirim jika Anda secara eksplisit memilih untuk mengirimnya.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Mengapa Windows SmartScreen menampilkan peringatan saat instalasi?</span></summary>
+              <p data-lang="id">Lexi adalah proyek gratis independen dan belum memiliki sertifikat penandatanganan kode Windows berbayar. Windows SmartScreen menandai penginstal baru atau yang belum ditandatangani secara default. Anda dapat memeriksa hash SHA-256 di halaman rilis GitHub dan mengikuti <a href="/id/install-help/">panduan bantuan instalasi</a> kami untuk petunjuk langkah demi langkah.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apakah Lexi lebih cepat daripada IDM?</span></summary>
+              <p data-lang="id">Kami tidak mengklaim Lexi lebih cepat daripada IDM. Kecepatan unduh sebenarnya bergantung pada koneksi internet Anda, apakah server mengizinkan banyak koneksi, serta batas kecepatan dari sisi server. Baik IDM maupun Lexi menggunakan pengunduhan tersegmen multi-bagian untuk memaksimalkan jalur Anda saat server mengizinkannya.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Bisakah Lexi dan IDM tetap terpasang di PC yang sama?</span></summary>
+              <p data-lang="id">Ya. Kedua aplikasi dapat tetap terpasang berdampingan tanpa saling mengganggu file masing-masing. Untuk mencegah bentrok saat mengeklik tautan, aktifkan hanya satu ekstensi integrasi browser dalam satu waktu di browser Anda.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apakah Lexi Download Manager berjalan di macOS atau Linux?</span></summary>
+              <p data-lang="id">Tidak. Lexi Download Manager saat ini hanya mendukung Windows 10 dan Windows 11 (64-bit). Jika Anda membutuhkan dukungan macOS, Linux, atau Android, Free Download Manager (FDM), XDM, atau JDownloader 2 adalah pilihan yang lebih tepat.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="id">Coba Lexi Download Manager secara gratis<em>.</em></span></h2>
+          <p data-lang="id">Gratis untuk Windows 10 &amp; 11 (64-bit). Tanpa iklan, tanpa akun, dan tanpa fitur berbayar — biarkan IDM tetap terpasang saat Anda menguji Lexi secara berdampingan.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="id">Unduh untuk Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/id/lexi-download-manager/"><span data-lang="id">Semua fitur</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <p class="cmp-legal">
+            <span data-lang="id">Pemberitahuan merek dagang: Internet Download Manager (IDM) adalah produk dari Tonec FZE; Free Download Manager (FDM), Xtreme Download Manager (XDM), dan JDownloader 2 (AppWork GmbH) adalah merek dagang dari pemiliknya masing-masing. Lexi Apps tidak berafiliasi dengan atau didukung oleh proyek mana pun tersebut. Semua nama digunakan semata-mata untuk perbandingan faktual.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="id">Kebijakan Privasi</span></a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

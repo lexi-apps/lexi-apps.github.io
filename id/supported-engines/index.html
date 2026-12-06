@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesin Game yang Didukung — Lexi Game Translator</title>
+<meta name="description" content="Semua 18 mesin game yang didukung Lexi Game Translator, dari Ren&#x27;Py, RPG Maker, dan Unity hingga Unreal dan Godot, beserta file pengenal dan batasannya.">
+<link rel="canonical" href="https://lexiapps.dev/id/supported-engines/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/supported-engines/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/supported-engines/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/supported-engines/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/supported-engines/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/supported-engines/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/supported-engines/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/supported-engines/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/supported-engines/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/supported-engines/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/supported-engines/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Mesin Game yang Didukung — Lexi Game Translator">
+<meta property="og:description" content="Apakah Lexi Game Translator mendukung game Anda? Semua 18 mesin yang didukung, cara mengenalinya dari folder game, apa yang diterjemahkan, dan batasannya.">
+<meta property="og:url" content="https://lexiapps.dev/id/supported-engines/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aplikasi Lexi Game Translator: ikhtisar game yang telah diterjemahkan">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mesin Game yang Didukung — Lexi Game Translator">
+<meta name="twitter:description" content="Apakah Lexi Game Translator mendukung game Anda? Semua 18 mesin yang didukung, cara mengenalinya dari folder game, apa yang diterjemahkan, dan batasannya.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "name": "Mesin game yang didukung — Lexi Game Translator",
+      "description": "Semua 18 mesin game yang didukung Lexi Game Translator, beserta file pengenal masing-masing, apa yang diterjemahkan, dan batasan nyatanya.",
+      "inLanguage": "id",
+      "url": "https://lexiapps.dev/id/supported-engines/",
+      "dateModified": "2026-12-04",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/id/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/id/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Mesin yang didukung",
+          "item": "https://lexiapps.dev/id/supported-engines/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Bagaimana cara mengetahui apakah Lexi cocok dengan game saya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Seret folder game ke dalam Lexi. Aplikasi akan mengenali mesin dari file game, menampilkannya di layar ikhtisar, dan menjalankan pemindaian baca-saja untuk menghitung baris yang dapat diterjemahkan. Tidak ada file game yang diubah sebelum Anda menekan Terjemahkan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bagaimana jika mesin game saya tidak ada di daftar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Jika Lexi tidak mengenali salah satu dari 18 mesin yang didukung di dalam folder, aplikasi akan menandai game tersebut sebagai tidak didukung dan tidak menulis terjemahan ke dalamnya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi berfungsi pada game terenkripsi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi membaca data yang disimpan game secara terbuka atau dengan kunci standar mesinnya. Data terenkripsi atau berpelindung kata sandi, seperti file Unreal .pak terenkripsi AES, entri KiriKiri .xp3 terenkripsi, arsip WOLF RPG berpelindung kata sandi, atau entri Godot .pck terenkripsi, tidak dapat dibaca secara langsung. Lexi tidak mencoba membobol perlindungan tersebut; untuk game Unreal, Lexi dapat menggunakan jalur UE4SS sebagai gantinya."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "url": "https://lexiapps.dev/id/supported-engines/",
+  "inLanguage": "id",
+  "video": [
+    {
+      "@type": "VideoObject",
+      "name": "Alur umum: terjemahkan game apa pun dalam 4 langkah",
+      "description": "Video Lexi Game Translator: terjemahkan game apa pun dalam 4 langkah.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/guide_v1_poster.webp",
+      "contentUrl": "https://lexiapps.dev/img/guides/guide_v1_first_translation.mp4",
+      "uploadDate": "2026-12-01T16:38:00+03:00",
+      "duration": "PT25S"
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Unity & Unreal: Autopilot, Patch Font & Live Bridge",
+      "description": "Video Lexi Game Translator: Autopilot, Patch Font & Live Bridge untuk Unity dan Unreal.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/guide_v2_poster.webp",
+      "contentUrl": "https://lexiapps.dev/img/guides/guide_v2_unity_unreal_autopilot.mp4",
+      "uploadDate": "2026-12-01T16:38:41+03:00",
+      "duration": "PT25S"
+    },
+    {
+      "@type": "VideoObject",
+      "name": "OCR Langsung: overlay transparan untuk game ber-DRM & terkunci",
+      "description": "Video Lexi Game Translator: overlay transparan untuk game ber-DRM & terkunci.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/guide_v3_poster.webp",
+      "contentUrl": "https://lexiapps.dev/img/guides/guide_v3_live_ocr_overlay.mp4",
+      "uploadDate": "2026-12-01T16:39:12+03:00",
+      "duration": "PT20S"
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Studio Gambar: terjemahkan teks di dalam menu, peta & CG",
+      "description": "Video Lexi Game Translator: terjemahkan teks di dalam menu, peta & CG.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/guide_v4_poster.webp",
+      "contentUrl": "https://lexiapps.dev/img/guides/guide_v4_image_studio.mp4",
+      "uploadDate": "2026-12-01T16:39:51+03:00",
+      "duration": "PT24S"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/supported-engines/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, kembali ke beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">←</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Aplikasi</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/id/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Panduan</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/supported-engines/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/supported-engines/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/supported-engines/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/supported-engines/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/supported-engines/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/supported-engines/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/supported-engines/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/supported-engines/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/supported-engines/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Jejak navigasi">
+            <p class="g-crumbs"><a href="/id/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="id">Mesin yang didukung</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="id">Lexi Game Translator <span>/</span> 18 mesin <span>/</span> Kompatibilitas</span></p>
+          <h1 id="g-title"><span data-lang="id">Apakah Lexi cocok dengan game saya<em>?</em></span></h1>
+          <p class="sec__lede" data-lang="id"><strong>Lexi Game Translator</strong> mendukung 18 mesin game. Di bawah ini, setiap mesin tercantum bersama file pengenalnya di folder game, bagian yang diterjemahkan Lexi, dan batasan yang perlu Anda ketahui — agar Anda dapat mengecek game sebelum mengunduh apa pun.</p>
+          <p class="sec__lede" data-lang="id">Sedang memainkan game Jepang? <a href="/id/translate-japanese-games-to-english/">Cara menerjemahkan game Jepang ke bahasa Inggris</a> membahas mesin yang dipakai game PC Jepang, OCR waktu nyata, dan Shift-JIS.</p>
+          <div class="eng-facts">
+            <div>
+              <b><span data-lang="id">Terdeteksi otomatis</span></b>
+              <p data-lang="id">Seret folder game: Lexi mengenali mesinnya dari file di dalamnya dan menjalankan pemindaian baca-saja lebih dulu. Tidak ada yang berubah sebelum Anda menekan Terjemahkan.</p>
+            </div>
+            <div>
+              <b><span data-lang="id">Dicadangkan lebih dulu</span></b>
+              <p data-lang="id">Sebelum Lexi menulis ke file game, aplikasi menyalin bagian yang diubah ke folder cadangan di dalam folder game dan mengunci cadangan pertama Anda.</p>
+            </div>
+            <div>
+              <b><span data-lang="id">Kode tetap utuh</span></b>
+              <p data-lang="id">Setiap mesin memiliki daftar kode kontrol, tag, dan variabelnya sendiri. Baris terjemahan yang kehilangan salah satunya tidak akan ditulis.</p>
+            </div>
+          </div>
+        </header>
+        <div class="g-block" id="video-guides" data-guide-video="1">
+          <h2><span data-lang="id">Panduan video singkat (4 klip pendek)</span></h2>
+          <div class="g-prose">
+            <p data-lang="id">Lihat bagaimana <strong>Lexi Game Translator</strong> menangani mesin berbasis file standar, paket Unity &amp; Unreal tertutup, game terkunci DRM melalui OCR Layar Langsung, serta grafis menu/CG dalam game.</p>
+          </div>
+          <div class="g-video-grid">
+            <figure class="g-video-fig">
+              <div class="g-video-wrap">
+                <video controls playsinline preload="metadata" poster="/img/guides/guide_v1_poster.webp">
+                  <source src="/img/guides/guide_v1_first_translation.mp4" type="video/mp4">
+                </video>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="id">1 · Alur Umum</span></span>
+                <span><span data-lang="id">Terjemahkan game apa pun dalam 4 langkah</span></span>
+              </figcaption>
+            </figure>
+            <figure class="g-video-fig">
+              <div class="g-video-wrap">
+                <video controls playsinline preload="metadata" poster="/img/guides/guide_v2_poster.webp">
+                  <source src="/img/guides/guide_v2_unity_unreal_autopilot.mp4" type="video/mp4">
+                </video>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="id">2 · Unity &amp; Unreal</span></span>
+                <span><span data-lang="id">Autopilot, Patch Font &amp; Live Bridge</span></span>
+              </figcaption>
+            </figure>
+            <figure class="g-video-fig">
+              <div class="g-video-wrap">
+                <video controls playsinline preload="metadata" poster="/img/guides/guide_v3_poster.webp">
+                  <source src="/img/guides/guide_v3_live_ocr_overlay.mp4" type="video/mp4">
+                </video>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="id">3 · OCR Langsung</span></span>
+                <span><span data-lang="id">Overlay transparan untuk game ber-DRM &amp; terkunci</span></span>
+              </figcaption>
+            </figure>
+            <figure class="g-video-fig">
+              <div class="g-video-wrap">
+                <video controls playsinline preload="metadata" poster="/img/guides/guide_v4_poster.webp">
+                  <source src="/img/guides/guide_v4_image_studio.mp4" type="video/mp4">
+                </video>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="id">4 · Studio Gambar</span></span>
+                <span><span data-lang="id">Terjemahkan teks di dalam menu, peta &amp; CG</span></span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="g-cta__actions" style="margin-top:22px;">
+            <a class="btn btn--ghost" href="/id/live-ocr-image-studio-guide/"><span data-lang="id">Panduan OCR Langsung &amp; Studio Gambar &rarr;</span></a>
+            <a class="btn btn--ghost" href="/id/ai-ollama-setup-guide/"><span data-lang="id">Panduan AI Gratis &amp; Pengaturan Ollama &rarr;</span></a>
+          </div>
+        </div>
+
+        <section class="g-block" aria-labelledby="list-title" style="max-width:none;">
+          <h2 id="list-title"><span data-lang="id">Semua 18 mesin yang didukung</span></h2>
+          <div class="eng-tools" data-eng-tools hidden>
+            <input class="eng-filter" id="eng-filter" type="search" autocomplete="off" spellcheck="false" placeholder="Saring: mesin, file, atau folder (mis. .pak, www/data)" aria-label="Saring daftar mesin">
+            <p class="eng-count" aria-live="polite"><span data-lang="id"><b data-eng-n>18</b> dari 18 mesin</span></p>
+          </div>
+          <div class="eng-cols" aria-hidden="true">
+            <span><span data-lang="id">Mesin</span></span>
+            <span><span data-lang="id">Cara mengenalinya</span></span>
+            <span><span data-lang="id">Apa yang diterjemahkan Lexi</span></span>
+            <span><span data-lang="id">Batasan</span></span>
+          </div>
+          <ol class="eng-list">
+          <li class="eng" id="renpy" data-k="renpy ren'py visual novel rpy rpyc rpa">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">01</span>
+              <h3 lang="en">Ren'Py</h3>
+              <a class="eng__guide" href="/id/renpy-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Folder <code>game/</code> berisi file <code>.rpy</code>, <code>.rpyc</code>, atau <code>.rpa</code>, biasanya di samping folder <code>renpy/</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, dan teks antarmuka, juga dari skrip <code>.rpyc</code> terkompilasi di dalam arsip <code>.rpa</code>. Ditulis sebagai terjemahan terpisah ke <code>game/tl/&lt;language&gt;/</code> beserta pengalih bahasa dalam game.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Skrip asli game tidak diubah. Di versi Basic gratis, menu bahasa dalam game menampilkan baris kecil “Diterjemahkan dengan Lexi”.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="rpgm-mz" data-k="rpg maker mz rmmz json data plugins package.nw nwjs evb enigma">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">02</span>
+              <h3 lang="en">RPG Maker MZ</h3>
+              <a class="eng__guide" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id"><code>data/System.json</code> bersama <code>js/rmmz_core.js</code> — atau dikemas ke dalam <code>package.nw</code>, <code>.exe</code> bertempel ZIP, atau <code>.exe</code> tunggal Enigma Virtual Box (EVB).</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, nama pembicara, nama dan deskripsi basis data, istilah menu, dan parameter plugin berjenis teks — dengan Glosarium 2 tahap prioritas basis data opsional serta Bungkus Kata Otomatis yang mengenali tag/potret, ditulis setelah cadangan dibuat.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Teks di dalam kode plugin <code>.js</code>, perintah plugin, dan panggilan skrip sengaja dilewati. Tidak ada pengalih bahasa dalam game.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="rpgm-mv" data-k="rpg maker mv www data json plugins package.nw nwjs evb enigma">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">03</span>
+              <h3 lang="en">RPG Maker MV</h3>
+              <a class="eng__guide" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id"><code>www/data/System.json</code> (atau <code>data/</code> dengan <code>js/rpg_core.js</code>) — atau dikemas ke dalam <code>package.nw</code>, <code>.exe</code> bertempel ZIP, atau <code>.exe</code> tunggal Enigma Virtual Box (EVB).</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, nama dan deskripsi basis data, istilah menu, dan parameter plugin berjenis teks — dengan Glosarium 2 tahap prioritas basis data opsional dan Bungkus Kata Otomatis. Kode kontrol seperti <code>\C[1]</code> tetap utuh.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Teks di dalam kode plugin <code>.js</code>, perintah plugin, dan panggilan skrip sengaja dilewati. Tidak ada pengalih bahasa dalam game.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="rpgm-vxace" data-k="rpg maker vx ace rgss3a rvdata2 ruby">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">04</span>
+              <h3 lang="en">RPG Maker VX Ace</h3>
+              <a class="eng__guide" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Arsip <code>.rgss3a</code> di samping <code>Game.exe</code>, atau file <code>.rvdata2</code> di dalam <code>Data/</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, nama dan deskripsi basis data, serta pesan bawaan <code>Vocab</code> — dibaca dari dan ditulis kembali ke arsip atau file <code>Data</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Teks di dalam skrip Ruby kustom merupakan kode dan tidak diterjemahkan (hanya <code>Vocab</code>). Tidak ada pengalih bahasa dalam game.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="rpgm-vx" data-k="rpg maker vx rgss2a rvdata ruby">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">05</span>
+              <h3 lang="en">RPG Maker VX</h3>
+              <a class="eng__guide" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Arsip <code>.rgss2a</code>, atau file <code>.rvdata</code> di dalam <code>Data/</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, nama dan deskripsi basis data, serta pesan bawaan <code>Vocab</code> — di dalam arsip atau file <code>Data</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Teks di dalam skrip Ruby kustom tidak diterjemahkan. Tidak ada pengalih bahasa dalam game.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="rpgm-xp" data-k="rpg maker xp rgssad rxdata ruby">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">06</span>
+              <h3 lang="en">RPG Maker XP</h3>
+              <a class="eng__guide" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Arsip <code>.rgssad</code>, atau file <code>.rxdata</code> di dalam <code>Data/</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, nama dan deskripsi basis data — di dalam arsip atau file <code>Data</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Teks di dalam skrip Ruby kustom tidak diterjemahkan. Tidak ada pengalih bahasa dalam game.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="rpgm-2k" data-k="rpg maker 2000 2003 2k rpg_rt ldb lmt lmu">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">07</span>
+              <h3 lang="en">RPG Maker 2000 / 2003</h3>
+              <a class="eng__guide" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id"><code>RPG_RT.ldb</code> bersama <code>RPG_RT.lmt</code>, <code>RPG_RT.exe</code>, <code>RPG_RT.ini</code>, atau peta <code>Map*.lmu</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Dialog, pilihan, dan istilah basis data di dalam file <code>.ldb</code>, <code>.lmt</code>, dan <code>.lmu</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Halaman kode lama (Shift-JIS, Windows-1252) tidak mampu menampung semua huruf: Lexi mempertahankan pengkodean asli jika teks muat, jika tidak akan menyimpan sebagai UTF-8 dan mencatatnya di <code>RPG_RT.ini</code>; Autopilot dapat menyarankan Smart Deaccent.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="unity-mono" data-k="unity mono assembly-csharp bepinex xunity assets _data">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">08</span>
+              <h3 lang="en">Unity (Mono)</h3>
+              <a class="eng__guide" href="/id/unity-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Folder <code>&lt;Game&gt;_Data</code> yang berisi <code>Managed/Assembly-CSharp.dll</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">File bahasa yang dapat dibaca (<code>.po</code>, <code>.csv</code>, <code>.json</code>) secara langsung. Jika tidak tersedia, dengan persetujuan Anda, Autopilot memasang BepInEx dan XUnity.AutoTranslator, mengekstrak awal teks terkemas dari <code>.assets</code> dan <code>Assembly-CSharp.dll</code> secara baca-saja, lalu Live Bridge menerjemahkan baris baru saat Anda bermain.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Pengaturan diblokir untuk game dengan anti-cheat. Untuk kotak glif hilang (<code>□□□</code>), gunakan Font Helper bawaan: Font Sistem Windows 1-klik (TextMeshPro &amp; UI klasik, gratis di Basic), cadangan SIL OFL per kelompok versi, atau font lokal <code>.sdf</code>/<code>.bundle</code>/<code>.ttf</code>/<code>.otf</code> dengan cadangan konfigurasi SHA-256.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="unity-il2cpp" data-k="unity il2cpp gameassembly global-metadata bepinex xunity">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">09</span>
+              <h3 lang="en">Unity (IL2CPP)</h3>
+              <a class="eng__guide" href="/id/unity-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id"><code>GameAssembly.dll</code> di samping <code>.exe</code>, atau folder <code>il2cpp_data</code> di dalam <code>&lt;Game&gt;_Data</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Sama seperti Mono: file bahasa secara langsung, atau Autopilot dengan BepInEx dan XUnity.AutoTranslator; teks terkemas diekstrak awal secara baca-saja dari <code>.assets</code> dan <code>global-metadata.dat</code>, ditambah Live Bridge.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Pengaturan diblokir untuk game dengan anti-cheat. File <code>.assets</code>, <code>.dll</code>, dan metadata game hanya dibaca, tidak pernah ditimpa.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="unreal" data-k="unreal engine ue4 ue5 pak zstd oodle locres ue4ss iostore utoc ucas">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">10</span>
+              <h3 lang="en">Unreal Engine 4 / 5</h3>
+              <a class="eng__guide" href="/id/unreal-engine-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Folder <code>Content/Paks</code> berisi file <code>.pak</code>, folder <code>Content/Localization</code>, atau <code>Engine/Binaries</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Tabel <code>.locres</code>/<code>.po</code> terbuka (lepas atau di arsip <code>.pak</code> Zlib/Gzip/Zstd/Oodle tidak terenkripsi), ditulis ke patch <code>~mods/</code> terpisah. Game tertutup: Autopilot memasang UE4SS, mengumpulkan teks saat game berjalan lalu menggantinya di layar. Patch Font <code>.ttf</code>/<code>.ttc</code> otomatis &amp; kustom (Latin, Korea, Jepang, Tionghoa, Arab).</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Anti-cheat (EasyAntiCheat, BattlEye) memblokir jalur UE4SS. Pembacaan Oodle <code>.pak</code> berjalan terisolasi terhadap crash menggunakan <code>oo2core_*_win64.dll</code> milik game atau lokal Anda (tidak pernah dibundel atau diunduh Lexi; batas entri 64 MB). Game <code>.pak</code> terenkripsi AES dan khusus IoStore (<code>.utoc</code>/<code>.ucas</code>) memakai jalur UE4SS (memerlukan <code>*-Win64-Shipping.exe</code> 64-bit).</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="godot" data-k="godot pck project.godot tscn tres dialogic dialogue manager po csv">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">11</span>
+              <h3 lang="en">Godot 3 / 4</h3>
+              <a class="eng__guide" href="/id/godot-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">File <code>project.godot</code>, file <code>.pck</code>, atau <code>.exe</code> game dengan <code>.pck</code> tertanam di dalamnya.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">File <code>.po</code> dan <code>.csv</code> lokalisasi, teks di adegan <code>.tscn</code>/<code>.tres</code>, JSON, linimasa Dialogic, dan file <code>.dialogue</code> Dialogue Manager — lepas atau di dalam <code>.pck</code>, yang dipatch setelah cadangan dibuat.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Entri <code>.pck</code> terenkripsi dilewati. Pada file <code>.po</code> per bahasa, Lexi menambahkan bahasa Anda dan membiarkan bahasa lainnya tetap utuh.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="tyrano" data-k="tyrano tyranoscript tyranobuilder ks scenario electron app.asar">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">12</span>
+              <h3 lang="en">TyranoScript / TyranoBuilder</h3>
+              <a class="eng__guide" href="/id/tyrano-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Folder <code>tyrano/</code> (juga di bawah <code>resources/app/</code>), <code>resources/app.asar</code> berisi Tyrano, atau <code>data/scenario/</code> di samping <code>index.html</code> yang memuat Tyrano.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Skrip skenario <code>.ks</code>: dialog, tombol pilihan, dan teks pada tag seperti <code>[glink]</code> atau <code>[ptext]</code> — lepas atau di dalam <code>app.asar</code> Electron.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Tag Tyrano dipertahankan apa adanya; baris yang kehilangan tag tidak akan ditulis.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="wolf-rpg" data-k="wolf rpg editor wolf data.wolf mps dat commonevent database">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">13</span>
+              <h3 lang="en">WOLF RPG Editor</h3>
+              <a class="eng__guide" href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Arsip <code>Data.wolf</code> (atau <code>.wolf</code> lainnya), atau folder <code>Data/BasicData</code> dan <code>Data/MapData</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Pesan dan pilihan dari peta maupun common event, teks dari operasi string dan panggilan event, serta bidang teks basis data — di folder <code>Data</code> atau di dalam arsip <code>.wolf</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Arsip <code>.wolf</code> berpelindung kata sandi dan file WOLF RPG Editor Pro dilewati. Game Editor 2 memakai Shift-JIS; Autopilot dapat menyarankan Smart Deaccent.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="kirikiri" data-k="kirikiri krkr kag xp3 ks tjs visual novel">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">14</span>
+              <h3 lang="en">KiriKiri (KAG)</h3>
+              <a class="eng__guide" href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Arsip <code>.xp3</code>, <code>startup.tjs</code>, <code>krkr*.exe</code>, atau <code>data/system/Config.tjs</code> bersama skrip <code>.ks</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Skrip skenario KAG <code>.ks</code> — dialog, nama pembicara, dan pilihan <code>[link]</code> — lepas atau di dalam arsip <code>.xp3</code> yang terbaca, dengan menghormati lapisan <code>patch.xp3</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Entri <code>.xp3</code> terenkripsi tidak dapat dibaca. Pengkodean asli dipertahankan; skrip Shift-JIS yang tidak mampu menampung huruf Anda disimpan sebagai UTF-16.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="qsp" data-k="qsp quest soft player gam qsps text adventure">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">15</span>
+              <h3 lang="en">QSP</h3>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">File game <code>.qsp</code>, <code>.gam</code>, atau <code>.qsps</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Teks yang dicetak oleh perintah seperti <code>*pl</code>, <code>pl</code>, atau <code>msg</code>, string cetak polos, dan nama aksi, ditulis kembali ke dalam file game.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Nama lokasi, jalur gambar, lompatan, kondisi, dan variabel tidak pernah diubah. File Windows-1251 lama yang tidak mampu menampung huruf Anda disimpan dalam format QSP UTF-16 yang lebih baru.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="html-twine" data-k="html twine sugarcube harlowe interactive fiction">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">16</span>
+              <h3 lang="en">HTML / Twine</h3>
+              <a class="eng__guide" href="/id/twine-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">File cerita Twine <code>.html</code> (data cerita Twine 2 atau area penyimpanan Twine 1), di folder game, <code>www/</code>, atau <code>resources/app/</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">Bagian cerita, tautan, dan teks makro cerita SugarCube serta Harlowe, ditambah string antarmuka bawaan SugarCube — ditulis ke dalam file <code>.html</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Makro, tautan, dan kode tetap berfungsi; baris yang kehilangan makro atau tautan tidak akan ditulis.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="gamemaker" data-k="gamemaker game maker data.win game.unx yoyo studio nsis">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">17</span>
+              <h3 lang="en">GameMaker</h3>
+              <a class="eng__guide" href="/id/gamemaker-translation-guide/"><span data-lang="id">Panduan langkah demi langkah</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">File <code>data.win</code> (atau <code>game.unx</code>, <code>game.ios</code>, <code>game.droid</code>), atau <code>.exe</code> file tunggal GameMaker: Studio 1.4.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">String bahasa alami di tabel string game (tidak termasuk nama aset dan simbol) serta file bahasa eksternal JSON, CSV, TXT, atau INI — dipatch setelah cadangan dibuat.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Font tertanam di dalam game; Lexi memeriksanya untuk kecocokan huruf Anda dan Autopilot dapat menyarankan Smart Deaccent jika ada huruf yang hilang.</span></dd></div>
+            </dl>
+          </li>
+          <li class="eng" id="srpg-studio" data-k="srpg studio data.dts project.dat localization srpgs tactics">
+            <div class="eng__head">
+              <span class="eng__n" aria-hidden="true">18</span>
+              <h3 lang="en">SRPG Studio</h3>
+            </div>
+            <dl class="eng__fields">
+              <div><dt><span data-lang="id">Cara mengenalinya</span></dt><dd><span data-lang="id">Arsip <code>data.dts</code>, file proyek <code>.srpgs</code>, <code>runtime.rts</code>, atau <code>project.dat</code> bersama folder seperti <code>Localization</code> atau <code>Script</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Apa yang diterjemahkan Lexi</span></dt><dd><span data-lang="id">File <code>Localization/</code>, teks antarmuka di file <code>Plugin</code>/<code>Script</code> <code>.js</code>, teks di <code>Material</code>, serta cerita dan basis data di <code>project.dat</code> bila terbaca — lepas atau di dalam <code>data.dts</code>.</span></dd></div>
+              <div><dt><span data-lang="id">Batasan</span></dt><dd><span data-lang="id">Jika <code>project.dat</code> menggunakan enkripsi kustom dan tidak ada folder <code>Localization</code>, hanya teks antarmuka dari skrip yang dapat diterjemahkan — Lexi akan memberi tahu Anda.</span></dd></div>
+            </dl>
+          </li>
+          </ol>
+          <p class="eng-empty" data-eng-empty hidden><span data-lang="id">Tidak ada mesin yang cocok. Coba nama file dari folder game Anda, seperti <code>.exe</code>, <code>.pak</code>, atau <code>data</code>.</span></p>
+        </section>
+
+        <section class="g-block g-prose eng-notes" aria-labelledby="notes-title">
+          <h2 id="notes-title"><span data-lang="id">Perlu diketahui untuk setiap mesin</span></h2>
+          <ul class="notes">
+            <li><span data-lang="id"><strong>Gambar bukan teks.</strong> Pemindaian hanya mengumpulkan teks yang disimpan game sebagai teks. Kata-kata yang digambar di dalam gambar — layar judul, papan tanda, tombol yang dilukis pada ilustrasi — berupa piksel dan tidak termasuk di dalamnya.</span></li>
+            <li><span data-lang="id"><strong>Tidak ada proteksi yang dibobol.</strong> Lexi membaca data yang disimpan secara terbuka atau dengan kunci standar mesinnya. Data terenkripsi atau berpelindung kata sandi akan dilewati, dan Lexi memberi tahu alasannya jika tidak menemukan teks untuk diterjemahkan.</span></li>
+            <li><span data-lang="id"><strong>Khusus pemain tunggal.</strong> Untuk Unity dan Unreal, pemasangan plugin diblokir apabila anti-cheat (EasyAntiCheat atau BattlEye) ditemukan di folder game.</span></li>
+            <li><span data-lang="id"><strong>Huruf hilang.</strong> Jika font atau pengkodean teks game tidak dapat menampilkan huruf Anda, Autopilot akan memberi tahu: game Unreal bisa mendapat Patch Font, game Ren'Py mendapat font cadangan bawaan, dan beberapa mesin lain mendapat saran Smart Deaccent.</span></li>
+            <li><span data-lang="id"><strong>Terjemahan Anda, penggunaan Anda.</strong> Teks game adalah milik pengembangnya. Terjemahkan untuk penggunaan pribadi, dan mintalah izin pengembang sebelum membagikan patch terjemahan secara publik.</span></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- FAQ (same text as the FAQPage JSON-LD above) -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="id">FAQ <span>/</span> Kompatibilitas</span></p>
+          <h2 id="faq-title"><span data-lang="id">Jawaban singkat<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="id">Bagaimana cara mengetahui apakah Lexi cocok dengan game saya?</span></summary>
+            <p data-lang="id">Seret folder game ke dalam Lexi. Aplikasi akan mengenali mesin dari file game, menampilkannya di layar ikhtisar, dan menjalankan pemindaian baca-saja untuk menghitung baris yang dapat diterjemahkan. Tidak ada file game yang diubah sebelum Anda menekan Terjemahkan.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Bagaimana jika mesin game saya tidak ada di daftar?</span></summary>
+            <p data-lang="id">Jika Lexi tidak mengenali salah satu dari 18 mesin yang didukung di dalam folder, aplikasi akan menandai game tersebut sebagai tidak didukung dan tidak menulis terjemahan ke dalamnya.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Apakah Lexi berfungsi pada game terenkripsi?</span></summary>
+            <p data-lang="id">Lexi membaca data yang disimpan game secara terbuka atau dengan kunci standar mesinnya. Data terenkripsi atau berpelindung kata sandi, seperti file Unreal .pak terenkripsi AES, entri KiriKiri .xp3 terenkripsi, arsip WOLF RPG berpelindung kata sandi, atau entri Godot .pck terenkripsi, tidak dapat dibaca secara langsung. Lexi tidak mencoba membobol perlindungan tersebut; untuk game Unreal, Lexi dapat menggunakan jalur UE4SS sebagai gantinya.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="id">Siap bermain dalam bahasa Anda<em>?</em></span></h2>
+          <p data-lang="id">Lexi Game Translator gratis diunduh untuk Windows 10 dan 11 — 18 mesin, terjemahan gratis tanpa kunci, cadangan otomatis, tidak perlu akun untuk Basic.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="id">Unduh untuk Windows</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/id/lexi-game-translator/">
+              <span data-lang="id">Tentang <span lang="en">Lexi Game Translator</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/id/install-help/">
+              <span data-lang="id">Bantuan instalasi</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="id">Panduan terjemahan lainnya</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/id/renpy-translation-guide/"><span data-lang="id">Cara menerjemahkan game Ren'Py</span></a></h3>
+              <p data-lang="id">Novel visual: tag, variabel, dan font, dengan pergantian bahasa di dalam game.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/rpg-maker-translation-guide/"><span data-lang="id">Cara menerjemahkan game RPG Maker</span></a></h3>
+              <p data-lang="id">MV, MZ, VX Ace, VX, XP, dan 2000/2003: kode kontrol, plugin, dan pengodean.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/unity-translation-guide/"><span data-lang="id">Cara menerjemahkan game Unity</span></a></h3>
+              <p data-lang="id">Game Mono dan IL2CPP dengan Autopilot, BepInEx, XUnity.AutoTranslator, dan Jembatan Langsung.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/unreal-engine-translation-guide/"><span data-lang="id">Cara menerjemahkan game Unreal Engine</span></a></h3>
+              <p data-lang="id">UE4 dan UE5: tabel .locres, patch ~mods terpisah, Autopilot UE4SS, dan patch font.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Cara menerjemahkan game WOLF RPG Editor</span></a></h3>
+              <p data-lang="id">Data.wolf, peta, event umum, dan database, dilengkapi pemeriksaan Shift-JIS.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="/id/supported-engines/"><span data-lang="id">Mesin yang didukung</span></a></li>
+    <li><a href="/id/renpy-translation-guide/"><span data-lang="id">Panduan Ren'Py</span></a></li>
+    <li><a href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker</span></a></li>
+    <li><a href="/id/unity-translation-guide/"><span data-lang="id">Panduan Unity</span></a></li>
+    <li><a href="/id/unreal-engine-translation-guide/"><span data-lang="id">Panduan Unreal Engine</span></a></li>
+    <li><a href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan WOLF RPG</span></a></li>
+    <li><a href="/id/godot-translation-guide/"><span data-lang="id">Panduan Godot</span></a></li>
+    <li><a href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan KiriKiri</span></a></li>
+    <li><a href="/id/tyrano-translation-guide/"><span data-lang="id">Panduan TyranoBuilder</span></a></li>
+    <li><a href="/id/live-ocr-image-studio-guide/"><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></a></li>
+    <li><a href="/id/ai-ollama-setup-guide/"><span data-lang="id">Panduan AI &amp; Ollama</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+<script src="/supported-engines/page.js" defer></script>
+</body>
+</html>

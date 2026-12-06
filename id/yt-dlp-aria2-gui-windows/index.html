@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GUI yt-dlp &amp; aria2 Gratis untuk Windows (Tanpa CLI)</title>
+<meta name="description" content="GUI Windows gratis untuk yt-dlp, aria2c, FFmpeg, dan 7-Zip. Unduh video, potong klip, ekstrak audio M4A/Opus &amp; unduh multi-bagian tanpa CLI.">
+<link rel="canonical" href="https://lexiapps.dev/id/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/yt-dlp-aria2-gui-windows/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/yt-dlp-aria2-gui-windows/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="GUI yt-dlp &amp; aria2 Gratis untuk Windows (Tanpa CLI)">
+<meta property="og:description" content="Lexi Download Manager membundel yt-dlp, aria2c, FFmpeg, dan 7-Zip dalam satu GUI desktop Windows yang bersih — pemilih format visual, pemotongan klip, antrean, dan pembaruan yt-dlp/aria2c otomatis.">
+<meta property="og:url" content="https://lexiapps.dev/id/yt-dlp-aria2-gui-windows/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Download Manager: GUI Windows gratis untuk yt-dlp, aria2c, FFmpeg, dan 7-Zip">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GUI yt-dlp &amp; aria2 Gratis untuk Windows (Tanpa CLI)">
+<meta name="twitter:description" content="GUI desktop Windows gratis yang membundel yt-dlp, aria2c, FFmpeg, dan 7-Zip — tanpa atur PATH, tanpa perintah PowerShell, pembaruan yt-dlp dan aria2c otomatis.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-download-manager/assets/share.png">
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "GUI yt-dlp & aria2 Gratis untuk Windows (Tanpa CLI)",
+      "description": "Cara menggunakan Lexi Download Manager sebagai GUI desktop Windows gratis untuk yt-dlp, aria2c, FFmpeg, dan 7-Zip dengan pemilihan format visual, pemotongan klip, SponsorBlock, antrean multi-bagian, dan BitTorrent.",
+      "inLanguage": "id",
+      "url": "https://lexiapps.dev/id/yt-dlp-aria2-gui-windows/",
+      "mainEntityOfPage": "https://lexiapps.dev/id/yt-dlp-aria2-gui-windows/",
+      "image": "https://lexiapps.dev/lexi-download-manager/assets/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Download Manager",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/id/lexi-download-manager/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Download Manager",
+          "item": "https://lexiapps.dev/id/lexi-download-manager/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "GUI yt-dlp & aria2 untuk Windows",
+          "item": "https://lexiapps.dev/id/yt-dlp-aria2-gui-windows/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apakah saya perlu memasang yt-dlp, aria2c, FFmpeg, atau Python secara terpisah?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Lexi Download Manager membundel yt-dlp, aria2c, build LGPL dari FFmpeg, dan 7-Zip di dalam satu penginstal Windows. Anda tidak perlu memasang Python, mengedit variabel PATH Windows, atau mengunduh biner terpisah — yt-dlp dan aria2c diperbarui otomatis di latar belakang, sedangkan FFmpeg dan 7-Zip diperbarui bersama rilis Lexi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Situs video dan format apa saja yang didukung GUI yt-dlp Lexi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Karena Lexi menggunakan yt-dlp di balik layar, ia mendukung lebih dari 1.000 situs video, daftar putar, dan kanal. Di pemilih visual Pilih format video, Anda dapat memilih resolusi hingga 4K, memilih profil kompatibilitas H.264 untuk TV dan editor, mengunduh subtitle, melewati segmen SponsorBlock, memotong klip berdasarkan waktu mulai dan selesai, atau mengekstrak audio sebagai M4A atau Opus."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah Lexi berfungsi sebagai GUI aria2 untuk file langsung, cermin, dan BitTorrent?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya. Lexi merutekan file langsung, unduhan multi-bagian, file .torrent, dan tautan magnet melalui aria2c serta mesin HTTP bawaannya yang mendukung banyak koneksi. Anda mendapatkan antrean visual, bilah progres bitfield per bagian, grafik kecepatan langsung, batas kecepatan global atau per tugas, penjadwalan, dukungan proxy HTTP/HTTPS dan SOCKS5 (melalui yt-dlp dan mesin HTTP bawaan; SOCKS4 tidak didukung), serta perutean Tor khusus untuk tautan .onion saja (unduhan biasa tidak pernah dirutekan melalui Tor) tanpa menulis file aria2.conf."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah saya memasukkan parameter baris perintah yt-dlp atau aria2c kustom secara bebas?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Lexi dirancang sebagai GUI desktop yang bersih untuk pengunduhan sehari-hari dan tidak membuka setiap parameter baris perintah mentah milik yt-dlp atau aria2c. Jika alur kerja Anda bergantung pada skrip shell kustom, hook pasca-pemrosesan, atau parameter CLI khusus, menjalankan yt-dlp atau aria2c langsung di terminal tetap menjadi pilihan yang lebih baik."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi Download Manager open source dan benar-benar gratis?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Download Manager 100% gratis tanpa iklan, tanpa tawaran bundel, dan tanpa fitur berbayar. Aplikasi desktop Lexi itu sendiri adalah freeware sumber tertutup, sedangkan mesin open-source yang dibundel (yt-dlp, aria2c, FFmpeg LGPL, dan 7-Zip) tetap memakai lisensi aslinya dan arsip kode sumber lengkapnya diterbitkan bersama setiap rilis GitHub."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Lexi berjalan di macOS atau Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Lexi Download Manager saat ini hanya mendukung Windows 10 dan Windows 11 (64-bit). Tidak ada build untuk macOS, Linux, atau Windows 32-bit."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, kembali ke beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">←</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Aplikasi</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/id/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Panduan</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/yt-dlp-aria2-gui-windows/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/yt-dlp-aria2-gui-windows/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/yt-dlp-aria2-gui-windows/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/yt-dlp-aria2-gui-windows/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/yt-dlp-aria2-gui-windows/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/yt-dlp-aria2-gui-windows/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/yt-dlp-aria2-gui-windows/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/yt-dlp-aria2-gui-windows/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Jejak navigasi">
+            <p class="g-crumbs"><a href="/id/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/id/lexi-download-manager/" lang="en">Lexi Download Manager</a><span aria-hidden="true">/</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="id">Panduan <span>/</span> GUI yt-dlp <span>/</span> GUI aria2 <span>/</span> Windows</span></p>
+          <h1 id="g-title"><span data-lang="id">GUI yt-dlp &amp; aria2 gratis untuk Windows<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="id"><strong>Lexi Download Manager</strong> membundel <strong>yt-dlp</strong>, <strong>aria2c</strong>, <strong>FFmpeg</strong>, dan <strong>7-Zip</strong> dalam satu GUI desktop Windows yang bersih — memberi Anda GUI pengunduh video gratis dan download manager aria2 multi-bagian tanpa mengatur <code>PATH</code>, tanpa perintah PowerShell, serta pembaruan <code>yt-dlp</code> / <code>aria2c</code> otomatis.</p>
+
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="id">Langsung siap pakai</span></span>
+              <ul>
+                <li><span data-lang="id">Satu penginstal mencakup <strong>yt-dlp</strong>, <strong>aria2c</strong>, LGPL <strong>FFmpeg</strong>, dan <strong>7-Zip</strong> — tanpa Python atau penyiapan manual; <code>yt-dlp</code> dan <code>aria2c</code> diperbarui otomatis, sementara <code>FFmpeg</code> dan <code>7-Zip</code> diperbarui bersama rilis Lexi.</span></li>
+                <li><span data-lang="id">Pemilih visual <strong>Pilih format video</strong> untuk 4K/1080p, kompatibilitas H.264, pemotongan klip, SponsorBlock, subtitle, dan ekstraksi audio M4A/Opus.</span></li>
+                <li><span data-lang="id">Unduhan multi-bagian <code>aria2c</code> + HTTP bawaan, tautan BitTorrent &amp; magnet, antrean, bilah bitfield bagian, grafik kecepatan langsung, dukungan proxy HTTP/HTTPS &amp; SOCKS5, serta perutean Tor khusus untuk tautan <code>.onion</code> saja.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="id">Tetap gunakan CLI jika</span></span>
+              <ul>
+                <li><span data-lang="id">Anda menulis skrip shell otomatis atau bergantung pada parameter baris perintah mentah <code>yt-dlp</code> / <code>aria2c</code> khusus yang tidak tersedia di menu desktop.</span></li>
+                <li><span data-lang="id">Anda memerlukan dukungan macOS, Linux, atau server/NAS headless (Lexi hanya untuk Windows 10 &amp; 11 64-bit).</span></li>
+                <li><span data-lang="id">Anda mewajibkan frontend desktop yang sepenuhnya open-source (UI Lexi sendiri adalah freeware sumber tertutup; alat open-source yang dibundel disertai arsip kode sumber lengkap).</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="id">Unduh untuk Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/id/lexi-download-manager/"><span data-lang="id">Jelajahi Lexi Download Manager</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="Di halaman ini">
+            <a href="#engines"><span data-lang="id">Mesin bawaan</span></a>
+            <a href="#video-gui"><span data-lang="id">GUI Video &amp; yt-dlp</span></a>
+            <a href="#aria2-gui"><span data-lang="id">GUI aria2 multi-bagian</span></a>
+            <a href="#cli-vs-gui"><span data-lang="id">CLI vs GUI</span></a>
+            <a href="#limits"><span data-lang="id">Batasan jujur</span></a>
+            <a href="#faq"><span data-lang="id">FAQ</span></a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+    <section class="sec" id="engines" aria-labelledby="e-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;max-width:1180px;">
+          <h2 id="e-head"><span data-lang="id">Empat alat andal dibundel dalam satu GUI Windows<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="id">Menyiapkan <code>yt-dlp</code>, <code>aria2c</code>, <code>FFmpeg</code>, dan <code>7-Zip</code> secara manual di Windows berarti mencari file rilis, mengekstrak folder, mengedit variabel sistem <code>PATH</code>, dan mengatasi ketidakcocokan versi setiap kali situs video mengubah ekstraktornya. Lexi mengemas keempat mesin tersebut bersama-sama dan menyatukannya dalam satu alur kerja visual.</p>
+          </div>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Ikhtisar mesin unduhan bawaan" tabindex="0">
+            <table class="cmp-table" style="min-width:740px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="id">Alat bawaan</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="id">Fungsinya di dalam Lexi</span></th>
+                  <th scope="col"><span data-lang="id">Kerumitan CLI yang dihindari</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" lang="en">yt-dlp</th>
+                  <td class="is-lexi"><span data-lang="id">1.000+ situs video, profil kualitas (4K/1440p/1080p/H.264), pemotongan klip berdasarkan stempel waktu, daftar putar, melewati segmen <strong>SponsorBlock</strong>, dan subtitle.</span></td>
+                  <td><span data-lang="id">Tanpa tabel ID format <code>-F</code>, tanpa menghafal parameter <code>--download-sections</code> atau <code>--sponsorblock-remove</code>, serta pembaruan ekstraktor otomatis di latar belakang.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span lang="en">aria2c</span> + <span data-lang="id">HTTP</span></th>
+                  <td class="is-lexi"><span data-lang="id">Unduhan tersegmen multi-bagian, cermin, file <code>.torrent</code>, dan tautan magnet — dipadukan dengan mesin HTTP bawaan banyak koneksi milik Lexi untuk transfer langsung yang cepat dan percobaan ulang cerdas.</span></td>
+                  <td><span data-lang="id">Tanpa menulis manual <code>aria2.conf</code>, penyiapan token RPC, atau web UI terpisah; Anda mendapatkan antrean, bilah bitfield bagian, grafik kecepatan langsung, dukungan proxy HTTP/HTTPS &amp; SOCKS5, serta perutean Tor untuk tautan <code>.onion</code> secara visual.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span lang="en">FFmpeg</span> (<span lang="en">LGPL</span>)</th>
+                  <td class="is-lexi"><span data-lang="id">Penggabungan video+audio lossless ke <code>MP4</code>/<code>MKV</code>, ekstraksi audio bersih ke <code>M4A</code> atau <code>Opus</code>, serta penggabungan VOD HLS / episode lossless.</span></td>
+                  <td><span data-lang="id">Tanpa peringatan FFmpeg hilang saat aliran video dan audio 1080p/4K tiba terpisah, dan tanpa perintah remux kontainer manual.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" lang="en">7-Zip</th>
+                  <td class="is-lexi"><span data-lang="id">Ekstraksi otomatis pasca-unduh dan pembongkaran arsip dalam 1 klik (<code>.zip</code>, <code>.7z</code>, <code>.rar</code>, arsip terpecah) langsung dari daftar unduhan.</span></td>
+                  <td><span data-lang="id">Tanpa perlu berpindah ke Explorer atau menjalankan <code>7z x</code> secara manual setelah arsip multi-bagian berukuran besar selesai diunduh.</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="id">Kepatuhan lisensi open-source:</span></strong>
+            <span data-lang="id">Lexi Download Manager membundel alat open-source tanpa modifikasi / LGPL di bawah lisensi aslinya dan menerbitkan arsip kode sumber lengkapnya bersama setiap penginstal di <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="video-gui" aria-labelledby="v-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="v-head"><span data-lang="id">Cara kerja GUI yt-dlp &amp; aria2 dalam 4 langkah<em>.</em></span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="id">Pasang Lexi — keempat alat sudah terbundel</span></h3>
+              <p data-lang="id">Unduh penginstal Windows dari <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> lalu jalankan. Keempat alat sudah terbundel di dalam folder Lexi sendiri tanpa menyentuh <code>PATH</code> sistem Anda: <code>yt-dlp</code> dan <code>aria2c</code> diperbarui otomatis di latar belakang, sementara LGPL <code>FFmpeg</code> dan <code>7-Zip</code> diperbarui bersama rilis Lexi. Jika Windows SmartScreen muncul saat pertama kali dijalankan, lihat <a href="/id/install-help/">panduan bantuan instalasi</a> kami.</p>
+            </li>
+
+            <li class="g-step">
+              <h3><span data-lang="id">Tempel tautan video apa pun untuk membuka pemilih visual Pilih format video</span></h3>
+              <p data-lang="id">Salin tautan dari YouTube atau salah satu dari 1.000+ situs yang didukung <code>yt-dlp</code> lalu tempel ke Lexi (atau picu langsung dari ekstensi browser). Alih-alih membaca kode format terminal, modal <strong>Pilih format video</strong> menampilkan preset 4K, 1440p, 1080p, atau <strong>kompatibel H.264</strong> lengkap dengan codec pasti dan perkiraan ukuran file. Anda juga dapat memotong klip berdasarkan stempel waktu mulai/selesai, melewati segmen <strong>SponsorBlock</strong>, mengambil daftar putar beserta subtitle, atau mengekstrak audio langsung sebagai <code>M4A</code> atau <code>Opus</code>.</p>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/lexi-download-manager/assets/screenshots/video-format.png" data-lightbox>
+                  <img src="/lexi-download-manager/assets/screenshots/video-format.png" width="1264" height="761" loading="lazy" decoding="async" alt="Pemilih format video Lexi Download Manager yang didukung yt-dlp menampilkan codec 4K, 1440p, dan 1080p, kompatibilitas H.264, dan perkiraan ukuran file">
+                </a>
+                <figcaption>
+                  <span data-lang="id">Pilih format video — pemilih yt-dlp visual dengan codec 4K/1440p/1080p, ukuran, potong klip &amp; ekstraksi audio</span>
+                  <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+                </figcaption>
+              </figure>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/dm/guides/guide-video-subtitles-settings.webp" data-lightbox>
+                  <img src="/img/dm/guides/guide-video-subtitles-settings.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Layar Pengaturan Video Lexi Download Manager yang menampilkan profil kompatibilitas H.264, fragmen paralel, metadata dan bab tertanam, serta opsi SponsorBlock">
+                </a>
+                <figcaption>
+                  <span data-lang="id">Pengaturan → Video — profil kompatibilitas H.264, fragmen paralel, metadata/bab &amp; SponsorBlock</span>
+                  <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+
+            <li class="g-step" id="aria2-gui" style="scroll-margin-top:110px;">
+              <h3><span data-lang="id">Tempel file langsung, cermin, atau tautan .torrent / magnet untuk GUI aria2</span></h3>
+              <p data-lang="id">Saat Anda menempelkan ISO, arsip, cermin langsung, file <code>.torrent</code>, atau tautan magnet, Lexi otomatis merutekan tugas ke <code>aria2c</code> multi-bagian atau mesin HTTP bawaannya yang mendukung banyak koneksi. Pantau throughput langsung pada grafik kecepatan, periksa penyelesaian segmen dengan bilah bitfield bagian, pilih file tertentu di dalam torrent, atur antrean, dan konfigurasikan proxy <strong>HTTP / HTTPS / SOCKS5</strong> global atau per tugas (SOCKS5 berjalan melalui <code>yt-dlp</code> atau mesin HTTP bawaan; SOCKS4 tidak didukung). Khusus untuk tautan <code>.onion</code> saja, Anda juga dapat merutekan unduhan melalui instans <strong>Tor</strong> lokal Anda sendiri — unduhan biasa tidak pernah dirutekan melalui Tor.</p>
+            </li>
+
+            <li class="g-step">
+              <h3><span data-lang="id">Atur batas kecepatan, jadwal, pemindaian Defender &amp; ekstraksi 7-Zip otomatis</span></h3>
+              <p data-lang="id">Alih-alih mengedit file konfigurasi teks, atur batas kecepatan global atau per unduhan, aktifkan jendela progres mengambang ala IDM opsional, jadwalkan antrean semalaman, aktifkan percobaan ulang otomatis untuk server yang tidak stabil, picu pemindaian <strong>Windows Defender</strong> otomatis, dan biarkan <strong>7-Zip</strong> bawaan membongkar arsip yang selesai secara otomatis.</p>
+
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/dm/guides/guide-aria2-downloads.webp" data-lightbox>
+                  <img src="/img/dm/guides/guide-aria2-downloads.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Layar Pengaturan Unduhan Lexi Download Manager yang menampilkan jendela progres mengambang, ekstraksi arsip 7-Zip otomatis, pemindaian Windows Defender, dan kontrol coba ulang otomatis">
+                </a>
+                <figcaption>
+                  <span data-lang="id">Pengaturan → Unduhan — jendela progres mengambang, ekstraksi 7-Zip otomatis, pemindaian Windows Defender &amp; coba ulang otomatis</span>
+                  <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="cli-vs-gui" aria-labelledby="c-head" style="padding-top:48px;padding-bottom:0;">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="c-head"><span data-lang="id">Baris perintah vs GUI desktop Lexi<em>.</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="id">Saat GUI Lexi menghemat waktu Anda</span></h3>
+              <p data-lang="id">Unduhan video harian, memilih format 4K vs H.264 secara visual, memotong segmen 30 detik, mengekstrak audio M4A/Opus, menangkap unduhan browser otomatis melalui ekstensi Chrome/Edge/Firefox, memantau kecepatan multi-bagian &amp; progres bagian, atau mengelola BitTorrent, antrean, dan ekstraksi 7-Zip dari satu jendela.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="id">Saat CLI yt-dlp / aria2c mentah lebih unggul</span></h3>
+              <p data-lang="id">Tugas cron otomatis tanpa pengawasan, alur kerja PowerShell atau Python, templat <code>--output</code> kustom dengan bidang metadata khusus, skrip pasca-prosesor <code>yt-dlp</code> kustom, server Linux/Docker headless, atau alur kerja yang mengharuskan penyertaan parameter tingkat rendah <code>aria2c</code> secara bebas.</p>
+            </div>
+          </div>
+
+          <aside class="g-note" id="limits" aria-labelledby="g-note-title" style="scroll-margin-top:110px;">
+            <h2 id="g-note-title"><span data-lang="id">Batasan jujur yang perlu diketahui sebelum memasang</span></h2>
+            <p data-lang="id"><strong>Bukan pembungkus parameter mentah:</strong> Lexi adalah GUI desktop yang dirancang untuk penggunaan sehari-hari; ia <strong>tidak</strong> membuka setiap parameter baris perintah mentah dari <code>yt-dlp</code> atau <code>aria2c</code>. Jika Anda menulis skrip shell kustom atau membutuhkan parameter CLI khusus, menjalankan <code>yt-dlp</code> atau <code>aria2c</code> langsung di terminal tetap lebih baik.</p>
+            <p data-lang="id"><strong>Lisensi &amp; platform:</strong> Aplikasi desktop Lexi sendiri adalah freeware (sumber tertutup), sedangkan alat open-source yang dibundel tetap memakai lisensi aslinya dengan arsip kode sumber lengkap yang diterbitkan di GitHub Releases. Lexi hanya mendukung <strong>Windows 10 &amp; 11 (64-bit)</strong>.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec faq" id="faq" aria-labelledby="f-head">
+      <div class="wrap">
+        <div class="g-block" style="margin-top:0;">
+          <h2 id="f-head"><span data-lang="id">Pertanyaan yang sering diajukan<em>.</em></span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="id">Apakah saya perlu memasang yt-dlp, aria2c, FFmpeg, atau Python secara terpisah?</span></summary>
+              <p data-lang="id">Tidak. Lexi Download Manager membundel yt-dlp, aria2c, build LGPL dari FFmpeg, dan 7-Zip di dalam satu penginstal Windows. Anda tidak perlu memasang Python, mengedit variabel PATH Windows, atau mengunduh biner terpisah — yt-dlp dan aria2c diperbarui otomatis di latar belakang, sedangkan FFmpeg dan 7-Zip diperbarui bersama rilis Lexi.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Situs video dan format apa saja yang didukung GUI yt-dlp Lexi?</span></summary>
+              <p data-lang="id">Karena Lexi menggunakan yt-dlp di balik layar, ia mendukung lebih dari 1.000 situs video, daftar putar, dan kanal. Di pemilih visual Pilih format video, Anda dapat memilih resolusi hingga 4K, memilih profil kompatibilitas H.264 untuk TV dan editor, mengunduh subtitle, melewati segmen SponsorBlock, memotong klip berdasarkan stempel waktu mulai dan selesai, atau mengekstrak audio sebagai M4A atau Opus.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Bisakah Lexi berfungsi sebagai GUI aria2 untuk file langsung, cermin, dan BitTorrent?</span></summary>
+              <p data-lang="id">Ya. Lexi merutekan file langsung, unduhan multi-bagian, file .torrent, dan tautan magnet melalui aria2c serta mesin HTTP bawaannya yang mendukung banyak koneksi. Anda mendapatkan antrean visual, bilah progres bitfield per bagian, grafik kecepatan langsung, batas kecepatan global atau per tugas, penjadwalan, dukungan proxy HTTP/HTTPS dan SOCKS5 (melalui yt-dlp dan mesin HTTP bawaan; SOCKS4 tidak didukung), serta perutean Tor khusus untuk tautan .onion saja (unduhan biasa tidak pernah dirutekan melalui Tor) tanpa menulis file aria2.conf.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Bisakah saya memasukkan parameter baris perintah yt-dlp atau aria2c kustom secara bebas?</span></summary>
+              <p data-lang="id">Tidak. Lexi dirancang sebagai GUI desktop yang bersih untuk pengunduhan sehari-hari dan tidak membuka setiap parameter baris perintah mentah milik yt-dlp atau aria2c. Jika alur kerja Anda bergantung pada skrip shell kustom, hook pasca-pemrosesan, atau parameter CLI khusus, menjalankan yt-dlp atau aria2c langsung di terminal tetap menjadi pilihan yang lebih baik.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apakah Lexi Download Manager open source dan benar-benar gratis?</span></summary>
+              <p data-lang="id">Lexi Download Manager 100% gratis tanpa iklan, tanpa tawaran bundel, dan tanpa fitur berbayar. Aplikasi desktop Lexi itu sendiri adalah freeware sumber tertutup, sedangkan mesin open-source yang dibundel (yt-dlp, aria2c, FFmpeg LGPL, dan 7-Zip) tetap memakai lisensi aslinya dan arsip kode sumber lengkapnya diterbitkan bersama setiap rilis GitHub.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apakah Lexi berjalan di macOS atau Linux?</span></summary>
+              <p data-lang="id">Tidak. Lexi Download Manager saat ini hanya mendukung Windows 10 dan Windows 11 (64-bit). Tidak ada build untuk macOS, Linux, atau Windows 32-bit.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g-cta" aria-labelledby="cta-head">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-head"><span data-lang="id">Dapatkan yt-dlp, aria2c, FFmpeg &amp; 7-Zip dalam satu klik<em>.</em></span></h2>
+          <p data-lang="id">Gratis untuk Windows 10 &amp; 11 (64-bit). Tanpa iklan, tanpa akun, tanpa mengedit PATH — pasang sekali dan biarkan Lexi menangani format video, antrean multi-bagian, serta pembaruan yt-dlp/aria2c otomatis.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" target="_blank" rel="noopener"><span data-lang="id">Unduh untuk Windows</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/id/lexi-download-manager/"><span data-lang="id">Semua fitur</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <p class="g-subhead"><span data-lang="id">Panduan Download Manager terkait</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/id/download-manager-comparison/"><span data-lang="id">Alternatif IDM gratis &amp; perbandingan</span></a></h3>
+              <p data-lang="id">Perbandingan berdampingan yang jujur antara Lexi, IDM, FDM, XDM, dan JDownloader 2.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/download-m3u8-blob-video-guide/"><span data-lang="id">Unduh video M3U8, HLS &amp; blob</span></a></h3>
+              <p data-lang="id">Tangkap daftar putar VOD HLS, subtitel otomatis, dan episode serial dengan penggabungan FFmpeg lossless.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/debrid-download-manager-guide/"><span data-lang="id">Panduan Real-Debrid &amp; host file</span></a></h3>
+              <p data-lang="id">Gunakan Real-Debrid, AllDebrid, TorBox, dan 200+ host file (MEGA, Gofile, Pixeldrain) dalam satu aplikasi.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/id/resume-failed-downloads-guide/"><span data-lang="id">Lanjutkan unduhan gagal &amp; massal</span></a></h3>
+              <p data-lang="id">Segarkan tautan 403/410 kedaluwarsa tanpa mengulang dari awal, tangkap 2.000 tautan halaman, dan otomatiskan aturan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/lexi-download-manager/privacy"><span data-lang="id">Kebijakan Privasi</span></a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

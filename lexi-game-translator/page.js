@@ -80,6 +80,11 @@ function setupPromoVideo() {
 
 /* Interaktif Once / Sonra suruklenebilir karsilastirma slider'i ([data-compare]). */
 const COMPARE_SCENES = {
+  jaen: {
+    before: '/img/compare/once_ja_en.webp',
+    after: '/img/compare/sonra_ja_en.webp',
+    defaultPos: 44,
+  },
   ja: {
     before: '/img/compare/once_font_ja.webp',
     after: '/img/compare/diyalog_ja.webp',
@@ -508,9 +513,177 @@ function setupReferralBanner() {
   }
 }
 
+/* Hero Live Workbench, 18-Engine Inspector & 3D Crystal Inspect Toggle */
+let activeSceneRef = null;
+
+function pulseScene(boost) {
+  if (activeSceneRef && typeof activeSceneRef.pulse === 'function') {
+    activeSceneRef.pulse(boost || 0.9);
+  }
+}
+
+function setupHeroWorkbench() {
+  const wb = document.querySelector('[data-workbench]');
+  if (!wb) return;
+
+  // 1. Top mode tabs (Live Demo / Before-After / Real App)
+  const modeBtns = Array.from(wb.querySelectorAll('[data-wb-mode]'));
+  const panels = Array.from(wb.querySelectorAll('[data-wb-panel]'));
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-wb-mode');
+      modeBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      panels.forEach((p) => { p.hidden = p.getAttribute('data-wb-panel') !== mode; });
+      pulseScene(0.65);
+    });
+  });
+
+  // 2. Live Demo engine switcher, Original <-> Lexi toggle & line advancement
+  const gameWin = wb.querySelector('[data-game-win]');
+  const engBtns = Array.from(wb.querySelectorAll('[data-demo-engine]'));
+  const panes = Array.from(wb.querySelectorAll('[data-demo-pane]'));
+  const stateBtns = Array.from(wb.querySelectorAll('[data-demo-state]'));
+  const telPanes = Array.from(wb.querySelectorAll('[data-demo-tel]'));
+  const exeSpans = Array.from(wb.querySelectorAll('[data-demo-exe]'));
+  const nextBtn = wb.querySelector('[data-demo-next]');
+
+  let curEng = 'renpy';
+  let curLine = 0;
+  let translated = true;
+
+  const sweep = () => {
+    if (!gameWin || reduced) return;
+    gameWin.classList.remove('is-sweeping');
+    void gameWin.offsetWidth;
+    gameWin.classList.add('is-sweeping');
+  };
+
+  const renderDemo = (doSweep) => {
+    if (!gameWin) return;
+    gameWin.setAttribute('data-engine', curEng);
+    gameWin.setAttribute('data-state', translated ? 'tr' : 'orig');
+    engBtns.forEach((b) => b.setAttribute('aria-selected', String(b.getAttribute('data-demo-engine') === curEng)));
+    stateBtns.forEach((b) => {
+      const want = b.getAttribute('data-demo-state') === 'tr';
+      b.setAttribute('aria-pressed', String(want === translated));
+    });
+    exeSpans.forEach((el) => { el.hidden = el.getAttribute('data-demo-exe') !== curEng; });
+    telPanes.forEach((el) => { el.hidden = el.getAttribute('data-demo-tel') !== curEng; });
+    panes.forEach((pane) => {
+      const match = pane.getAttribute('data-demo-pane') === curEng;
+      pane.hidden = !match;
+      if (match) {
+        const lines = Array.from(pane.querySelectorAll('[data-demo-line]'));
+        lines.forEach((ln, idx) => { ln.hidden = idx !== (curLine % Math.max(lines.length, 1)); });
+      }
+    });
+    if (doSweep) {
+      sweep();
+      pulseScene(0.95);
+    }
+  };
+
+  engBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      curEng = b.getAttribute('data-demo-engine') || 'renpy';
+      curLine = 0;
+      translated = true;
+      renderDemo(true);
+    });
+  });
+
+  stateBtns.forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      translated = b.getAttribute('data-demo-state') === 'tr';
+      renderDemo(true);
+    });
+  });
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      curLine = (curLine + 1) % 2;
+      renderDemo(true);
+    });
+  }
+
+  if (gameWin) {
+    gameWin.addEventListener('click', (e) => {
+      if (e.target.closest('.game-choice')) {
+        curLine = (curLine + 1) % 2;
+        renderDemo(true);
+        return;
+      }
+      if (e.target.closest('button, a')) return;
+      translated = !translated;
+      renderDemo(true);
+    });
+  }
+
+  renderDemo(false);
+
+  // 3. Real App quick screen switcher inside workbench
+  const appBtns = Array.from(wb.querySelectorAll('[data-wb-app]'));
+  const appFigs = Array.from(wb.querySelectorAll('[data-wb-app-fig]'));
+  const appCaps = Array.from(wb.querySelectorAll('[data-wb-app-cap]'));
+  appBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-wb-app');
+      appBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      appFigs.forEach((f) => { f.hidden = f.getAttribute('data-wb-app-fig') !== key; });
+      appCaps.forEach((c) => { c.hidden = c.getAttribute('data-wb-app-cap') !== key; });
+    });
+  });
+}
+
+function setupEngineStrip() {
+  const pills = $$('[data-eng-pill]');
+  const panels = $$('[data-eng-panel]');
+  if (!pills.length || !panels.length) return;
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const id = pill.getAttribute('data-eng-pill');
+      pills.forEach((p) => p.setAttribute('aria-selected', String(p === pill)));
+      panels.forEach((panel) => { panel.hidden = panel.getAttribute('data-eng-panel') !== id; });
+      pulseScene(0.55);
+    });
+  });
+}
+
+function setupInspect3D() {
+  const btn = document.getElementById('btn-3d-inspect');
+  if (!btn) return;
+  let on = false;
+  const setInspect = (next) => {
+    on = !!next;
+    document.documentElement.classList.toggle('inspect-3d', on);
+    btn.setAttribute('aria-pressed', String(on));
+    if (activeSceneRef && typeof activeSceneRef.setInspect === 'function') {
+      activeSceneRef.setInspect(on);
+    }
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setInspect(!on);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && on) setInspect(false);
+  });
+}
+
 window.__lexiPage = {
   setupPromoVideo,
+  onSceneReady: (scene) => {
+    activeSceneRef = scene;
+    if (scene && typeof scene.setInteractive === 'function') {
+      scene.setInteractive(true);
+    }
+  },
   setupExtras: () => {
+    setupHeroWorkbench();
+    setupEngineStrip();
+    setupInspect3D();
     setupCompare();
     setupCryptoCheckout();
     setupReferralBanner();

@@ -63,7 +63,10 @@ function applyAccent(key, save) {
   $$('[data-accent-choice]').forEach((btn) => {
     btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
   });
-  if (sceneRef) sceneRef.setAccent(a[0]);
+  if (sceneRef) {
+    sceneRef.setAccent(a[0]);
+    if (save && sceneRef.pulse) sceneRef.pulse(0.7);
+  }
   if (save) {
     try { localStorage.setItem('lexi-accent', key); } catch (e) { /* storage unavailable: the choice lasts for this visit */ }
   }
@@ -168,6 +171,13 @@ const narrowMq = window.matchMedia('(max-width: 900px)');
 function freeBox(textEl, textTop, closing) {
   const w = window.innerWidth;
   const h = window.innerHeight;
+  const splitHero = !closing && textEl && textEl.closest && textEl.closest('[data-split-hero]');
+  if (splitHero) {
+    if (!stackedMq.matches) {
+      return { cx: w * 0.45, cy: h * 0.48, hw: w * 0.34, hh: h * 0.5 - 30, fit: 3.1, dim: 0.9 };
+    }
+    return { cx: w * 0.52, cy: Math.min(h * 0.36, 280), hw: w * 0.48, hh: h * 0.34, fit: 2.2, dim: 0.56 };
+  }
   // side by side: `fit` is the half width (world units) that must fit, ring included
   if (!stackedMq.matches) {
     return closing
@@ -261,12 +271,14 @@ function setupScroll(scene, updateProgress) {
         onScroll(self.scroll());
       },
     });
-    gsap.to('.hero__inner', {
-      autoAlpha: 0,
-      y: -70,
-      ease: 'none',
-      scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 50%', scrub: true },
-    });
+    if (!hero.hasAttribute('data-split-hero')) {
+      gsap.to('.hero__inner', {
+        autoAlpha: 0,
+        y: -70,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 50%', scrub: true },
+      });
+    }
     gsap.to('.hero__scroll', {
       autoAlpha: 0,
       ease: 'none',
@@ -373,6 +385,7 @@ async function boot() {
   scene.setAccent((ACCENTS[root.getAttribute('data-accent')] || ACCENTS.ember)[0]);
   setupHud(scene);
   lenisRef = setupScroll(scene, updateProgress);
+  if (page.onSceneReady) page.onSceneReady(scene);
   await introDone; // the crystal assembles as the loader fades, or at once when the page is already shown
   scene.start();
 }

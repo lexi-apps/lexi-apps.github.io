@@ -95,6 +95,11 @@ function setupLightbox() {
 
 /* Interactive before / after drag slider ([data-compare]). */
 const COMPARE_SCENES = {
+  jaen: {
+    before: '/img/compare/once_ja_en.webp',
+    after: '/img/compare/sonra_ja_en.webp',
+    defaultPos: 34,
+  },
   names: {
     before: '/img/compare/once_ad_tr.webp',
     after: '/img/compare/sonra_ad_tr.webp',
@@ -122,7 +127,7 @@ function setupCompare() {
     const tabs = Array.from(wrap.querySelectorAll('[data-cmp-scene]'));
     if (!stage || !beforeImg || !afterImg) return;
 
-    let pos = 30;
+    let pos = Number(stage.getAttribute('aria-valuenow')) || 34;
     let dragging = false;
     let activePointer = null;
     let hintRaf = 0;

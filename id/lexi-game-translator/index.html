@@ -1,0 +1,1724 @@
+<!doctype html>
+<html lang="id" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi Game Translator: Terjemah Ren'Py, Unity &amp; RPG Maker</title>
+<meta name="description" content="Penerjemah game Windows untuk 18 mesin: Ren&#x27;Py, Unity, RPG Maker, Unreal &amp; Godot. MT bawaan gratis, AI (kunci sendiri/lokal) &amp; OCR Langsung.">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi Game Translator — Terjemahkan Game Ren&#x27;Py, Unity &amp; RPG Maker">
+<meta property="og:description" content="Seret folder game dan mainkan dalam bahasa Anda. 18 mesin game, AI Standar (Gratis) dengan kunci sendiri atau lokal, Mesin AI Studio Lexi Pro, OCR Layar Langsung, Studio Gambar/CG offline, patch font otomatis, dan cadangan.">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://lexiapps.dev/id/lexi-game-translator/">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aplikasi Lexi Game Translator: ringkasan game yang telah diterjemahkan">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<link rel="canonical" href="https://lexiapps.dev/id/lexi-game-translator/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/lexi-game-translator/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/lexi-game-translator/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/lexi-game-translator/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/lexi-game-translator/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/lexi-game-translator/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/lexi-game-translator/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/lexi-game-translator/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/lexi-game-translator/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/lexi-game-translator/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/lexi-game-translator/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Lexi Game Translator",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "url": "https://lexiapps.dev/lexi-game-translator/",
+  "downloadUrl": "https://github.com/lexi-apps/lexi-renpy-translator/releases/latest",
+  "image": "https://lexiapps.dev/img/translator/share.png",
+  "description": "Lexi Game Translator translates games across 18 engines with keyless MT, offline MTranServer CPU, Free Standard AI (BYOK and 15 local Ollama models), Lexi Pro Optimized AI Studio Engine, Live Screen OCR, Transparent Overlay, and Offline Image/CG Studio. Autopilot setup, Unreal Oodle .pak, Unity 1-click Windows OS font, VNDB character import, backups, and 13 interface languages.",
+  "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+  "offers": [
+    { "@type": "Offer", "name": "Basic", "price": "0", "priceCurrency": "USD" },
+    { "@type": "Offer", "name": "Lexi Pro (Lifetime)", "price": "19.99", "priceCurrency": "USD", "description": "One-time lifetime license (1 Windows PC)" },
+    { "@type": "Offer", "name": "Lexi Pro (Monthly)", "price": "6", "priceCurrency": "USD", "description": "Optional per month on Patreon" },
+    { "@type": "Offer", "name": "Lexi Supporter", "price": "4", "priceCurrency": "USD", "description": "Optional voluntary support on Patreon" }
+  ]
+}
+</script>
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lexi Apps",
+      "item": "https://lexiapps.dev/id/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Lexi Game Translator",
+      "item": "https://lexiapps.dev/id/lexi-game-translator/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "url": "https://lexiapps.dev/id/lexi-game-translator/",
+  "inLanguage": "id",
+  "dateModified": "2026-12-06",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Video cuplikan Lexi Game Translator",
+    "description": "18 mesin, Autopilot & Jembatan Langsung, Patch Font Otomatis, Perlindungan Nama, CPU MTranServer offline, dan 13 bahasa antarmuka.",
+    "thumbnailUrl": "https://lexiapps.dev/img/video/lexi_demo_poster.webp",
+    "contentUrl": "https://lexiapps.dev/img/video/lexi_demo_1080.mp4",
+    "uploadDate": "2026-11-28T05:35:41+03:00",
+    "duration": "PT40S"
+  }
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/lexi-game-translator/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three-0.160.0/three.module.js" } }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__box">
+    <svg class="mark mark--intro" viewBox="0 0 32 32">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <div class="loader__label" lang="en"><span>LEXI APPS</span><span>GAME TRANSLATOR</span></div>
+    <div class="loader__bar"><i></i></div>
+  </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Lexi Game Translator, kembali ke atas" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>LEXI GAME TRANSLATOR</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">←</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="id">Aplikasi</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item is-on" href="/id/lexi-game-translator/" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span data-lang="id">Panduan</span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a href="#apps"><span data-lang="id">Ringkasan</span></a>
+      <a href="#screens"><span data-lang="id">Cuplikan</span></a>
+      <a href="#inside"><span data-lang="id">Fitur</span></a>
+      <a href="#support"><span data-lang="id">Paket</span></a>
+      <a href="#faq"><span data-lang="id">FAQ</span></a>
+      <a href="/lexi-game-translator/privacy"><span data-lang="id">Privasi</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/lexi-game-translator/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/lexi-game-translator/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/lexi-game-translator/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/lexi-game-translator/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/lexi-game-translator/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/lexi-game-translator/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/lexi-game-translator/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/lexi-game-translator/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/lexi-game-translator/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
+  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
+  <div class="hud__rail"><i id="hud-bar"></i></div>
+</div>
+
+<button type="button" class="hud-3d" id="btn-3d-inspect" aria-pressed="false" title="Periksa dan putar kristal glif 3D">
+  <i class="hud-3d__gem" aria-hidden="true"></i>
+  <span class="hud-3d__open">
+    <span data-lang="id">Tampilan 3D</span>
+  </span>
+  <span class="hud-3d__exit">
+    <span data-lang="id">&times; Kembali ke Halaman</span>
+  </span>
+</button>
+
+<main id="top" tabindex="-1">
+  <section class="hero" data-split-hero aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <div class="hero-split">
+        <div class="hero-split__copy">
+          <p class="eyebrow r" style="--i:0">
+            <span data-lang="id">LEXI APPS <span>/</span> PENERJEMAH GAME <span>/</span> 18 MESIN</span>
+          </p>
+          <h1 id="hero-title">
+            <span class="h1-kw"><span data-lang="id">Penerjemah game untuk Ren'Py, RPG Maker, Unity, Unreal &amp; lainnya</span></span>
+            <span class="line"><span class="r" style="--i:1"><span data-lang="id">Seret folder game apa saja,</span></span></span>
+            <span class="line"><span class="r" style="--i:2"><span data-lang="id">mainkan dalam <em>bahasa Anda.</em></span></span></span>
+          </h1>
+          <p class="lede r" style="--i:3" data-lang="id">Lexi Game Translator menangani <em>18 mesin game</em> — dari Ren'Py, RPG Maker, dan Unity hingga Unreal Oodle <code>.pak</code> — dengan cadangan otomatis, perlindungan nama VNDB &amp; tag, terjemahan CPU <strong>MTranServer</strong> offline tanpa GPU, dan 15 model AI lokal.</p>
+          <div class="cta r" style="--i:4;display:flex;flex-wrap:wrap;gap:12px;">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="id">Unduh Gratis untuk Windows</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="#support">
+              <span data-lang="id">Basic vs Lexi Pro</span>
+              <span aria-hidden="true">&darr;</span>
+            </a>
+            <a class="more" href="https://github.com/lexi-apps/lexi-renpy-translator/releases" target="_blank" rel="noopener">
+              <span data-lang="id">Yang baru</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+          <ul class="hero-ticks r" style="--i:4">
+            <li><span class="tick" aria-hidden="true">&#10003;</span><span data-lang="id">Basic gratis selamanya — tanpa akun, tanpa kredit, tanpa batas baris</span></li>
+            <li><span class="tick" aria-hidden="true">&#10003;</span><span data-lang="id">CPU MTranServer offline &amp; 15 model Ollama lokal</span></li>
+            <li><span class="tick" aria-hidden="true">&#10003;</span><span data-lang="id">Cadangan urungkan 1-klik terverifikasi sebelum menulis</span></li>
+            <li><span class="tick" aria-hidden="true">&#10003;</span><span data-lang="id">13 bahasa antarmuka (Arab RTL &amp; Bahasa Indonesia)</span></li>
+          </ul>
+          <p class="dl-note r" style="--i:5" data-lang="id">Windows mungkin menampilkan peringatan SmartScreen pada kali pertama, yang wajar bagi aplikasi indie baru yang belum memiliki penandatanganan kode. <a href="/id/install-help/">Inilah alasannya dan cara melanjutkan dengan aman&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-game-translator/terms">Ketentuan</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-game-translator/privacy">Privasi</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-game-translator/refund">Pengembalian Dana</a></p>
+          <div class="ref-banner" id="ref-banner" role="region" aria-label="Hadiah undangan teman" hidden>
+            <div class="ref-banner__text">
+              <p class="ref-banner__title">
+                <span data-lang="id">Anda diundang! Klaim +1 hari gratis Lexi Pro</span>
+              </p>
+              <p class="ref-banner__desc" data-lang="id">Unduh Lexi di atas lalu masukkan kode ini di bawah <strong>Tentang &rarr; Undangan</strong>. Setelah Anda memindai game dan membiarkan Lexi terbuka selama 3 menit, Anda mendapatkan +1 hari Lexi Pro, dan teman Anda selangkah lebih dekat ke hadiahnya sendiri.</p>
+            </div>
+            <div class="ref-banner__codebox">
+              <code class="ref-banner__code" id="ref-banner-code"></code>
+              <button type="button" class="ref-banner__copy" id="ref-banner-copy">
+                <span data-lang="id">Salin kode</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wb r" style="--i:3" data-workbench aria-label="Pameran terjemahan interaktif">
+          <div class="wb__bar">
+            <div class="wb__modes" role="tablist">
+              <button type="button" class="wb__mode" role="tab" data-wb-mode="demo" aria-selected="true">
+                <span data-lang="id">Demo Langsung</span>
+              </button>
+              <button type="button" class="wb__mode" role="tab" data-wb-mode="compare" aria-selected="false">
+                <span data-lang="id">Sebelum / Sesudah</span>
+              </button>
+              <button type="button" class="wb__mode" role="tab" data-wb-mode="app" aria-selected="false">
+                <span data-lang="id">Aplikasi Asli</span>
+              </button>
+            </div>
+            <a class="wb__jaen" href="/id/translate-japanese-games-to-english/">
+              <span data-lang="id">Panduan Jepang &rarr; Inggris &rarr;</span>
+            </a>
+          </div>
+
+          <!-- Workbench Panel 1: Interactive Multi-Engine Live Demo (100% declarative HTML for all 9 languages) -->
+          <div class="wb__panel" data-wb-panel="demo">
+            <div class="demo__engines" role="tablist" aria-label="Pengalih mesin demo">
+              <button type="button" class="demo__eng" role="tab" data-demo-engine="renpy" aria-selected="true" lang="en">Ren'Py</button>
+              <button type="button" class="demo__eng" role="tab" data-demo-engine="rpgm" aria-selected="false" lang="en">RPG Maker MZ</button>
+              <button type="button" class="demo__eng" role="tab" data-demo-engine="unity" aria-selected="false" lang="en">Unity (TMP)</button>
+              <button type="button" class="demo__eng" role="tab" data-demo-engine="unreal" aria-selected="false" lang="en">Unreal 5 (Oodle)</button>
+            </div>
+
+            <div class="game-win" data-game-win data-engine="renpy" data-state="tr" title="Klik adegan untuk beralih antara Asli dan Lexi">
+              <div class="game-win__scene"></div>
+              <svg class="game-win__art" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="wb-arch" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#dfeaf1" stop-opacity="0.24"/>
+                    <stop offset="100%" stop-color="#dfeaf1" stop-opacity="0.02"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="605" cy="118" r="46" fill="#ffdfaa" fill-opacity="0.16"/>
+                <circle cx="605" cy="118" r="24" fill="#fff2d6" fill-opacity="0.28"/>
+                <circle cx="130" cy="82" r="1.5" fill="#fff" fill-opacity="0.6"/>
+                <circle cx="240" cy="64" r="1.2" fill="#fff" fill-opacity="0.45"/>
+                <circle cx="420" cy="94" r="1.8" fill="#fff" fill-opacity="0.5"/>
+                <circle cx="710" cy="70" r="1.4" fill="#fff" fill-opacity="0.45"/>
+                <path d="M0 360 L140 280 L220 315 L360 220 L485 295 L630 235 L800 320 L800 500 L0 500 Z" fill="#060911" fill-opacity="0.72"/>
+                <path d="M330 330 L330 170 L360 140 L390 170 L390 330" fill="none" stroke="url(#wb-arch)" stroke-width="2"/>
+                <path d="M295 340 L295 200 L315 180 L330 200" fill="none" stroke="url(#wb-arch)" stroke-width="1.5"/>
+                <path d="M390 200 L405 180 L425 200 L425 340" fill="none" stroke="url(#wb-arch)" stroke-width="1.5"/>
+                <polygon points="360,185 376,205 360,225 344,205" fill="#ff5a36" fill-opacity="0.32" stroke="#dfeaf1" stroke-opacity="0.35" stroke-width="1"/>
+              </svg>
+              <div class="game-win__sweep" aria-hidden="true"></div>
+
+              <div class="game-win__top">
+                <div class="game-win__exe">
+                  <span class="game-win__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span data-demo-exe="renpy" lang="en">ChronicleOfAsh.exe &middot; Ren'Py 8</span>
+                  <span data-demo-exe="rpgm" lang="en" hidden>DungeonOfGlass.exe &middot; RPG Maker MZ</span>
+                  <span data-demo-exe="unity" lang="en" hidden>AstralHollow.exe &middot; Unity IL2CPP</span>
+                  <span data-demo-exe="unreal" lang="en" hidden>Sanctuary-Win64.exe &middot; Unreal 5</span>
+                </div>
+                <div class="lexi-switch" role="group" aria-label="Tombol alih terjemahan">
+                  <button type="button" data-demo-state="orig" aria-pressed="false"><span data-lang="id">Asli</span></button>
+                  <button type="button" data-demo-state="tr" aria-pressed="true" lang="en">Lexi</button>
+                </div>
+              </div>
+
+              <div class="game-win__hud">
+                <!-- Ren'Py Demo Pane -->
+                <div class="demo-pane" data-demo-pane="renpy">
+                  <div class="demo-line" data-demo-line="0">
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">扉の紋章を調べる</span><span class="demo-t"><span data-lang="id">Periksa lambang gerbang</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">ローズの後ろに続く</span><span class="demo-t"><span data-lang="id">Ikuti di belakang Rose</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Rose</span><span class="dialog__lock"><span data-lang="id">Dikunci VNDB</span></span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">ローズ「古い封印の扉が……{b}今夜{/b}だけ開いているわ。\n急いで！」</span>
+                        <span class="demo-t"><span data-lang="id">Gerbang tersegel kuno itu&hellip; hanya terbuka <em>malam ini</em>. Cepatlah!</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Klik adegan untuk beralih Asli &harr; Lexi</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-line" data-demo-line="1" hidden>
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">ターミナルを起動する</span><span class="demo-t"><span data-lang="id">Nyalakan terminal</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">外の見張りに戻る</span><span class="demo-t"><span data-lang="id">Kembali berjaga di luar</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Rose</span><span class="dialog__lock"><span data-lang="id">Dikunci VNDB</span></span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">「ここは{color=#5ad8ff}第3観測塔{/color}。記録ファイルはまだ壊れていないみたい。」</span>
+                        <span class="demo-t"><span data-lang="id">Ini adalah <em>Menara Pengawas 3</em>. Catatan arsipnya tampak masih utuh.</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Klik adegan untuk beralih Asli &harr; Lexi</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- RPG Maker MZ Demo Pane -->
+                <div class="demo-pane" data-demo-pane="rpgm" hidden>
+                  <div class="demo-line" data-demo-line="0">
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">鍵を使って進む</span><span class="demo-t"><span data-lang="id">Gunakan kunci untuk melanjutkan</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">宿屋でセーブする</span><span class="demo-t"><span data-lang="id">Simpan di penginapan</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Kael</span><span class="dialog__lock"><span data-lang="id">Bungkus Kata Otomatis</span></span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">\c[2]「蒼の鍵」\c[0]を手に入れた！残り耐久値：\v[4]</span>
+                        <span class="demo-t"><span data-lang="id">Memperoleh <em>Kunci Azure</em>! Sisa daya tahan: <em>14</em> — lebar kotak terbungkus rapi.</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Glosarium DB 2-Tahap menjaga nama item tetap konsisten</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-line" data-demo-line="1" hidden>
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">購入する (120G)</span><span class="demo-t"><span data-lang="id">Beli (120G)</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">今はやめておく</span><span class="demo-t"><span data-lang="id">Lain kali saja</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Kael</span><span class="dialog__lock"><span data-lang="id">Glosarium DB</span></span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">商人「\c[6]ポーション×3\c[0]なら半額にしておくよ。装備は整ったかい？」</span>
+                        <span class="demo-t"><span data-lang="id">Saya akan memotong harga <em>Ramuan &times;3</em> menjadi setengahnya untukmu. Perlengkapanmu sudah siap?</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Kode kontrol \c[6] dan \v[4] tetap utuh</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Unity TMP Demo Pane -->
+                <div class="demo-pane" data-demo-pane="unity" hidden>
+                  <div class="demo-line" data-demo-line="0">
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">隔壁ロックを解除する</span><span class="demo-t"><span data-lang="id">Ambil alih sekat kedap</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">酸素ラインを迂回する</span><span class="demo-t"><span data-lang="id">Alihkan jalur oksigen</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Mira</span><span class="dialog__lock"><span data-lang="id">Font OS 1-Klik</span></span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">警告：&lt;color=#5ad8ff&gt;第{0}区画&lt;/color&gt;の気圧が低下中。15秒後に隔壁が自動封鎖されます。</span>
+                        <span class="demo-t"><span data-lang="id">Peringatan: <em>Sektor {0}</em> mengalami depresurisasi. Sekat terkunci dalam 15 dtk — nol kotak glif hilang.</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Autopilot XUnity + font sistem Windows 1-klik</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-line" data-demo-line="1" hidden>
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">そのまま続行</span><span class="demo-t"><span data-lang="id">Lanjut bermain</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">QAエディタで確認</span><span class="demo-t"><span data-lang="id">Buka editor QA</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Mira</span><span class="dialog__lock"><span data-lang="id">Jembatan Langsung</span></span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">プレイ中に現れた動的テキストは&lt;color=#ff5a36&gt;BepInEx/Translation&lt;/color&gt;に即座保存。</span>
+                        <span class="demo-t"><span data-lang="id">Baris dinamis yang muncul saat bermain langsung di-cache ke <em>BepInEx/Translation</em>.</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Rich-text &lt;color&gt; dan placeholder {0} tetap terjaga</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Unreal 5 Oodle Demo Pane -->
+                <div class="demo-pane" data-demo-pane="unreal" hidden>
+                  <div class="demo-line" data-demo-line="0">
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">試練を受ける</span><span class="demo-t"><span data-lang="id">Terima ujiannya</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">遺物を調べる</span><span class="demo-t"><span data-lang="id">Periksa relik</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Warden</span><span class="dialog__lock" lang="en">Oodle .pak</span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">前へ進め、&lt;Rich&gt;{Player}&lt;/&gt;。Oodle圧縮アーカイブを元の.pakに触れず復号した。</span>
+                        <span class="demo-t"><span data-lang="id">Majulah, <em>{Player}</em>. File .pak Oodle tak terenkripsi didekode dengan aman — arsip asli tetap utuh.</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">Pekerja Oodle terisolasi crash + patch ~mods</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-line" data-demo-line="1" hidden>
+                    <div class="game-win__choices">
+                      <button type="button" class="game-choice"><b>01</b><span class="demo-o" lang="ja">ブリッジで起動</span><span class="demo-t"><span data-lang="id">Jalankan dengan Jembatan</span></span></button>
+                      <button type="button" class="game-choice"><b>02</b><span class="demo-o" lang="ja">バックアップ復元</span><span class="demo-t"><span data-lang="id">Pulihkan cadangan</span></span></button>
+                    </div>
+                    <div class="game-win__dialog">
+                      <div class="dialog__head">
+                        <span class="dialog__speaker"><span lang="en">Warden</span><span class="dialog__lock" lang="en">UE4SS + .ufont</span></span>
+                        <span class="dialog__pair"><span class="demo-o"><span data-lang="id">Asli (JA)</span></span><span class="demo-t"><span data-lang="id">JA &rarr; Terjemahan</span></span></span>
+                      </div>
+                      <div class="dialog__text">
+                        <span class="demo-o" lang="ja">閉じたIoStoreゲームは自動でUE4SSライブブリッジ＋&lt;Rich&gt;.ufont&lt;/&gt;パッチへ切替。</span>
+                        <span class="demo-t"><span data-lang="id">Game IoStore tertutup beralih ke Jembatan Langsung UE4SS dengan patch <em>.ufont</em> yang sesuai.</span></span>
+                      </div>
+                      <div class="dialog__foot">
+                        <span><span data-lang="id">File .pak asli tidak pernah ditimpa</span></span>
+                        <button type="button" class="dialog__next" data-demo-next><span data-lang="id">Baris berikutnya &rarr;</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wb__telemetry" data-demo-tel="renpy">
+              <span class="tel-item"><i class="tel-dot tel-dot--ok"></i><span data-lang="id">Dilindungi:</span> <b lang="en">Rose (VNDB)</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><span data-lang="id">Tag:</span> <b lang="en">{b} &middot; {color} &middot; \n</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><b><span data-lang="id">MTranServer (CPU Offline)</span></b></span>
+            </div>
+            <div class="wb__telemetry" data-demo-tel="rpgm" hidden>
+              <span class="tel-item"><i class="tel-dot tel-dot--ok"></i><span data-lang="id">Dilindungi:</span> <b lang="en">Kael &middot; DB Glossary</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><span data-lang="id">Tag:</span> <b lang="en">\c[2] &middot; \v[4]</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><b><span data-lang="id">Google + Edge (Tanpa Kunci)</span></b></span>
+            </div>
+            <div class="wb__telemetry" data-demo-tel="unity" hidden>
+              <span class="tel-item"><i class="tel-dot tel-dot--ok"></i><span data-lang="id">Font:</span> <b><span data-lang="id">Font OS Windows (TMP)</span></b></span>
+              <span class="tel-item"><i class="tel-dot"></i><span data-lang="id">Tag:</span> <b lang="en">&lt;color&gt; &middot; {0}</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><b><span data-lang="id">XUnity + Jembatan Langsung</span></b></span>
+            </div>
+            <div class="wb__telemetry" data-demo-tel="unreal" hidden>
+              <span class="tel-item"><i class="tel-dot tel-dot--ok"></i><span data-lang="id">Arsip:</span> <b lang="en">Oodle &amp; Zstd .pak</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><span data-lang="id">Tag:</span> <b lang="en">&lt;Rich&gt; &middot; {Player}</b></span>
+              <span class="tel-item"><i class="tel-dot"></i><b lang="en">~mods/zzz_Lexi_P.pak</b></span>
+            </div>
+          </div>
+
+          <!-- Workbench Panel 2: Real Game Before / After Slider right above the fold -->
+          <div class="wb__panel wb__pad" data-wb-panel="compare" hidden>
+            <div class="compare" data-compare style="--pos: 44%">
+              <div class="compare__stage" role="slider" tabindex="0" aria-label="Penggeser perbandingan sebelum dan sesudah di bagian utama" aria-valuemin="0" aria-valuemax="100" aria-valuenow="44" data-cmp-stage>
+                <img class="compare__img compare__img--after" src="/img/compare/sonra_ja_en.webp" width="1600" height="900" decoding="async" draggable="false" alt="Novel visual Jepang diterjemahkan rapi ke bahasa Inggris dengan nama Rose dilindungi" data-cmp-after>
+                <img class="compare__img compare__img--before" src="/img/compare/once_ja_en.webp" width="1600" height="900" decoding="async" draggable="false" alt="Adegan novel visual Jepang asli sebelum diterjemahkan dengan Lexi" data-cmp-before>
+                <div class="compare__badges" aria-hidden="true">
+                  <span class="compare__badge compare__badge--before" data-cmp-badge-before>
+                    <span data-lang="id">Sebelum &mdash; Bahasa Jepang Asli</span>
+                  </span>
+                  <span class="compare__badge compare__badge--after" data-cmp-badge-after>
+                    <span data-lang="id">Dengan Lexi &mdash; Bahasa Inggris Alami</span>
+                  </span>
+                </div>
+                <div class="compare__divider" aria-hidden="true">
+                  <span class="compare__handle">
+                    <span class="compare__chev">&#8249;</span>
+                    <span class="compare__chev">&#8250;</span>
+                  </span>
+                </div>
+              </div>
+              <div class="compare__tabs" role="tablist">
+                <button type="button" role="tab" aria-selected="true" data-cmp-scene="jaen"><span>01</span><b data-lang="id">Jepang &rarr; Inggris</b></button>
+                <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cmp-scene="ja"><span>02</span><b data-lang="id">Font Jepang</b></button>
+                <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cmp-scene="ko"><span>03</span><b data-lang="id">Font Korea</b></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workbench Panel 3: Real App Screens right above the fold -->
+          <div class="wb__panel wb__pad" data-wb-panel="app" hidden>
+            <div class="wb-app__stage">
+              <figure class="wb-app__fig" data-wb-app-fig="overview"><a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox><img src="/img/guides/01_overview_ready.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Layar Ringkasan Lexi Game Translator yang menerjemahkan game Ren&#x27;Py Jepang ke bahasa Inggris"></a></figure>
+              <figure class="wb-app__fig" data-wb-app-fig="ai" hidden><a class="shot__link" href="/img/guides/07_ai_ollama_setup.webp" data-lightbox><img src="/img/guides/07_ai_ollama_setup.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Penerjemah CPU MTranServer offline dan katalog Ollama lokal 15 model di Lexi"></a></figure>
+              <figure class="wb-app__fig" data-wb-app-fig="unity" hidden><a class="shot__link" href="/img/guides/04_unity_autopilot.webp" data-lightbox><img src="/img/guides/04_unity_autopilot.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Autopilot Unity dengan Jembatan Langsung dan pembantu font sistem Windows 1-klik"></a></figure>
+              <figure class="wb-app__fig" data-wb-app-fig="unreal" hidden><a class="shot__link" href="/img/guides/05_unreal_autopilot.webp" data-lightbox><img src="/img/guides/05_unreal_autopilot.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Autopilot Unreal Engine 5 dengan pemilih DLL Oodle .pak dan Jembatan Langsung UE4SS"></a></figure>
+              <figure class="wb-app__fig" data-wb-app-fig="vndb" hidden><a class="shot__link" href="/img/guides/12_glossary_names.webp" data-lightbox><img src="/img/guides/12_glossary_names.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Glosarium dan pengimpor karakter serta gender VNDB bebas spoiler di Lexi"></a></figure>
+            </div>
+            <p class="wb-app__cap" data-wb-app-cap="overview"><span data-lang="id">Ringkasan — seret folder game Jepang atau Inggris, periksa cadangan, dan terjemahkan dalam satu klik.</span></p>
+            <p class="wb-app__cap" data-wb-app-cap="ai" hidden><span data-lang="id">CPU Offline &amp; AI Lokal — MTranServer tanpa GPU ditambah 15 model Ollama sesuai perangkat keras (HY-MT1.5, TranslateGemma).</span></p>
+            <p class="wb-app__cap" data-wb-app-cap="unity" hidden><span data-lang="id">Autopilot Unity — BepInEx + Jembatan Langsung XUnity dan font sistem OS Windows 1-klik untuk TMP/UGUI.</span></p>
+            <p class="wb-app__cap" data-wb-app-cap="unreal" hidden><span data-lang="id">Autopilot Unreal 4/5 — pembacaan .pak Oodle &amp; Zstd terisolasi crash ditambah Jembatan Langsung UE4SS dan patch .ufont.</span></p>
+            <p class="wb-app__cap" data-wb-app-cap="vndb" hidden><span data-lang="id">Glosarium &amp; VNDB — impor nama dan gender karakter novel visual tanpa spoiler dalam satu klik.</span></p>
+            <div class="wb-app__tabs" role="tablist">
+              <button type="button" data-wb-app="overview" aria-selected="true"><span data-lang="id">Ringkasan</span></button>
+              <button type="button" data-wb-app="ai" aria-selected="false"><span data-lang="id">MTran &amp; Ollama</span></button>
+              <button type="button" data-wb-app="unity" aria-selected="false"><span data-lang="id">Font Unity</span></button>
+              <button type="button" data-wb-app="unreal" aria-selected="false"><span data-lang="id">Unreal Oodle</span></button>
+              <button type="button" data-wb-app="vndb" aria-selected="false"><span data-lang="id">Glosarium VNDB</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Interactive 18-Engine Inspector Strip (all guide links localized across 9 languages) ============ -->
+  <section class="engines-band" id="engines" aria-labelledby="eng-heading">
+    <div class="engines-band__in">
+      <div class="engines-head">
+        <p class="eyebrow" id="eng-heading">
+          <span data-lang="id">18 MESIN GAME <span>/</span> SATU APLIKASI</span>
+        </p>
+        <span class="engines-hint">
+          <span data-lang="id">Klik mesin mana saja untuk memeriksa dukungan &amp; membuka panduannya &darr;</span>
+        </span>
+      </div>
+
+      <div class="engine-pills" role="tablist" aria-label="18 mesin game yang didukung">
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="renpy" aria-selected="true"><b lang="en" style="font-weight:inherit">Ren'Py</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="rpgmz" aria-selected="false"><b lang="en" style="font-weight:inherit">RPG Maker MV / MZ</b><span><span data-lang="id">2 Mesin</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="rpgold" aria-selected="false"><b lang="en" style="font-weight:inherit">RPG Maker 2000–VXA</b><span><span data-lang="id">4 Mesin</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="unity" aria-selected="false"><b lang="en" style="font-weight:inherit">Unity (Mono &amp; IL2CPP)</b><span><span data-lang="id">2 Mesin</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="unreal" aria-selected="false"><b lang="en" style="font-weight:inherit">Unreal Engine 4 / 5</b><span lang="en">Oodle + UE4SS</span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="godot" aria-selected="false"><b lang="en" style="font-weight:inherit">Godot 3 &amp; 4</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="wolf" aria-selected="false"><b lang="en" style="font-weight:inherit">WOLF RPG</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="kirikiri" aria-selected="false"><b lang="en" style="font-weight:inherit">KiriKiri (.xp3)</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="tyrano" aria-selected="false"><b lang="en" style="font-weight:inherit">TyranoBuilder</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="gamemaker" aria-selected="false"><b lang="en" style="font-weight:inherit">GameMaker</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="twine" aria-selected="false"><b lang="en" style="font-weight:inherit">HTML / Twine</b><span><span data-lang="id">Langsung</span></span></button>
+        <button type="button" class="eng-pill" role="tab" data-eng-pill="more" aria-selected="false"><b lang="en" style="font-weight:inherit">QSP &middot; SRPG Studio</b><span><span data-lang="id">2 Mesin</span></span></button>
+      </div>
+
+      <div class="eng-detail" aria-live="polite">
+        <div class="eng-panel" data-eng-panel="renpy">
+          <div class="eng-panel__name" lang="en">Ren'Py</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Membaca arsip <code>.rpa</code> dan <code>.rpyc</code>, menulis folder <code>tl/&lt;lang&gt;</code> asli, menambal font secara otomatis, mengimpor karakter VNDB bebas spoiler, serta menyertakan Editor Save bebas-RCE &amp; Pembuka Galeri yang dapat dikembalikan.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/renpy-translation-guide/"><span data-lang="id">Panduan Ren'Py &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="rpgmz" hidden>
+          <div class="eng-panel__name" lang="en">RPG Maker MV / MZ</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menerjemahkan database dan peta JSON (termasuk <code>.exe</code> tunggal EVB dan <code>package.nw</code>), dengan Bungkus Kata Otomatis, Glosarium 2-Tahap Berbasis Database, Editor Save, dan Pembantu F10 JS murni.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="rpgold" hidden>
+          <div class="eng-panel__name" lang="en">RPG Maker 2000–VX Ace</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Mencakup RPG Maker 2000/2003 (termasuk Editor Save <code>Save*.lsd</code>), XP, VX, dan VX Ace (arsip <code>.rgss*</code>) dengan deteksi CP932/Shift-JIS dan cadangan otomatis terverifikasi.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="unity" hidden>
+          <div class="eng-panel__name" lang="en">Unity (Mono &amp; IL2CPP)</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menerjemahkan teks lepas secara langsung atau menggunakan Autopilot untuk pengaturan resmi BepInEx + XUnity.AutoTranslator, pra-ekstraksi teks terpaket, Jembatan Langsung, dan Font Sistem OS Windows 1-klik (TMP &amp; UI klasik).</span>
+          </div>
+          <a class="eng-panel__link" href="/id/unity-translation-guide/"><span data-lang="id">Panduan Unity &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="unreal" hidden>
+          <div class="eng-panel__name" lang="en">Unreal Engine 4 / 5</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Membaca arsip <code>.pak</code> Zlib/Gzip/Zstd dan Oodle tidak terenkripsi di pekerja terisolasi crash (menggunakan DLL <code>oo2core</code> game/lokal Anda) ke patch <code>~mods</code> terpisah, ditambah Jembatan Langsung UE4SS &amp; patch <code>.ufont</code> untuk game IoStore tertutup.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/unreal-engine-translation-guide/"><span data-lang="id">Panduan Unreal &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="godot" hidden>
+          <div class="eng-panel__name" lang="en">Godot 3 &amp; 4</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menerjemahkan string <code>.po</code>, <code>.csv</code>, <code>.translation</code>, dan <code>.pck</code> terbuka dengan perlindungan BBCode/placeholder serta dukungan Editor Save bawaan.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/godot-translation-guide/"><span data-lang="id">Panduan Godot &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="wolf" hidden>
+          <div class="eng-panel__name" lang="en">WOLF RPG Editor</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menangani arsip <code>Data.wolf</code> dan peta dengan perlindungan pengodean CP932/Jepang, keamanan kode kontrol, dan Bungkus Kata Otomatis.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan WOLF RPG &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="kirikiri" hidden>
+          <div class="eng-panel__name" lang="en">KiriKiri (.xp3)</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Membaca arsip <code>.xp3</code> tidak terenkripsi dan skrip <code>.ks</code> dengan perlindungan tag KAG, parameter makro, dan pengodean Shift-JIS.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan KiriKiri &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="tyrano" hidden>
+          <div class="eng-panel__name" lang="en">TyranoBuilder / TyranoScript</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menerjemahkan skenario <code>.ks</code> (termasuk build Electron <code>app.asar</code>) dengan perlindungan pembicara dan patch font sistem CSS.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/tyrano-translation-guide/"><span data-lang="id">Panduan Tyrano &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="gamemaker" hidden>
+          <div class="eng-panel__name" lang="en">GameMaker</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menerjemahkan tabel string <code>data.win</code>, pemasang NSIS, dan file pelokalan JSON/INI/TXT eksternal dengan pemulihan cadangan otomatis.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/gamemaker-translation-guide/"><span data-lang="id">Panduan GameMaker &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="twine" hidden>
+          <div class="eng-panel__name" lang="en">HTML / Twine</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menerjemahkan game HTML file-tunggal yang dibuat dengan <strong>SugarCube</strong> dan <strong>Harlowe</strong> sambil melindungi makro, variabel, dan tautan — ditambah pengeditan <code>.save</code> SugarCube.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/twine-translation-guide/"><span data-lang="id">Panduan Twine &rarr;</span></a>
+        </div>
+        <div class="eng-panel" data-eng-panel="more" hidden>
+          <div class="eng-panel__name" lang="en">QSP &middot; SRPG Studio &middot; Any Window OCR</div>
+          <div class="eng-panel__desc">
+            <span data-lang="id">Menyertakan pembaca asli QSP (<code>.qsp</code>/<code>.qsrc</code>) dan SRPG Studio (<code>data.dts</code>) — ditambah OCR Layar Langsung Windows 0 MB bawaan untuk game atau emulator lainnya.</span>
+          </div>
+          <a class="eng-panel__link" href="/id/supported-engines/"><span data-lang="id">Semua 18 mesin &rarr;</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="flight" aria-label="Transisi">
+    <p class="flight__caption">
+      <span data-lang="id">Satu penerjemah <span>&mdash;</span> 18 mesin <span>&mdash;</span> bahasa Anda</span>
+    </p>
+  </section>
+
+  <!-- ============ Overview (Basic & Patreon) ============ -->
+  <section class="apps" id="apps" aria-labelledby="apps-title">
+    <header class="apps__head reveal">
+      <p class="eyebrow">
+        <span data-lang="id">LEXI GAME TRANSLATOR <span>/</span> WINDOWS 10 &amp; 11 (64-BIT)</span>
+      </p>
+      <h2 id="apps-title">
+        <span data-lang="id">Mulai gratis, tingkatkan untuk studio penuh<em>.</em></span>
+      </h2>
+    </header>
+
+    <div class="apps__grid">
+      <article class="app reveal" aria-labelledby="app-1">
+        <div class="app__meta"><span>01</span><span><span data-lang="id">Basic (Gratis) &middot; 18 Mesin + AI Standar</span></span></div>
+        <h3 id="app-1">
+          <span data-lang="id">Basic — Mesin Gratis &amp; AI Standar</span>
+        </h3>
+        <p class="app__lede" data-lang="id">Terjemahkan di semua 18 mesin game menggunakan rantai bawaan Google + Microsoft Edge tanpa kunci (Bing/Yandex dengan kunci Anda sendiri), terjemahan CPU <strong>MTranServer</strong> offline tanpa GPU — ditambah <strong>AI Standar (Gratis)</strong> dengan kunci API Anda sendiri (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, OpenCode Go) atau 15 model lokal (Ollama, LM Studio, llama.cpp) dengan Mode Berpikir manual dan tanpa pembatasan. Juga mencakup impor karakter VNDB, Unreal Oodle <code>.pak</code>, font OS Unity 1-klik, Jembatan Papan Klip, OCR Windows 0 MB (Pindai Sekali), dan pratinjau Studio Gambar/simpan cepat tunggal.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="id">Harga</span></dt>
+            <dd><span data-lang="id">Gratis selamanya. Tanpa akun, tanpa masuk, tanpa batas baris, tanpa pembatasan AI.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="id">Mesin</span></dt>
+            <dd><span data-lang="id">18 mesin game, Autopilot &amp; Jembatan Langsung, MT Gratis + AI Standar, Jembatan Papan Klip &amp; OCR Pindai Sekali.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="id">Perlindungan</span></dt>
+            <dd><span data-lang="id">Cadangan otomatis, nama karakter, tag, patch font &amp; pemulihan cadangan gambar.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="id">Antarmuka</span></dt>
+            <dd><span data-lang="id">13 bahasa antarmuka (termasuk Arab kanan-ke-kiri &amp; Bahasa Indonesia), tema gelap &amp; terang.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+            <span data-lang="id">Unduh untuk Windows</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="more" href="#screens">
+            <span data-lang="id">Lihat demo &amp; layar</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://github.com/lexi-apps/lexi-renpy-translator/releases" target="_blank" rel="noopener">
+            <span data-lang="id">Yang baru</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="app reveal" aria-labelledby="app-2">
+        <div class="app__meta"><span>02</span><span><span data-lang="id">Lexi Pro &middot; Seumur Hidup Sekali Bayar atau Bulanan</span></span></div>
+        <h3 id="app-2">
+          <span data-lang="id">Lexi Pro — Mesin AI Studio, OCR Langsung &amp; Studio Gambar</span>
+        </h3>
+        <p class="app__lede" data-lang="id">Tingkatkan ke studio penuh dengan satu lisensi Lexi Pro Seumur Hidup sekali bayar (harga peluncuran $19.99, tanpa langganan) — atau pilih paket bulanan opsional ($6 / bulan di Patreon). Membuka <strong>Mesin AI Studio yang Dioptimalkan</strong> (caching prompt adaptif model, jalur adegan paralel, Context Bible JIT, perbaikan tahap kedua otomatis, pengaman lokal, kartu penghematan langsung &amp; perbandingan 10 baris), OCR Layar Langsung berkelanjutan bebas-genggam dengan RapidOCR HD lokal, serta Studio Gambar/CG massal penuh dengan penghapusan latar belakang LaMa AI lokal.</p>
+        <dl class="spec">
+          <div>
+            <dt><span data-lang="id">LEXI PRO (SEUMUR HIDUP)</span></dt>
+            <dd><span data-lang="id">$19.99 sekali bayar (harga peluncuran). 1 PC Windows, tanpa langganan. Kode instan di itch.io, Buy Me a Coffee, atau Patreon Shop.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="id">LEXI PRO (BULANAN)</span></dt>
+            <dd><span data-lang="id">$6 / bulan di Patreon. Fitur Pro yang sama dengan fleksibilitas bulanan; Lexi Supporter opsional ($4 / bulan) mendukung pengembangan.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="id">Uji coba</span></dt>
+            <dd><span data-lang="id">Uji coba gratis Lexi Pro 3 hari opsional tersedia satu kali per komputer — uji semua alat Pro terlebih dahulu.</span></dd>
+          </div>
+          <div>
+            <dt><span data-lang="id">Lisensi</span></dt>
+            <dd><span data-lang="id">Satu lisensi = satu komputer. Tempel kode aktivasi atau kunci bertanda tangan Anda langsung ke Lexi.</span></dd>
+          </div>
+        </dl>
+        <div class="app__actions">
+          <a class="btn btn--solid" href="#support">
+            <span data-lang="id">Lihat harga &amp; paket</span>
+            <span aria-hidden="true">&darr;</span>
+          </a>
+          <a class="more" href="https://www.patreon.com/cw/LexiApps" rel="noopener">
+            <span data-lang="id">Bulanan di Patreon</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="deep">
+
+  <!-- ============ A. Translator Deep Dive ============ -->
+  <section class="sec tr" id="screens" aria-labelledby="tr-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="id">01 <span>/</span> LEXI GAME TRANSLATOR <span>/</span> ALUR KERJA &amp; PAMERAN</span>
+        </p>
+        <h2 id="tr-title">
+          <span data-lang="id">Tiga klik untuk bermain<em>.</em></span>
+        </h2>
+        <p class="sec__lede" data-lang="id">Seret folder game atau <code>.exe</code> yang didukung. Lexi mendeteksi mesinnya, mengonfigurasi Autopilot &amp; patch font jika perlu, membuat cadangan terlebih dahulu, dan menerjemahkan dengan dukungan lanjut penuh.</p>
+      </header>
+
+      <h3 class="label" id="tr-how">
+        <span data-lang="id">Cara kerjanya</span>
+      </h3>
+      <ol class="steps" data-progress aria-labelledby="tr-how">
+        <li class="step">
+          <span class="step__n" aria-hidden="true">01</span>
+          <h4>
+            <span data-lang="id">Seret folder game atau .exe</span>
+          </h4>
+          <p data-lang="id">Lexi mendeteksi otomatis 18 mesin — Ren'Py, RPG Maker 2000–MZ, Unity, Unreal 4/5, Godot 3/4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker, dan SRPG Studio. <a href="/id/supported-engines/">Lihat semua mesin yang didukung</a>.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">02</span>
+          <h4>
+            <span data-lang="id">Pilih bahasa &amp; mesin</span>
+          </h4>
+          <p data-lang="id">Gunakan rantai Google + Edge gratis tanpa kunci atau AI Standar (Gratis) dengan kunci API / model lokal Anda langsung di Basic, atau beralih ke Mesin AI Studio yang Dioptimalkan di Lexi Pro. Autopilot menyiapkan jembatan Unity &amp; Unreal dan menambal font secara otomatis.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">03</span>
+          <h4>
+            <span data-lang="id">Terjemahkan &amp; mainkan</span>
+          </h4>
+          <p data-lang="id">Cadangan dibuat sebelum menulis. Nama karakter dan tag tetap terlindungi, proses yang terputus dapat dilanjutkan dari baris yang tepat, dan Anda dapat langsung menjalankan game dari Rak Game.</p>
+        </li>
+      </ol>
+
+      <h3 class="label" id="tr-video">
+        <span data-lang="id">Lihat cara kerjanya</span>
+      </h3>
+      <figure class="promo reveal">
+        <video muted loop playsinline preload="metadata" poster="/img/video/lexi_demo_poster.webp" width="1920" height="1080" aria-label="Video cuplikan Lexi Game Translator">
+          <source src="/img/video/lexi_demo_1080.mp4" type="video/mp4">
+        </video>
+        <figcaption>
+          <span data-lang="id">18 mesin, Autopilot &amp; Jembatan Langsung, Patch Font Otomatis, Perlindungan Nama, CPU MTranServer offline, dan 13 bahasa antarmuka.</span>
+        </figcaption>
+      </figure>
+
+      <h3 class="label" id="tr-compare">
+        <span data-lang="id">Sebelum &amp; sesudah — seret untuk membandingkan</span>
+      </h3>
+      <div class="compare reveal" data-compare style="--pos: 44%">
+        <div class="compare__tabs" role="tablist" aria-labelledby="tr-compare">
+          <button type="button" role="tab" id="cmp-tab-0" aria-selected="true" data-cmp-scene="jaen">
+            <span>01</span>
+            <b data-lang="id">Jepang &rarr; Inggris</b>
+          </button>
+          <button type="button" role="tab" id="cmp-tab-1" aria-selected="false" tabindex="-1" data-cmp-scene="ja">
+            <span>02</span>
+            <b data-lang="id">Font Jepang</b>
+          </button>
+          <button type="button" role="tab" id="cmp-tab-2" aria-selected="false" tabindex="-1" data-cmp-scene="ko">
+            <span>03</span>
+            <b data-lang="id">Font Korea</b>
+          </button>
+          <button type="button" role="tab" id="cmp-tab-3" aria-selected="false" tabindex="-1" data-cmp-scene="names">
+            <span>04</span>
+            <b data-lang="id">Perlindungan Nama</b>
+          </button>
+        </div>
+        <div class="compare__stage" role="slider" tabindex="0" aria-label="Penggeser perbandingan sebelum dan sesudah" aria-valuemin="0" aria-valuemax="100" aria-valuenow="44" data-cmp-stage>
+          <img class="compare__img compare__img--after" src="/img/compare/sonra_ja_en.webp" width="1600" height="900" decoding="async" draggable="false" alt="Novel visual Jepang diterjemahkan rapi ke bahasa Inggris dengan nama Rose dilindungi" data-cmp-after>
+          <img class="compare__img compare__img--before" src="/img/compare/once_ja_en.webp" width="1600" height="900" decoding="async" draggable="false" alt="Adegan novel visual Jepang asli sebelum diterjemahkan dengan Lexi" data-cmp-before>
+          <div class="compare__badges" aria-hidden="true">
+            <span class="compare__badge compare__badge--before" data-cmp-badge-before>
+              <span data-lang="id">Sebelum — Bahasa Jepang Asli</span>
+            </span>
+            <span class="compare__badge compare__badge--after" data-cmp-badge-after>
+              <span data-lang="id">Dengan Lexi — Bahasa Inggris Alami</span>
+            </span>
+          </div>
+          <div class="compare__divider" aria-hidden="true">
+            <span class="compare__handle">
+              <span class="compare__chev">&#8249;</span>
+              <span class="compare__chev">&#8250;</span>
+            </span>
+          </div>
+        </div>
+        <p class="compare__cap">
+          <span data-lang="id">Klik dan seret melintasi gambar (atau gunakan tombol panah) — tangkapan layar penuh 1920&times;1080 di dalam game.</span>
+        </p>
+      </div>
+
+      <h3 class="label" id="tr-cards">
+        <span data-lang="id">Pameran fitur — klik kartu mana saja untuk memperbesar</span>
+      </h3>
+      <div class="cards reveal" role="group" aria-label="Kartu fitur Lexi Game Translator">
+        <a class="card card--wide" href="/img/cards/card-hero.webp" data-lightbox><img src="/img/cards/card-hero.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Satu penerjemah, 18 mesin game yang didukung dengan deteksi otomatis"></a>
+        <a class="card card--wide" href="/img/cards/card-autopilot.webp" data-lightbox><img src="/img/cards/card-autopilot.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Autopilot dan Jembatan Langsung untuk Unity dan Unreal dengan pengaturan plugin dan font otomatis"></a>
+        <a class="card" href="/img/cards/card-workflow.webp" data-lightbox><img src="/img/cards/card-workflow.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Tiga klik untuk bermain: seret folder, pantau progres langsung, mainkan dalam bahasa Anda"></a>
+        <a class="card" href="/img/cards/card-fonts.webp" data-lightbox><img src="/img/cards/card-fonts.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Huruf asli, bukan kotak: patch font otomatis untuk aksara Turki, Sirilik, Jepang, Korea, Thai, dan Hindi"></a>
+        <a class="card" href="/img/cards/card-names.webp" data-lightbox><img src="/img/cards/card-names.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Nama tetap nama: nama karakter dan tag game tetap terlindungi selama penerjemahan"></a>
+        <a class="card" href="/img/cards/card-languages.webp" data-lightbox><img src="/img/cards/card-languages.webp" width="1600" height="900" loading="lazy" decoding="async" alt="13 bahasa antarmuka aplikasi termasuk UI Arab kanan-ke-kiri asli dan Bahasa Indonesia, ditambah terjemahan ke 30+ bahasa"></a>
+        <a class="card" href="/img/cards/card-themes.webp" data-lightbox><img src="/img/cards/card-themes.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Tema gelap dan terang kontras tinggi, pemeriksaan kualitas langsung, editor baris, ekspor CSV, dan ZIP patch 1-klik"></a>
+        <a class="card" href="/img/cards/card-safe.webp" data-lightbox><img src="/img/cards/card-safe.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Gratis untuk memulai, aman secara desain: mesin gratis tak terbatas, cadangan otomatis, memori terjemahan, dan AI opsional dengan batas biaya"></a>
+        <a class="card" href="/img/cards/card_09_save_editor.webp" data-lightbox><img src="/img/cards/card_09_save_editor.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Editor Save bawaan untuk RPG Maker, Ren&#x27;Py bebas-RCE, Twine SugarCube (file .save yang diekspor), Godot, dan GameMaker dengan cadangan otomatis SHA-256"></a>
+        <a class="card" href="/img/cards/card_10_power_pack_referral.webp" data-lightbox><img src="/img/cards/card_10_power_pack_referral.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Sub-tab horizontal, Ollama lokal di Jaring Pengaman Ren&#x27;Py, Pemindai Konsistensi Istilah 18-mesin, dan hadiah Pro Undang Teman"></a>
+      </div>
+
+      <h3 class="label" id="tr-screens">
+        <span data-lang="id">Tampilan aplikasi layar demi layar — klik gambar untuk memperbesar</span>
+      </h3>
+      <div class="viewer reveal" data-viewer>
+        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
+          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true"><span>01</span><b data-lang="id" style="font-weight:inherit">Ringkasan</b></button>
+          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1"><span>02</span><b data-lang="id" style="font-weight:inherit">Autopilot</b></button>
+          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1"><span>03</span><b data-lang="id" style="font-weight:inherit">Pindai game</b></button>
+          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1"><span>04</span><b data-lang="id" style="font-weight:inherit">Mesin &amp; AI</b></button>
+          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1"><span>05</span><b data-lang="id" style="font-weight:inherit">Kualitas &amp; editor</b></button>
+          <button type="button" role="tab" id="shot-tab-6" aria-controls="shot-6" aria-selected="false" tabindex="-1"><span>06</span><b data-lang="id" style="font-weight:inherit">Tema terang</b></button>
+          <button type="button" role="tab" id="shot-tab-7" aria-controls="shot-7" aria-selected="false" tabindex="-1"><span>07</span><b data-lang="id" style="font-weight:inherit">Arab RTL</b></button>
+          <button type="button" role="tab" id="shot-tab-8" aria-controls="shot-8" aria-selected="false" tabindex="-1"><span>08</span><b data-lang="id" style="font-weight:inherit">Multi-mesin</b></button>
+          <button type="button" role="tab" id="shot-tab-9" aria-controls="shot-9" aria-selected="false" tabindex="-1"><span>09</span><b data-lang="id" style="font-weight:inherit">Editor Save</b></button>
+          <button type="button" role="tab" id="shot-tab-10" aria-controls="shot-10" aria-selected="false" tabindex="-1"><span>10</span><b data-lang="id" style="font-weight:inherit">Undangan &amp; Pro</b></button>
+          <button type="button" role="tab" id="shot-tab-11" aria-controls="shot-11" aria-selected="false" tabindex="-1"><span>11</span><b data-lang="id" style="font-weight:inherit">JoiPlay &amp; QR</b></button>
+          <button type="button" role="tab" id="shot-tab-12" aria-controls="shot-12" aria-selected="false" tabindex="-1"><span>12</span><b data-lang="id" style="font-weight:inherit">Subtitel Whisper</b></button>
+          <button type="button" role="tab" id="shot-tab-13" aria-controls="shot-13" aria-selected="false" tabindex="-1"><span>13</span><b data-lang="id" style="font-weight:inherit">TM Fuzzy &amp; Regex</b></button>
+          <button type="button" role="tab" id="shot-tab-14" aria-controls="shot-14" aria-selected="false" tabindex="-1"><span>14</span><b data-lang="id" style="font-weight:inherit">F10 &amp; Galeri</b></button>
+        </div>
+        <div class="viewer__frame frame">
+          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
+            <a class="shot__link" href="/img/translator/01-overview.webp" data-lightbox><img src="/img/translator/01-overview.webp" width="2160" height="1350" decoding="async" alt="Layar Ringkasan Lexi Game Translator dengan pratinjau langsung, cadangan, dan Rak Game"></a>
+            <figcaption><span><span data-lang="id">Gbr. 01 / 14</span></span><b data-lang="id" style="font-weight:inherit">Ringkasan — pratinjau langsung, sampul game adaptif, cadangan &amp; Rak Game</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
+            <a class="shot__link" href="/img/translator/02-autopilot.webp" data-lightbox><img src="/img/translator/02-autopilot.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Layar Autopilot Unreal Engine siap dengan Jembatan Langsung dan patch font otomatis"></a>
+            <figcaption><span><span data-lang="id">Gbr. 02 / 14</span></span><b data-lang="id" style="font-weight:inherit">Autopilot — pengaturan Unity &amp; Unreal, Jembatan Langsung &amp; patch font otomatis</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
+            <a class="shot__link" href="/img/translator/03-scan.webp" data-lightbox><img src="/img/translator/03-scan.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Layar Pindai game Lexi Game Translator yang menampilkan jumlah file dan baris"></a>
+            <figcaption><span><span data-lang="id">Gbr. 03 / 14</span></span><b data-lang="id" style="font-weight:inherit">Pindai game — periksa file, pembicara, dan kecocokan memori sebelum menerjemahkan</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
+            <a class="shot__link" href="/img/translator/04-engines-ai.webp" data-lightbox><img src="/img/translator/04-engines-ai.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Layar pengaturan terjemahan yang menampilkan mesin gratis bawaan dan preset AI 1-klik"></a>
+            <figcaption><span><span data-lang="id">Gbr. 04 / 14</span></span><b data-lang="id" style="font-weight:inherit">Mesin &amp; AI — rantai bawaan gratis ditambah preset AI cloud &amp; lokal 1-klik</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
+            <a class="shot__link" href="/img/translator/05-editor-qa.webp" data-lightbox><img src="/img/translator/05-editor-qa.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Pemeriksaan kualitas dan editor baris bawaan dengan Terjemahkan ulang masalah dan impor/ekspor CSV"></a>
+            <figcaption><span><span data-lang="id">Gbr. 05 / 14</span></span><b data-lang="id" style="font-weight:inherit">Kualitas &amp; editor — saring masalah, terjemahkan ulang masalah, edit baris &amp; ekspor CSV</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-6" role="tabpanel" aria-labelledby="shot-tab-6">
+            <a class="shot__link" href="/img/translator/06-themes.webp" data-lightbox><img src="/img/translator/06-themes.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Tema terang kontras tinggi Paper Light di Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="id">Gbr. 06 / 14</span></span><b data-lang="id" style="font-weight:inherit">Tema — tema terang &amp; gelap kontras tinggi dengan palet sampul game adaptif</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-7" role="tabpanel" aria-labelledby="shot-tab-7">
+            <a class="shot__link" href="/img/translator/07-arabic-rtl.webp" data-lightbox><img src="/img/translator/07-arabic-rtl.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Antarmuka Arab kanan-ke-kiri asli di Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="id">Gbr. 07 / 14</span></span><b data-lang="id" style="font-weight:inherit">Arab RTL — antarmuka kanan-ke-kiri asli penuh di antara 13 bahasa UI bawaan</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-8" role="tabpanel" aria-labelledby="shot-tab-8">
+            <a class="shot__link" href="/img/translator/08-multi-engine.webp" data-lightbox><img src="/img/translator/08-multi-engine.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Game RPG Maker MZ terdeteksi otomatis dengan UI rapi di Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="id">Gbr. 08 / 14</span></span><b data-lang="id" style="font-weight:inherit">Deteksi multi-mesin — RPG Maker MZ terdeteksi otomatis dengan kontrol yang rapi</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-9" role="tabpanel" aria-labelledby="shot-tab-9">
+            <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox><img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Editor Save bawaan dengan slot save RPG Maker MZ, statistik yang dapat diedit, cadangan SHA-256, dan kontrol Konsol Pengembang Ren&#x27;Py"></a>
+            <figcaption><span><span data-lang="id">Gbr. 09 / 14</span></span><b data-lang="id" style="font-weight:inherit">Editor Save — RPG Maker (termasuk 2000/2003), Ren'Py 7/8 bebas-RCE, JSON/ES3 Unity polos, Twine, Godot &amp; GameMaker</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-10" role="tabpanel" aria-labelledby="shot-tab-10">
+            <a class="shot__link" href="/img/guides/15_referral_and_license.webp" data-lightbox><img src="/img/guides/15_referral_and_license.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Layar Tentang yang menampilkan kartu Lisensi serta progres dan tombol klaim Undang Teman dan Dapatkan Lexi Pro"></a>
+            <figcaption><span><span data-lang="id">Gbr. 10 / 14</span></span><b data-lang="id" style="font-weight:inherit">Undang Teman &amp; Lisensi — saluran pembayaran Pro Seumur Hidup &amp; hadiah undangan teman</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-11" role="tabpanel" aria-labelledby="shot-tab-11">
+            <a class="shot__link" href="/img/guides/17_joiplay_qr.webp" data-lightbox><img src="/img/guides/17_joiplay_qr.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Pengekspor paket JoiPlay Android dan transfer kode QR Wi-Fi lokal sekali pakai di Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="id">Gbr. 11 / 14</span></span><b data-lang="id" style="font-weight:inherit">JoiPlay Android &amp; QR Wi-Fi — kemas game RPG Maker / Ren'Py terjemahan dan kirim ke ponsel Anda (Pro)</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-12" role="tabpanel" aria-labelledby="shot-tab-12">
+            <a class="shot__link" href="/img/guides/18_whisper_subtitles.webp" data-lightbox><img src="/img/guides/18_whisper_subtitles.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Pembuat subtitel audio dan video Whisper lokal dengan FFmpeg di Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="id">Gbr. 12 / 14</span></span><b data-lang="id" style="font-weight:inherit">Subtitel Whisper Lokal — transkripsi &amp; terjemahkan video/audio game menjadi .srt secara offline (Pro)</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-13" role="tabpanel" aria-labelledby="shot-tab-13">
+            <a class="shot__link" href="/img/guides/19_fuzzy_tm_regex.webp" data-lightbox><img src="/img/guides/19_fuzzy_tm_regex.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Saran Memori Terjemahan Fuzzy dan Cari &amp; Ganti Regex aman-tag di Lexi Game Translator"></a>
+            <figcaption><span><span data-lang="id">Gbr. 13 / 14</span></span><b data-lang="id" style="font-weight:inherit">TM Fuzzy &amp; Regex — saran kemiripan 3-gram (&ge;85%) &amp; Cari &amp; Ganti Regex editor aman-tag (Pro)</b></figcaption>
+          </figure>
+          <figure class="shot" id="shot-14" role="tabpanel" aria-labelledby="shot-tab-14">
+            <a class="shot__link" href="/img/guides/20_rpgm_f10_renpy_gallery.webp" data-lightbox><img src="/img/guides/20_rpgm_f10_renpy_gallery.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Templat Save Cepat bersama Pembantu F10 RPG Maker JS murni dan pembuka Galeri Ren&#x27;Py yang dapat dikembalikan"></a>
+            <figcaption><span><span data-lang="id">Gbr. 14 / 14</span></span><b data-lang="id" style="font-weight:inherit">Templat Save Cepat, Pembantu F10 RPG Maker &amp; Galeri Ren'Py — alat bantu pemain yang dapat dikembalikan (Pro)</b></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <h3 class="label" id="inside">
+        <span data-lang="id">Apa saja di dalamnya</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="inside">
+        <div><dt><span data-lang="id">18 Mesin</span></dt><dd><span data-lang="id">Ren'Py, RPG Maker (2000/2003, XP, VX, VX Ace, MV, MZ), Unity (Mono/IL2CPP), Unreal 4 &amp; 5, Godot 3 &amp; 4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker, dan SRPG Studio.</span></dd></div>
+        <div><dt><span data-lang="id">Autopilot</span></dt><dd><span data-lang="id">Pengaturan plugin otomatis dan Jembatan Langsung untuk game Unity dan Unreal — tanpa mencari folder atau memasang plugin secara manual.</span></dd></div>
+        <div><dt><span data-lang="id">OCR Langsung</span></dt><dd><span data-lang="id">Terjemahkan game, emulator, atau jendela apa saja di layar dengan overlay subtitel transparan yang dapat diseret dan tidak mencuri fokus (siap multi-monitor &amp; DPI campuran, pintasan global <code>Alt+Shift+T/C/R/L/O</code>). OCR Windows 0 MB bawaan (Pindai Sekali) gratis selamanya di Basic; Lexi Pro menambahkan pemantauan otomatis berkelanjutan bebas-genggam dengan stabilisasi efek ketik serta paket RapidOCR HD lokal terverifikasi SHA-256 opsional untuk font bergaya dan CJK.</span></dd></div>
+        <div><dt><span data-lang="id">Studio Gambar</span></dt><dd><span data-lang="id">Terjemahkan teks yang tertanam di menu, layar judul, papan tanda, dan CG pada gambar lepas (<code>.png</code>, <code>.jpg</code>, <code>.webp</code>, <code>.bmp</code>), arsip Ren'Py <code>.rpa</code> (keluaran aman <code>game/tl/&lt;lang&gt;/</code>), RPG Maker terenkripsi <code>.rpgmvp</code>/<code>.png_</code> &amp; <code>package.nw</code>, SRPG <code>.srk</code>, atau folder mandiri mana pun. Pemindaian, pengeditan blok teks, pratinjau langsung (termasuk penghapusan latar belakang LaMa AI lokal), simpan cepat satu gambar, dan cadangan/pemulihan byte-demi-byte gratis di Basic; Lexi Pro membuka penyimpanan LaMa AI permanen dan terjemahan massal seluruh folder, termasuk dalam patch <code>.zip</code> yang dapat dibagikan.</span></dd></div>
+        <div><dt><span data-lang="id">Papan Klip</span></dt><dd><span data-lang="id">Menangkap teks yang disalin ke papan klip Windows secara otomatis oleh hook teks eksternal dan menampilkan terjemahan langsung di overlay transparan — gratis selamanya di Basic.</span></dd></div>
+        <div><dt><span data-lang="id">Font Otomatis</span></dt><dd><span data-lang="id">Patch font otomatis untuk Ren'Py, Unreal Engine (font sistem otomatis Latin, Sirilik, Korea, Jepang, Tionghoa &amp; Arab <code>.ttf</code>/<code>.ttc</code> atau pemilih font kustom), dan Unity TextMeshPro / UI klasik (<strong>font sistem OS Windows 1-klik</strong>, cadangan SIL OFL berdasarkan versi, atau <code>.sdf</code>/<code>.bundle</code>/<code>.ttf</code>/<code>.otf</code> lokal + cadangan konfigurasi SHA-256).</span></dd></div>
+        <div><dt><span data-lang="id">Bungkus Kata &amp; DB</span></dt><dd><span data-lang="id"><strong>Bungkus Kata Otomatis</strong> opsional yang memahami tag/CJK/potret (RPG Maker &amp; WOLF RPG) mencegah teks meluap dari kotak pesan, sementara <strong>Glosarium 2-Tahap Berbasis Database</strong> (semua 6 edisi RPG Maker) menerjemahkan item, mantra, senjata, dan kelas terlebih dahulu agar dialog peta tetap konsisten — gratis di Basic.</span></dd></div>
+        <div><dt><span data-lang="id">Format Terpaket</span></dt><dd><span data-lang="id">Pembaca bawaan langsung untuk arsip <code>.pak</code> Unreal terkompresi <strong>Oodle &amp; Zstd</strong> yang tidak terenkripsi (pekerja terisolasi crash + pemilih DLL Oodle 1-klik menggunakan DLL <code>oo2core</code> game/lokal Anda), kontainer <code>.exe</code> tunggal RPG Maker <strong>Enigma Virtual Box (EVB)</strong>, NW.js <code>package.nw</code>, <code>.rgss*</code>, <code>.rpa</code>, <code>.pck</code>, <code>.asar</code>, <code>.wolf</code>, <code>.xp3</code>, dan paket NSIS GameMaker — gratis di Basic.</span></dd></div>
+        <div><dt><span data-lang="id">MTran &amp; Ollama</span></dt><dd><span data-lang="id">Terjemahkan 100% offline dengan <strong>MTranServer</strong> (penerjemah cepat khusus CPU, tanpa perlu GPU — bawa sendiri atau pasang GitHub 1-klik) atau <strong>katalog Ollama Lokal 15-model yang menyesuaikan perangkat keras</strong> (termasuk <strong>HY-MT1.5</strong>, <strong>TranslateGemma</strong> &amp; model kustom <code>hf.co/...</code>) dengan deteksi VRAM 64-bit NVIDIA/AMD/Intel dan Antrean Massal — gratis di Basic. <a href="/id/ai-ollama-setup-guide/">Panduan CPU Offline &amp; Ollama</a>.</span></dd></div>
+        <div><dt><span data-lang="id">Nama &amp; VNDB</span></dt><dd><span data-lang="id">Nama karakter, label pembicara, variabel, dan tag markup tetap terlindungi — ditambah <strong>impor karakter &amp; gender VNDB</strong> bebas spoiler 1-klik opsional untuk novel visual (gratis di Basic).</span></dd></div>
+        <div><dt><span data-lang="id">Glosarium</span></dt><dd><span data-lang="id">Glosarium konteks dan Context Bible offline untuk mengunci istilah, nama tempat, dan catatan pembicara sepanjang permainan Anda.</span></dd></div>
+        <div><dt><span data-lang="id">Rak Game</span></dt><dd><span data-lang="id">Simpan game terbaru agar tetap rapi dengan gambar sampul, palet warna adaptif, terjemahan tersimpan, dan peluncuran 1-klik.</span></dd></div>
+        <div><dt><span data-lang="id">Cadangan</span></dt><dd><span data-lang="id">Snapshot otomatis terverifikasi sebelum apa pun ditulis ke folder game Anda (dengan cadangan asli pertama terkunci otomatis) dan pemulihan 1-klik kapan saja.</span></dd></div>
+        <div><dt><span data-lang="id">Editor &amp; QA</span></dt><dd><span data-lang="id">Pemeriksaan kualitas bawaan, Terjemahkan Ulang Masalah 1-klik, editor baris langsung, impor/ekspor CSV, patch <code>.zip</code> dapat dibagikan 1-klik, subtitel <code>.srt</code>/<code>.vtt</code> yang ada, mod Ren'Py, dan antrean massal gratis. Lexi Pro menambahkan <strong>Cari &amp; Ganti Regex</strong> yang aman tag &amp; ReDoS serta <strong>Memori Terjemahan Fuzzy (&ge;85%)</strong>.</span></dd></div>
+        <div><dt><span data-lang="id">Subtitel (Whisper)</span></dt><dd><span data-lang="id">Buat dan terjemahkan subtitel <code>.srt</code> secara offline langsung dari video dan klip suara game (<code>.mp4</code>, <code>.webm</code>, <code>.ogv</code>, <code>.mkv</code>, <code>.mp3</code>, <code>.ogg</code>, <code>.wav</code>, <code>.flac</code>) menggunakan <strong>Whisper + FFmpeg</strong> lokal terverifikasi SHA-256 opsional dengan <code>large-v3-turbo</code>, pemotongan otomatis 5 menit untuk video panjang, dan antrean massal seluruh folder (Lexi Pro; menerjemahkan file <code>.srt</code>/<code>.vtt</code> yang sudah ada gratis di Basic). <a href="/id/game-video-audio-subtitle-guide/">Panduan subtitel</a>.</span></dd></div>
+        <div><dt><span data-lang="id">JoiPlay Android</span></dt><dd><span data-lang="id">Ekspor game RPG Maker dan Ren'Py terjemahan sebagai paket <strong>JoiPlay <code>.zip</code></strong> siap main dan kirim langsung ke ponsel Anda melalui Wi-Fi lokal dengan <strong>kode QR</strong> token sekali pakai (Lexi Pro). <a href="/id/joiplay-android-translation-guide/">Panduan JoiPlay Android</a>.</span></dd></div>
+        <div><dt><span data-lang="id">Memori</span></dt><dd><span data-lang="id">Memori terjemahan bawaan dan terjemahan tersimpan menggunakan ulang baris yang ada secara otomatis — saat game diperbarui, hanya baris baru atau yang berubah yang diterjemahkan.</span></dd></div>
+        <div><dt><span data-lang="id">Mesin &amp; AI</span></dt><dd><span data-lang="id">Basic mencakup rantai bawaan tanpa kunci (Google + Microsoft Edge), Bing/Yandex dengan kunci Anda sendiri, dan <strong>AI Standar (Gratis)</strong> (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, Mistral, OpenRouter, Cerebras, OpenCode Go, Ollama, LM Studio, llama.cpp) dengan Mode Berpikir manual dan batas biaya ketat. Lexi Pro menambahkan <strong>Mesin AI Studio yang Dioptimalkan</strong> (caching prompt adaptif model, jalur adegan paralel, Context Bible JIT, perbaikan tahap kedua otomatis, pengaman server lokal, kartu penghematan langsung &amp; perbandingan 10 baris).</span></dd></div>
+        <div><dt><span data-lang="id">13 Bahasa UI</span></dt><dd><span data-lang="id">13 bahasa antarmuka (EN, TR, AR dengan RTL penuh, RU, ZH, JA, ES, PT-BR, DE, FR, KO, PL, dan Bahasa Indonesia) serta terjemahan ke 30+ bahasa target.</span></dd></div>
+        <div><dt><span data-lang="id">Editor Save</span></dt><dd><span data-lang="id">Editor Save &amp; Alat Pemain bawaan untuk RPG Maker (MV/MZ/VX Ace/VX/XP &amp; 2000/2003 <code>Save*.lsd</code>), Ren'Py 7/8 bebas-RCE (objek bersarang &amp; <code>persistent</code> + Konsol Pengembang, pembuka Rollback &amp; Skip), JSON/ES3 Unity tidak terenkripsi, Twine SugarCube (<code>.save</code>), Godot &amp; GameMaker, dengan cadangan SHA-256. Lexi Pro menambahkan <strong>Templat Save Cepat</strong> sekali klik, Bandingkan Save, Katalog Inventaris Bernama DB, <a href="/id/rpg-maker-cheat-menu-guide/">Pembantu F10 RPG Maker</a> JS murni, dan <a href="/id/renpy-unlock-gallery-guide/">Pembuka Galeri Ren'Py</a> yang dapat dikembalikan. <a href="/id/save-editor-guide/">Panduan Editor Save</a>.</span></dd></div>
+        <div><dt><span data-lang="id">Jaring Pengaman</span></dt><dd><span data-lang="id">Jaring Pengaman Ren'Py di dalam game menangkap baris yang dibuat secara dinamis saat runtime dan menerjemahkannya langsung melalui Google online gratis atau <strong>Ollama Lokal</strong> offline (tanpa batas laju; berlaku pada terjemahan atau patch berikutnya), ditambah sub-tab horizontal di Alat, Glosarium, dan Cadangan &amp; Memori.</span></dd></div>
+        <div><dt><span data-lang="id">Pro Undangan</span></dt><dd><span data-lang="id">Bagikan kode atau tautan undangan Anda di bawah <strong>Tentang &rarr; Undangan</strong>: setiap 3 teman yang memasukkan kode Anda memberi Anda +1 hari Lexi Pro, dan +1 hari lagi setelah ketiganya memindai game dan menggunakan Lexi selama 3 menit (hingga 5 hari dalam periode 30 hari; klaim di dalam aplikasi). Setiap teman mendapat +1 hari Lexi Pro satu kali, setelah pemindaian pertamanya.</span></dd></div>
+        <div><dt><span data-lang="id">Tema</span></dt><dd><span data-lang="id">Tema gelap adaptif, tema terang kontras tinggi Paper &amp; Daylight, dan latar belakang wallpaper kustom.</span></dd></div>
+      </dl>
+
+      <h3 class="label" id="sysreq">
+        <span data-lang="id">Persyaratan sistem</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="sysreq">
+        <div>
+          <dt><span data-lang="id">Sistem operasi</span></dt>
+          <dd><span data-lang="id">Windows 10 atau 11, 64-bit.</span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="id">Internet</span></dt>
+          <dd><span data-lang="id">Diperlukan untuk mesin terjemahan online (Google + Microsoft Edge tanpa kunci, Bing/Yandex berbasis kunci, dan AI cloud). AI lokal dengan Ollama, LM Studio, atau llama.cpp berjalan offline di komputer Anda sendiri. <a href="/lexi-game-translator/privacy">Kebijakan Privasi</a></span></dd>
+        </div>
+        <div>
+          <dt><span data-lang="id">Kunci API</span></dt>
+          <dd><span data-lang="id">Tidak diperlukan untuk mesin gratis default (Google + Microsoft Edge) atau AI lokal. Hanya diperlukan jika Anda memilih Bing, Yandex, atau penyedia AI cloud (gratis di Basic dengan kunci Anda sendiri).</span></dd>
+        </div>
+      </dl>
+
+      <h3 class="label" id="tr-problems">
+        <span data-lang="id">Masalah umum, dan posisi Lexi</span>
+      </h3>
+      <dl class="index reveal" aria-labelledby="tr-problems">
+        <div><dt><span data-lang="id">Tag rusak</span></dt><dd><span data-lang="id">Dilindungi di semua mesin. Tag markup atau variabel yang rusak ditandai oleh pemeriksaan kualitas dan dicoba ulang secara otomatis.</span></dd></div>
+        <div><dt><span data-lang="id">Nama ikut diterjemahkan</span></dt><dd><span data-lang="id">Nama karakter terdeteksi dan dikunci otomatis sehingga nama seperti Rose tetap menjadi Rose dan tidak berubah menjadi bunga.</span></dd></div>
+        <div><dt><span data-lang="id">Kotak kosong</span></dt><dd><span data-lang="id">Patch font otomatis menyediakan font bawaan yang kompatibel untuk aksara Latin beraksen Turki dan Eropa, Sirilik, Yunani, Vietnam, Arab/Ibrani, CJK, Thai, dan Hindi.</span></dd></div>
+        <div><dt><span data-lang="id">Mesin kompleks</span></dt><dd><span data-lang="id">Autopilot menangani pengaturan BepInEx/XUnity dan UE4SS untuk game Unity dan Unreal, sementara mesin yang lebih sederhana mempertahankan UI bersih tanpa kerumitan plugin.</span></dd></div>
+        <div><dt><span data-lang="id">Proses terputus</span></dt><dd><span data-lang="id">Progres disimpan terus-menerus; menghentikan atau menutup di tengah jalan memungkinkan Anda melanjutkan dari baris yang tepat nanti.</span></dd></div>
+        <div><dt><span data-lang="id">Catatan jujur</span></dt><dd><span data-lang="id">Kualitas terjemahan otomatis bervariasi menurut mesin, struktur game, dan pasangan bahasa — editor bawaan selalu siap kapan pun Anda ingin menyempurnakan baris.</span></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ B. Plans ============ -->
+  <section class="sec plans" id="support" aria-labelledby="plans-title">
+    <div class="wrap">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="id">PAKET <span>/</span> LEXI GAME TRANSLATOR</span>
+        </p>
+        <h2 id="plans-title">
+          <span data-lang="id">Paket, baris demi baris<em>.</em></span>
+        </h2>
+      </header>
+
+      <div class="ledger reveal" role="table" aria-labelledby="plans-title" data-progress>
+        <div class="ledger__row ledger__row--head" role="row">
+          <span class="ledger__k" role="columnheader"><span class="vh"><span data-lang="id">Item</span></span></span>
+          <span role="columnheader"><b><span data-lang="id">Basic</span></b><i><span data-lang="id">Gratis selamanya</span></i></span>
+          <span role="columnheader"><b lang="en">Lexi Pro</b><i><span data-lang="id">$19.99 sekali bayar</span></i></span>
+          <span role="columnheader"><b><span data-lang="id">Pro Bulanan</span></b><i>$6 / <span data-lang="id">bulan</span></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Penagihan &amp; akses</span></span>
+          <span role="cell"><span data-lang="id">Tanpa akun, tanpa masuk</span></span>
+          <span role="cell"><span data-lang="id">Kunci Seumur Hidup (1 PC, tanpa langganan)</span></span>
+          <span role="cell"><span data-lang="id">Keanggotaan Patreon</span></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">18 mesin game, Autopilot &amp; Jembatan Langsung</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Mesin terjemahan otomatis gratis tak terbatas (Google + Edge; Bing/Yandex dengan kunci sendiri)</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Patch Font Otomatis, Perlindungan Nama, Glosarium &amp; Context Bible</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Editor baris, QA, Terjemahkan Ulang Masalah, CSV, Patch .zip &amp; Cadangan</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">OCR Windows 0 MB (Pindai Sekali), Overlay Transparan &amp; Jembatan Papan Klip</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Studio Gambar: pindai, edit, pratinjau LaMa langsung, simpan cepat tunggal &amp; pulihkan</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">OCR Layar Langsung Pro: pantau otomatis bebas-genggam &amp; RapidOCR HD lokal</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Studio Gambar/CG Penuh: simpan dengan penghapusan LaMa AI lokal &amp; massal seluruh folder</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">AI Standar (Gratis) &amp; CPU Offline (MTranServer, kunci API sendiri: OpenAI, Gemini Direct, Claude, DeepSeek, Groq, OpenCode Go, atau 15 model lokal Ollama / LM Studio / llama.cpp)</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Mesin AI Studio yang Dioptimalkan (prefix caching, jalur adegan paralel, Context Bible JIT, perbaikan tahap ke-2 otomatis, pengaman lokal &amp; bandingkan 10-baris)</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Bungkus Kata Otomatis, Glosarium DB 2-Tahap, Impor Karakter VNDB, Unreal Oodle &amp; Zstd .pak, RPG Maker EVB, Font OS Unity 1-Klik &amp; Antrean Massal Ollama Lokal</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Editor Save Bawaan (RPG Maker termasuk 2000/2003, Ren'Py 7/8 bersarang &amp; persistent bebas-RCE, JSON/ES3 Unity polos, Twine, Godot, GameMaker), Alat Dev Ren'Py &amp; Jaring Pengaman Ollama Lokal</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Templat Save Cepat Pro, Bandingkan Save, Katalog Inventaris DB, Pembantu F10 RPG Maker JS Murni &amp; Pembuka Galeri Ren'Py yang Dapat Dikembalikan</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Subtitel Whisper Lokal (large-v3-turbo, pemotongan otomatis 5-mnt &amp; folder massal), TM Fuzzy Penuh (&ge;85%), Cari &amp; Ganti Regex Editor &amp; Konsistensi Istilah Penuh (Basic mencakup pratinjau 3-sampel)</span></span>
+          <span role="cell"><span data-lang="id">Pratinjau</span></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Pengekspor .zip JoiPlay Android &amp; Transfer Kode QR Wi-Fi Lokal Sekali Pakai</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Sembunyikan baris kredit &ldquo;Diterjemahkan dengan Lexi&rdquo; di dalam game</span></span>
+          <span role="cell"><i class="no" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+          <span role="cell"><i class="yes" aria-hidden="true"></i></span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Hadiah undangan (3 teman = +1h, +1h setelah aktif; batas pengundang 5h / 30h; tiap teman +1h sekali)</span></span>
+          <span role="cell"><span data-lang="id">Termasuk</span></span>
+          <span role="cell">&mdash;</span>
+          <span role="cell">&mdash;</span>
+        </div>
+        <div class="ledger__row" role="row">
+          <span class="ledger__k" role="rowheader"><span data-lang="id">Uji coba gratis Lexi Pro 3 hari (sekali per PC; Basic tetap terbuka setelahnya)</span></span>
+          <span role="cell"><span data-lang="id">Termasuk</span></span>
+          <span role="cell"><span data-lang="id">Termasuk</span></span>
+          <span role="cell"><span data-lang="id">Termasuk</span></span>
+        </div>
+      </div>
+
+      <div class="plans__foot reveal">
+        <ul class="notes">
+          <li><span data-lang="id"><strong>Lexi Pro Seumur Hidup (harga peluncuran $19.99):</strong> pembayaran sekali untuk 1 PC Windows tanpa langganan bulanan. Tersedia melalui <a href="https://lexiapps.itch.io/lexi-pro-lifetime" target="_blank" rel="noopener">itch.io</a> (kunci aktivasi instan), <a href="https://buymeacoffee.com/lexiapps/e/603903" target="_blank" rel="noopener">Buy Me a Coffee</a>, <a href="https://www.patreon.com/LexiApps/posts/lexi-pro-one-176639487" target="_blank" rel="noopener">Patreon Shop</a>, atau <strong>Kripto langsung</strong> (USDT, USDC, BTC, LTC, SOL, TON &amp; lainnya — dengan harga regional otomatis dan pengiriman kode instan).</span></li>
+          <li><span data-lang="id"><strong>Paket Patreon opsional:</strong> Lexi Pro Bulanan ($6 / bulan) membuka fitur Pro yang sama; Lexi Supporter ($4 / bulan) mendukung pengembangan berkelanjutan (tanpa fitur tambahan).</span></li>
+          <li><span data-lang="id">Satu lisensi = satu komputer. Uji coba gratis Lexi Pro 3 hari opsional tersedia satu kali per komputer, dan Basic tidak pernah terkunci saat uji coba atau keanggotaan berakhir.</span></li>
+          <li><span data-lang="id">Kebijakan: <a href="/lexi-game-translator/terms">Ketentuan Layanan</a> &middot; <a href="/lexi-game-translator/privacy">Kebijakan Privasi</a> &middot; <a href="/lexi-game-translator/refund">Kebijakan Pengembalian Dana</a>. Dukungan: <a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a>.</span></li>
+        </ul>
+        <div class="plans__actions">
+          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+            <span data-lang="id">Unduh Basic (Gratis)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://lexiapps.itch.io/lexi-pro-lifetime" target="_blank" rel="noopener">
+            <span data-lang="id">Lexi Pro Seumur Hidup (itch.io)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://buymeacoffee.com/lexiapps/e/603903" target="_blank" rel="noopener">
+            <span data-lang="id">Buy Me a Coffee ($19.99)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://www.patreon.com/LexiApps/posts/lexi-pro-one-176639487" target="_blank" rel="noopener">
+            <span data-lang="id">Patreon Shop ($19.99)</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <button type="button" class="btn btn--crypto" id="btn-crypto-open">
+            <span data-lang="id">Bayar dengan Kripto</span>
+            <span class="crypto-tag" id="crypto-btn-price" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ C. FAQ ============ -->
+  <section class="sec faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq__grid">
+      <header class="sec__head reveal">
+        <p class="eyebrow">
+          <span data-lang="id">FAQ <span>/</span> PENERJEMAH GAME</span>
+        </p>
+        <h2 id="faq-title">
+          <span data-lang="id">Jawaban singkat<em>.</em></span>
+        </h2>
+      </header>
+      <div class="faq__list reveal">
+        <details>
+          <summary><span data-lang="id">Mesin game apa saja yang didukung?</span></summary>
+          <p data-lang="id">18 mesin: Ren'Py, RPG Maker (2000/2003, XP, VX, VX Ace, MV, MZ), Unity (Mono &amp; IL2CPP), Unreal Engine 4 &amp; 5, Godot 3 &amp; 4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker, dan SRPG Studio. Cara masing-masing dikenali, apa yang diterjemahkan, dan batasannya: <a href="/id/supported-engines/">lihat semua mesin yang didukung</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bagaimana cara menerjemahkan game Ren'Py langkah demi langkah?</span></summary>
+          <p data-lang="id">Unduh dan pasang aplikasi, pilih folder game, pilih bahasa Anda dan mesin gratisnya, tekan Terjemahkan, lalu pilih bahasa di menu game. <a href="/id/renpy-translation-guide/">Panduan terjemahan Ren'Py</a> kami membahas setiap langkah, lengkap dengan kiat dan jawaban singkat.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bagaimana cara menerjemahkan game RPG Maker atau Unity?</span></summary>
+          <p data-lang="id">Alur kerjanya sama: seret folder game, pilih bahasa Anda, tekan Terjemahkan. Game RPG Maker diterjemahkan langsung di file datanya setelah pencadangan; game Unity mendapatkan pengaturan BepInEx + XUnity satu-klik melalui Autopilot. Lihat panduan langkah demi langkah <a href="/id/rpg-maker-translation-guide/">Panduan terjemahan RPG Maker</a> dan <a href="/id/unity-translation-guide/">Panduan terjemahan Unity</a> — dan untuk mesin lain, panduan <a href="/id/unreal-engine-translation-guide/">Unreal Engine</a> dan <a href="/id/wolf-rpg-translation-guide/">WOLF RPG</a>.</p>
+          <p data-lang="id">Membandingkan alat? Baca <a href="/id/game-translator-comparison/">perbandingan jujur Lexi vs Translator++ vs XUnity.AutoTranslator</a> kami.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Di mana terjemahan disimpan, dan bisakah saya membatalkannya?</span></summary>
+          <p data-lang="id">Lexi menulis terjemahan dalam format asli masing-masing mesin (seperti folder <code>tl/</code> Ren'Py, file data RPG Maker, atau file Jembatan Langsung Unity/Unreal) dan membuat cadangan lokal otomatis sebelumnya sehingga Anda dapat memulihkannya dalam satu klik.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Windows menampilkan &ldquo;Windows protected your PC&rdquo;. Apa yang harus saya lakukan?</span></summary>
+          <p data-lang="id">Klik <strong>More info</strong>, lalu <strong>Run anyway</strong>. Ini muncul karena pemasang belum memiliki penandatanganan kode (sertifikat penandatanganan kode berbayar). Selalu unduh dari rilis GitHub resmi kami. <a href="/id/install-help/">Panduan langkah demi langkah</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bagaimana cara kerja OCR Layar Langsung dan Studio Gambar/CG? Apakah paket AI diunduh secara diam-diam?</span></summary>
+          <p data-lang="id">Tidak ada model tambahan yang pernah diunduh tanpa klik persetujuan Anda. OCR Layar Langsung langsung dimulai menggunakan OCR Windows 0 MB bawaan (Pindai Sekali dan Jembatan Papan Klip gratis di Basic). Jika Anda menginginkan pembacaan lebih tajam pada font bergaya atau CJK, atau penghapusan latar belakang AI lebih bersih pada CG game, Anda dapat memilih mengunduh paket lokal terverifikasi SHA-256 <strong>RapidOCR</strong> atau <strong>LaMa ONNX</strong> (~208 MB) — keduanya berjalan sepenuhnya offline di PC Anda sendiri. <a href="/id/live-ocr-image-studio-guide/">Baca panduan OCR Layar Langsung &amp; Studio Gambar</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Apakah saya memerlukan Lexi Pro untuk menggunakan OpenAI, Gemini, Claude, atau Ollama lokal?</span></summary>
+          <p data-lang="id">Tidak. AI Standar (Gratis) berlaku selamanya di Basic dengan kunci API Anda sendiri (OpenAI, Gemini Direct, Claude, DeepSeek, Groq, OpenCode Go, dan lainnya) atau model lokal (Ollama, LM Studio, llama.cpp), tanpa batas harian, tanpa pembatasan buatan, dan kontrol Mode Berpikir manual. Lexi Pro menambahkan <strong>Mesin AI Studio yang Dioptimalkan</strong> (caching prompt adaptif model, jalur adegan paralel, Context Bible JIT, perbaikan tahap kedua otomatis, pengaman lokal, kartu penghematan langsung, dan perbandingan 10 baris) bersama OCR Layar Langsung HD bebas-genggam dan Studio Gambar LaMa massal penuh. <a href="/id/ai-ollama-setup-guide/">Siapkan kunci API Anda sendiri atau Ollama lokal</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bagaimana cara mengaktifkan lisensi Lexi Pro Seumur Hidup sekali bayar?</span></summary>
+          <p data-lang="id">Pasang Lexi, buka <strong>Lisensi &rarr; Aktifkan</strong>, dan tempel kode Anda: di <strong>itch.io</strong> atau <strong>Kripto langsung</strong> Anda menerima kunci <code>LEXI-PRO-...</code> instan (kripto aktif otomatis setelah transfer terkonfirmasi dalam 1–5 menit); di <strong>Buy Me a Coffee</strong> tempel <code>BMAC-&lt;your order ID&gt;</code>; di <strong>Patreon Shop</strong> kirimkan Kode Mesin Anda untuk mendapatkan kunci <code>LEXI1-...</code> bertanda tangan. Lexi menautkan kunci ke PC Anda secara otomatis dan memverifikasinya secara lokal offline setelahnya.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bagaimana cara kerja Editor Save bawaan, dan apakah aman untuk save Ren'Py?</span></summary>
+          <p data-lang="id">Buka <strong>Alat &rarr; Editor Save</strong> untuk memeriksa dan mengedit save RPG Maker (MV/MZ/VX Ace/VX/XP dan 2000/2003 <code>Save*.lsd</code>), Ren'Py 7/8 (objek bersarang dan file <code>persistent</code> + Konsol Pengembang, pembuka Rollback &amp; Skip), JSON/ES3 Unity tidak terenkripsi, Twine SugarCube (file <code>.save</code> yang diekspor), Godot, dan GameMaker. File Ren'Py dibaca dengan parser bytecode bebas-RCE khusus (Python tidak tepercaya tidak pernah dijalankan); Lexi membuat cadangan otomatis terverifikasi SHA-256 sebelum setiap pengeditan. Lexi Pro menambahkan Templat Save Cepat, Bandingkan Save, Katalog Inventaris, <a href="/id/rpg-maker-cheat-menu-guide/">Pembantu F10 RPG Maker</a>, dan <a href="/id/renpy-unlock-gallery-guide/">Pembuka Galeri Ren'Py</a>. <a href="/id/save-editor-guide/">Baca panduan Editor Save &amp; Alat Pemain</a>.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bagaimana cara mendapatkan hari Lexi Pro gratis dengan mengundang teman?</span></summary>
+          <p data-lang="id">Buka <strong>Tentang &rarr; Undangan</strong> (atau salin tautan pribadi Anda dari jendela awal). Setiap 3 teman yang memasukkan kode Anda memberi Anda +1 hari Lexi Pro, dan +1 hari lagi setelah ketiganya memindai game dan menggunakan Lexi selama 3 menit (hingga 5 hari dalam 30 hari; klaim di aplikasi). Setiap teman mendapat +1 hari Lexi Pro satu kali, setelah pemindaian pertamanya.</p>
+        </details>
+        <details>
+          <summary><span data-lang="id">Bisakah saya menggunakan satu lisensi Lexi Pro di dua komputer?</span></summary>
+          <p data-lang="id">Tidak. Satu lisensi = satu komputer.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+
+<div class="cmodal" id="crypto-modal" role="dialog" aria-modal="true" aria-labelledby="cmodal-title" hidden>
+  <div class="cmodal__backdrop" data-crypto-close></div>
+  <div class="cmodal__panel" role="document">
+    <div class="cmodal__head">
+      <div>
+        <p class="cmodal__eyebrow">
+          <span data-lang="id">LEXI PRO SEUMUR HIDUP &middot; PEMBAYARAN KRIPTO</span>
+        </p>
+        <h3 id="cmodal-title">
+          <span data-lang="id">Bayar dengan Kripto</span>
+        </h3>
+      </div>
+      <button type="button" class="cmodal__close" data-crypto-close aria-label="Tutup pembayaran kripto">&times;</button>
+    </div>
+
+    <div class="cmodal__price-box">
+      <div class="cmodal__price-row">
+        <span class="cmodal__price" id="cmodal-price">$19.99</span>
+        <span class="cmodal__badge" id="cmodal-tier-badge" hidden>
+          <span data-lang="id">Harga kripto regional</span>
+        </span>
+      </div>
+      <p class="cmodal__meta">
+        <span data-lang="id">Pembayaran sekali &middot; 1 PC Windows &middot; Tanpa akun &middot; USDT (BEP-20, TRC-20, SOL, TON, Polygon), USDC, BTC, LTC, ETH &amp; 300+ koin melalui NOWPayments.</span>
+      </p>
+    </div>
+
+    <div class="cmodal__saved" id="cmodal-saved" hidden>
+      <p class="cmodal__saved-label">
+        <span data-lang="id">Kode aktivasi yang Anda buat (simpan sebelum membayar):</span>
+      </p>
+      <div class="cmodal__code-row">
+        <code class="cmodal__code" id="cmodal-code"></code>
+        <button type="button" class="cmodal__copy" id="cmodal-copy">
+          <span data-lang="id">Salin</span>
+        </button>
+      </div>
+      <p class="cmodal__hint">
+        <span data-lang="id">Setelah transfer kripto Anda terkonfirmasi (biasanya 1–5 mnt), buka <strong>Lexi &rarr; Lisensi &rarr; Aktifkan</strong> dan tempel kode ini.</span>
+      </p>
+    </div>
+
+    <p class="cmodal__err" id="cmodal-err" role="alert" hidden></p>
+
+    <div class="cmodal__actions">
+      <button type="button" class="btn btn--solid" id="cmodal-create">
+        <span data-lang="id">Buat Kode &amp; Bayar dengan Kripto</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+      <a class="btn btn--solid" id="cmodal-pay-link" href="#support" target="_blank" rel="noopener" hidden>
+        <span data-lang="id">Lanjutkan ke Halaman Pembayaran</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+      <button type="button" class="btn cmodal__new" id="cmodal-new" hidden>
+        <span data-lang="id">Buat faktur baru</span>
+      </button>
+    </div>
+
+    <p class="cmodal__foot">
+      <span data-lang="id">Nol data pribadi dikirim ke Lexi Apps. <a href="/lexi-game-translator/privacy">Privasi</a> &middot; <a href="/lexi-game-translator/refund">Pengembalian Dana</a></span>
+    </p>
+  </div>
+</div>
+
+<footer class="final" id="get" aria-labelledby="final-title">
+  <div class="final__inner">
+    <p class="eyebrow reveal" lang="en">LEXI APPS <span>/</span> GAME TRANSLATOR</p>
+    <h2 id="final-title" class="reveal">
+      <span data-lang="id">Dapatkan salinan Anda<em>.</em></span>
+    </h2>
+    <ul class="final__list reveal">
+      <li>
+        <a href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+          <span class="final__n">01</span>
+          <span class="final__name" lang="en">LEXI GAME TRANSLATOR</span>
+          <span class="final__meta">
+            <span data-lang="id">Rilis terbaru &middot; Windows 10/11 64-bit &middot; Basic gratis</span>
+          </span>
+          <span class="final__go"><span data-lang="id">Unduh</span> <span aria-hidden="true">&nearr;</span></span>
+        </a>
+      </li>
+      <li>
+        <a href="/id/">
+          <span class="final__n">02</span>
+          <span class="final__name"><span data-lang="id">LEXI APPS — SEMUA ALAT</span></span>
+          <span class="final__meta" lang="en">Game Translator &middot; Download Manager &middot; LexiDictate</span>
+          <span class="final__go"><span data-lang="id">Situs Utama</span> <span aria-hidden="true">&rarr;</span></span>
+        </a>
+      </li>
+    </ul>
+    <p class="sec__cta reveal" style="margin-top:24px;">
+      <a class="more" href="https://github.com/lexi-apps/lexi-renpy-translator/releases" target="_blank" rel="noopener">
+        <span data-lang="id">Yang baru</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+    </p>
+  </div>
+  <div class="foot">
+    <a class="brand" href="/id/" lang="en">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+        <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+      </svg>
+      <span>LEXI APPS</span>
+    </a>
+    <ul>
+      <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+      <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+      <li><a href="/id/lexi-download-manager/" target="_blank" rel="noopener" lang="en">Download Manager</a></li>
+      <li><a href="/id/lexi-dictate/" target="_blank" rel="noopener" lang="en">LexiDictate</a></li>
+      <li><a href="/lexi-game-translator/terms"><span data-lang="id">Ketentuan Layanan</span></a></li>
+      <li><a href="/lexi-game-translator/privacy"><span data-lang="id">Kebijakan Privasi</span></a></li>
+      <li><a href="/lexi-game-translator/refund"><span data-lang="id">Kebijakan Pengembalian Dana</span></a></li>
+      <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+      <li><a href="/id/renpy-translation-guide/"><span data-lang="id">Panduan Ren'Py</span></a></li>
+      <li><a href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker</span></a></li>
+      <li><a href="/id/unity-translation-guide/"><span data-lang="id">Panduan Unity</span></a></li>
+      <li><a href="/id/unreal-engine-translation-guide/"><span data-lang="id">Panduan Unreal Engine</span></a></li>
+      <li><a href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan WOLF RPG</span></a></li>
+      <li><a href="/id/godot-translation-guide/"><span data-lang="id">Panduan Godot</span></a></li>
+      <li><a href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan KiriKiri</span></a></li>
+      <li><a href="/id/tyrano-translation-guide/"><span data-lang="id">Panduan TyranoBuilder</span></a></li>
+      <li><a href="/id/supported-engines/"><span data-lang="id">Mesin yang didukung</span></a></li>
+      <li><a href="/id/translate-japanese-games-to-english/"><span data-lang="id">Game Jepang ke Inggris</span></a></li>
+      <li><a href="/id/live-ocr-image-studio-guide/"><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></a></li>
+      <li><a href="/id/ai-ollama-setup-guide/"><span data-lang="id">Panduan AI &amp; Ollama</span></a></li>
+      <li><a href="/id/save-editor-guide/"><span data-lang="id">Panduan Editor Save</span></a></li>
+      <li><a href="/id/joiplay-android-translation-guide/"><span data-lang="id">Panduan JoiPlay Android</span></a></li>
+      <li><a href="/id/renpy-unlock-gallery-guide/"><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></a></li>
+      <li><a href="/id/rpg-maker-cheat-menu-guide/"><span data-lang="id">Pembantu F10 RPG Maker</span></a></li>
+      <li><a href="/id/game-video-audio-subtitle-guide/"><span data-lang="id">Subtitel Game (Whisper)</span></a></li>
+      <li><a href="/id/gamemaker-translation-guide/"><span data-lang="id">Panduan GameMaker</span></a></li>
+      <li><a href="/id/twine-translation-guide/"><span data-lang="id">Panduan Twine</span></a></li>
+      <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+      <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+      <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+      <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+      <li><a href="https://github.com/lexi-apps/lexi-renpy-translator" rel="noopener" lang="en">GitHub</a></li>
+      <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+    </ul>
+    <p lang="en">&copy; 2026 Lexi Apps</p>
+  </div>
+</footer>
+
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+<span data-msg="copied"><span data-lang="id">Disalin!</span></span>
+<span data-msg="err-rate"><span data-lang="id">Terlalu banyak permintaan pembayaran. Harap tunggu sebentar lalu coba lagi.</span></span>
+<span data-msg="err-create"><span data-lang="id">Tidak dapat membuat faktur kripto saat ini. Silakan coba lagi sebentar atau gunakan itch.io / Buy Me a Coffee.</span></span>
+<span data-msg="err-network"><span data-lang="id">Tidak dapat menghubungi server pembayaran. Periksa koneksi Anda dan coba lagi.</span></span>
+<span data-msg="cmp-jaen-before-alt"><span data-lang="id">Adegan novel visual Jepang asli sebelum diterjemahkan dengan Lexi</span></span>
+<span data-msg="cmp-jaen-after-alt"><span data-lang="id">Novel visual Jepang diterjemahkan rapi ke bahasa Inggris dengan nama Rose dilindungi</span></span>
+<span data-msg="cmp-jaen-before-badge"><span data-lang="id">Sebelum — Bahasa Jepang Asli</span></span>
+<span data-msg="cmp-jaen-after-badge"><span data-lang="id">Dengan Lexi — Bahasa Inggris Alami</span></span>
+<span data-msg="cmp-ja-before-alt"><span data-lang="id">Dialog Jepang menampilkan kotak kosong tanpa patch font</span></span>
+<span data-msg="cmp-ja-after-alt"><span data-lang="id">Dialog Jepang tampil rapi dengan Patch Font Otomatis Lexi</span></span>
+<span data-msg="cmp-ja-before-badge"><span data-lang="id">Sebelum — Glif hilang</span></span>
+<span data-msg="cmp-ja-after-badge"><span data-lang="id">Dengan Lexi — Patch Font Otomatis</span></span>
+<span data-msg="cmp-ko-before-alt"><span data-lang="id">Dialog Korea menampilkan kotak kosong tanpa patch font</span></span>
+<span data-msg="cmp-ko-after-alt"><span data-lang="id">Dialog Korea tampil rapi dengan Patch Font Otomatis Lexi</span></span>
+<span data-msg="cmp-ko-before-badge"><span data-lang="id">Sebelum — Glif hilang</span></span>
+<span data-msg="cmp-ko-after-badge"><span data-lang="id">Dengan Lexi — Patch Font Otomatis</span></span>
+<span data-msg="cmp-names-before-alt"><span data-lang="id">Dialog tanpa perlindungan nama di mana nama karakter Rose diterjemahkan menjadi Gül</span></span>
+<span data-msg="cmp-names-after-alt"><span data-lang="id">Dialog dengan perlindungan nama Lexi yang menjaga nama karakter Rose tetap utuh</span></span>
+<span data-msg="cmp-names-before-badge"><span data-lang="id">Tanpa perlindungan — "Gül"</span></span>
+<span data-msg="cmp-names-after-badge"><span data-lang="id">Dengan Lexi — "Rose" tetap utuh</span></span>
+</div>
+<script type="module" src="/lexi-game-translator/page.js"></script>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

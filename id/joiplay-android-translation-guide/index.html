@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Terjemahan Android JoiPlay — Lexi Game Translator</title>
+<meta name="description" content="Kemas game Ren&#x27;Py dan RPG Maker terjemahan untuk JoiPlay Android jadi .zip rapi dan kirim lewat Wi-Fi lokal via kode QR sekali pakai di Lexi.">
+<link rel="canonical" href="https://lexiapps.dev/id/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/joiplay-android-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/joiplay-android-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Panduan Terjemahan Android JoiPlay — Lexi Game Translator">
+<meta property="og:description" content="Kemas game Ren&#x27;Py dan RPG Maker terjemahan untuk JoiPlay Android menjadi .zip bersih dan kirim lewat Wi-Fi lokal dengan kode QR sekali pakai.">
+<meta property="og:url" content="https://lexiapps.dev/id/joiplay-android-translation-guide/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pengemasan .zip JoiPlay Android dan transfer QR Wi-Fi lokal di Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Panduan Terjemahan Android JoiPlay — Lexi Game Translator">
+<meta name="twitter:description" content="Ekspor arsip .zip JoiPlay yang bersih untuk game Ren&#x27;Py &amp; RPG Maker dan kirim ke Android lewat Wi-Fi lokal memakai kode QR sekali pakai offline.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Panduan Terjemahan Android JoiPlay & Transfer QR Wi-Fi Lokal",
+      "description": "Cara mengemas game Ren'Py dan RPG Maker (MV, MZ, VX Ace, VX, XP) yang sudah diterjemahkan menjadi arsip .zip siap JoiPlay yang bersih dan mengirimkannya ke Android lewat Wi-Fi lokal dengan kode QR kriptografis sekali pakai di Lexi Game Translator.",
+      "inLanguage": "id",
+      "url": "https://lexiapps.dev/id/joiplay-android-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/id/joiplay-android-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/id/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/id/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Panduan Android JoiPlay",
+          "item": "https://lexiapps.dev/id/joiplay-android-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Mesin game apa saja yang berfungsi dengan ekspor JoiPlay Android milik Lexi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pengemas JoiPlay milik Lexi otomatis mendeteksi dan mengemas game Ren'Py serta folder RPG Maker MV, MZ, VX Ace, VX, dan XP. Mesin khusus Windows seperti Unity, Unreal Engine, dan Godot tidak dapat dijalankan di dalam JoiPlay."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah transfer QR Wi-Fi mengunggah game saya ke server eksternal?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Lexi membuat kode QR secara offline dalam Python murni dan menjalankan server HTTP sementara langsung di alamat IP LAN lokal Anda. Ponsel Android Anda mengunduh .zip langsung dari PC Anda melalui jaringan Wi-Fi yang sama."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bagaimana tautan QR sekali pakai melindungi jaringan lokal saya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Setiap transfer membuat token URL kriptografis 128-bit acak yang diverifikasi dalam waktu konstan, menonaktifkan cache HTTP, berhenti otomatis setelah satu kali pengunduhan (mengembalikan 410 Gone pada percobaan ulang), dan kedaluwarsa otomatis setelah 5 menit. Anda juga dapat mengklik Hentikan Berbagi kapan saja."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Berkas apa saja yang dikecualikan dari paket .zip JoiPlay?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi melewati folder cadangan dan cache internalnya sendiri (.lexi_*, _rt_backup*), berkas sementara (.tmp, .bak, .rtcache, .pyc, .pyo), cache pengembang, dan tautan simbolik, serta menambahkan berkas panduan penyiapan dwibahasa JOIPLAY_README.txt di dalam arsip."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah saya memainkan game terjemahan di JoiPlay dengan paket Basic gratis?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya. Menerjemahkan game Ren'Py dan RPG Maker gratis di Basic, dan Anda bisa menyalin folder game terjemahan ke Android secara manual lewat USB. Lexi Pro menambahkan pengemasan .zip JoiPlay bersih sekali klik dan transfer QR Wi-Fi lokal (juga tersedia selama uji coba 3 hari atau lewat hadiah Undang Teman)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apa yang harus dilakukan jika ponsel saya tidak dapat mengakses tautan unduhan QR?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pastikan kedua perangkat berada di subnet Wi-Fi yang sama tanpa isolasi AP tamu, dan izinkan Lexi Game Translator pada jaringan Pribadi jika Windows Firewall meminta izin. Jika router Anda memblokir lalu lintas antarperangkat, salin langsung berkas [game]_joiplay_[lang].zip yang dihasilkan lewat USB."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, kembali ke beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">&larr;</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Aplikasi</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/id/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Panduan</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/joiplay-android-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/joiplay-android-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/joiplay-android-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/joiplay-android-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/joiplay-android-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/joiplay-android-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/joiplay-android-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/joiplay-android-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/joiplay-android-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Jejak navigasi">
+            <p class="g-crumbs"><a href="/id/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="id">Panduan <span>/</span> Android <span lang="en">JoiPlay</span> <span>/</span> QR Wi-Fi Lokal</span></p>
+          <h1 id="g-title"><span data-lang="id">Mainkan game RPG Maker &amp; Ren'Py terjemahan di Android lewat JoiPlay<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="id">Terjemahkan game Ren'Py atau RPG Maker Anda di Windows dengan <strong>Lexi Game Translator</strong>, kemas menjadi <code>.zip</code> kompatibel JoiPlay yang rapi tanpa sampah cadangan, lalu kirim langsung ke ponsel Android Anda lewat Wi-Fi lokal memakai kode QR kriptografis sekali pakai yang offline — tanpa kabel USB dan tanpa unggahan cloud.</p>
+          <nav class="g-toc" aria-label="Di halaman ini">
+            <a href="#workflow"><span data-lang="id">Alur langkah demi langkah</span></a>
+            <a href="#qr-security"><span data-lang="id">QR sekali pakai &amp; keamanan</span></a>
+            <a href="#basic-vs-pro"><span data-lang="id">Basic vs. Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="id">Batasan jujur</span></a>
+            <a href="#faq"><span data-lang="id">FAQ</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="workflow">
+          <h2><span data-lang="id">Bagian 1 — Siapkan &amp; transfer game terjemahan ke JoiPlay</span></h2>
+          <div class="g-prose">
+            <p data-lang="id">Sebelum mengemas untuk seluler, terjemahkan dan uji game sekali di Windows agar Anda tahu dialog, menu, dan font karakter tampil rapi. Butuh bantuan langkah terjemahan PC terlebih dahulu? Lihat <a href="/id/renpy-translation-guide/">panduan Ren'Py</a> atau <a href="/id/rpg-maker-translation-guide/">panduan RPG Maker</a>.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="id">Pilih dan terjemahkan game Ren'Py atau RPG Maker Anda di PC</span></h3>
+              <p data-lang="id">Jatuhkan folder game Anda ke <strong>Lexi Game Translator</strong> dan jalankan penerjemahan (terjemahan mesin gratis, Ollama lokal, atau kunci AI Anda sendiri). Pengemas JoiPlay otomatis mengenali folder <strong>Ren'Py</strong> (<code>game/</code>, <code>.rpy</code>, <code>.rpa</code>) dan <strong>RPG Maker MV, MZ, VX Ace, VX, serta XP</strong>.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Layar utama Lexi Game Translator setelah memindai folder game yang siap diterjemahkan">
+                </a>
+                <figcaption>
+                  <span><span data-lang="id">Terjemahkan game di Windows terlebih dahulu — cadangan dan pemeriksaan kualitas menjaga berkas sumber Anda aman sebelum ekspor seluler.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Buka Alat &rarr; Dalam Game &amp; Mod lalu klik Ekspor .zip JoiPlay + QR</span></h3>
+              <p data-lang="id">Beralih ke <strong>Alat &rarr; Dalam Game &amp; Mod</strong>, gulir ke kartu <strong>Transfer .zip Seluler JoiPlay + QR</strong>, lalu klik <strong>Ekspor .zip JoiPlay + QR</strong>. Lexi menjalankan pengemasan di utas latar belakang agar antarmuka tetap responsif, menulis arsip secara atomik di sebelah folder game Anda sebagai <code>&lt;game&gt;_joiplay_&lt;lang&gt;.zip</code>, serta otomatis mengecualikan folder internal (<code>.lexi_*</code>, <code>_rt_backup*</code>), berkas sementara (<code>.tmp</code>, <code>.bak</code>, <code>.rtcache</code>, <code>.pyc</code>, <code>.pyo</code>), cache pengembang, dan tautan simbolik.</p>
+              <p data-lang="id">Di dalam arsip, Lexi juga menambahkan berkas <code>JOIPLAY_README.txt</code> dwibahasa yang ringkas berisi nama plugin JoiPlay persis yang diperlukan untuk mesin tersebut (<strong>RPG Maker Plugin for JoiPlay</strong> atau <strong>Ren'Py Plugin for JoiPlay</strong>).</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/17_joiplay_qr.webp" data-lightbox>
+                  <img src="/img/guides/17_joiplay_qr.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Panel Transfer .zip Seluler JoiPlay + QR Wi-Fi lokal Lexi Game Translator yang menampilkan kode QR offline dan URL LAN sekali pakai">
+                </a>
+                <figcaption>
+                  <span><span data-lang="id">Alat &rarr; Dalam Game &amp; Mod &rarr; Transfer .zip Seluler JoiPlay + QR: SVG QR offline, URL LAN yang bisa disalin, dan kontrol Hentikan Berbagi.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="id">Pindai kode QR di Android, ekstrak, lalu tambahkan ke JoiPlay</span></h3>
+              <p data-lang="id">Pastikan ponsel Android Anda terhubung ke <strong>jaringan Wi-Fi lokal yang sama</strong> dengan PC Windows Anda. Pindai kode QR dengan kamera ponsel (atau ketuk tautan lokal yang disalin), tunggu <code>.zip</code> selesai diunduh, lalu ekstrak ke folder bersih di ponsel Anda.</p>
+              <p data-lang="id">Pasang <strong>JoiPlay</strong> beserta <strong>Ren'Py Plugin</strong> atau <strong>RPG Maker Plugin</strong> yang sesuai di Android, buka JoiPlay, ketuk <strong>+ &rarr; Add Game</strong>, lalu pilih executable utama game atau berkas <code>index.html</code> (untuk RPG Maker MV/MZ). Untuk game Ren'Py, alihkan ke bahasa terjemahan Anda di menu <strong>Preferences</strong> game jika belum terpilih otomatis.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="qr-security">
+          <h2><span data-lang="id">Bagian 2 — Cara kerja transfer QR LAN sekali pakai yang offline</span></h2>
+          <div class="g-prose">
+            <p data-lang="id">Generator QR dan server transfer lokal Lexi dibangun sepenuhnya di atas pustaka standar Python — nol API web QR eksternal, nol relai cloud, dan nol daemon latar belakang yang tersisa berjalan setelah Anda selesai.</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">QR SVG Offline</span></span>
+              <p data-lang="id">Dibuat secara lokal dalam Python murni (mode Byte ISO/IEC 18004 dengan koreksi galat Reed-Solomon). IP lokal dan token unduhan Anda tidak pernah keluar dari PC.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">URL kriptografis sekali pakai</span></span>
+              <p data-lang="id">Setiap sesi membuat token acak 128-bit yang diperiksa dalam waktu konstan, menonaktifkan cache (<code>Cache-Control: no-store</code>), dan langsung mati setelah satu kali pengunduhan selesai.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">Batas waktu otomatis &amp; Hentikan Berbagi</span></span>
+              <p data-lang="id">Server HTTP sementara mengikat port sementara, menutup otomatis setelah 5 menit jika tidak dipakai, langsung berhenti jika Anda mengklik <strong>Hentikan Berbagi</strong>, dan bersih kembali saat aplikasi ditutup.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="id">Bagian 3 — Basic (Gratis) vs. Lexi Pro</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="id">Termasuk gratis di Basic</span></h3>
+              <p data-lang="id">Terjemahan penuh seluruh 18 mesin (termasuk Ren'Py dan RPG Maker MV/MZ/VX Ace/VX/XP), cadangan otomatis, pemeriksaan kualitas, ekspor patch standar, serta penyalinan manual folder terjemahan ke Android lewat USB.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="id">Terbuka di Lexi Pro</span></h3>
+              <p data-lang="id"><strong>Transfer .zip Seluler JoiPlay + QR</strong> sekali klik (arsip bersih tanpa cadangan/cache Lexi + <code>JOIPLAY_README.txt</code> + server QR Wi-Fi lokal sekali pakai). Juga tersedia lewat uji coba gratis 3 hari atau hadiah <a href="/id/save-editor-guide/#invite-friends">Undang Teman</a>.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="id">Batasan nyata &amp; catatan kompatibilitas</span></h2>
+          <p data-lang="id"><strong>Runner Android pihak ketiga:</strong> JoiPlay dan plugin resmi Ren'Py / RPG Maker miliknya adalah aplikasi independen yang tidak dibuat atau didistribusikan oleh Lexi Apps. Pasang keduanya di Android sebelum menambahkan arsip ekspor Anda.</p>
+          <p data-lang="id"><strong>Hanya mesin yang didukung:</strong> Pengemasan JoiPlay ditujukan untuk Ren'Py dan RPG Maker (MV, MZ, VX Ace, VX, XP). Mesin khusus Windows seperti Unity, Unreal Engine, Godot, atau GameMaker tidak dapat dimainkan lewat JoiPlay.</p>
+          <p data-lang="id"><strong>Realitas jaringan &amp; penyimpanan:</strong> Transfer Wi-Fi lokal mewajibkan kedua perangkat berada di LAN yang sama tanpa isolasi AP/tamu (izinkan Windows Firewall di jaringan Pribadi jika diminta). Game berukuran multi-gigabyte butuh waktu lebih lama untuk di-zip serta ruang kosong di Android untuk <code>.zip</code> maupun folder ekstraksinya — untuk Wi-Fi lambat, salin <code>.zip</code> hasil ekspor lewat USB saja. Game yang bergantung pada DLL khusus Windows mungkin masih memiliki batas runtime di JoiPlay.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="id">Pertanyaan yang sering diajukan</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="id">Mesin game apa saja yang berfungsi dengan ekspor JoiPlay Android milik Lexi?</span></summary>
+              <p data-lang="id">Pengemas JoiPlay milik Lexi otomatis mendeteksi dan mengemas game <strong>Ren'Py</strong> serta folder <strong>RPG Maker MV, MZ, VX Ace, VX, dan XP</strong>. Mesin khusus Windows seperti Unity, Unreal Engine, dan Godot tidak dapat dijalankan di dalam JoiPlay.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apakah transfer QR Wi-Fi mengunggah game saya ke server eksternal?</span></summary>
+              <p data-lang="id">Tidak. Lexi membuat kode QR secara offline dalam Python murni dan menjalankan server HTTP sementara langsung di alamat IP LAN lokal Anda. Ponsel Android Anda mengunduh <code>.zip</code> langsung dari PC Anda melalui jaringan Wi-Fi yang sama.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Bagaimana tautan QR sekali pakai melindungi jaringan lokal saya?</span></summary>
+              <p data-lang="id">Setiap transfer membuat token URL kriptografis 128-bit acak yang diverifikasi dalam waktu konstan, menonaktifkan cache HTTP, berhenti otomatis setelah satu kali pengunduhan (mengembalikan <code>410 Gone</code> pada percobaan ulang), dan kedaluwarsa otomatis setelah 5 menit. Anda juga dapat mengklik <strong>Hentikan Berbagi</strong> kapan saja.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Berkas apa saja yang dikecualikan dari paket .zip JoiPlay?</span></summary>
+              <p data-lang="id">Lexi melewati folder cadangan dan cache internalnya sendiri (<code>.lexi_*</code>, <code>_rt_backup*</code>), berkas sementara (<code>.tmp</code>, <code>.bak</code>, <code>.rtcache</code>, <code>.pyc</code>, <code>.pyo</code>), cache pengembang, dan tautan simbolik, serta menambahkan berkas panduan penyiapan dwibahasa <code>JOIPLAY_README.txt</code> di dalam arsip.</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Bisakah saya memainkan game terjemahan di JoiPlay dengan paket Basic gratis?</span></summary>
+              <p data-lang="id">Ya. Menerjemahkan game Ren'Py dan RPG Maker gratis di Basic, dan Anda bisa menyalin folder game terjemahan ke Android secara manual lewat USB. Lexi Pro menambahkan pengemasan <code>.zip</code> JoiPlay bersih sekali klik dan transfer QR Wi-Fi lokal (juga tersedia selama uji coba 3 hari atau lewat hadiah Undang Teman).</p>
+            </details>
+            <details>
+              <summary><span data-lang="id">Apa yang harus dilakukan jika ponsel saya tidak dapat mengakses tautan unduhan QR?</span></summary>
+              <p data-lang="id">Pastikan kedua perangkat berada di subnet Wi-Fi yang sama tanpa isolasi AP tamu, dan izinkan Lexi Game Translator pada jaringan Pribadi jika Windows Firewall meminta izin. Jika router Anda memblokir lalu lintas antarperangkat, salin langsung berkas <code>&lt;game&gt;_joiplay_&lt;lang&gt;.zip</code> yang dihasilkan lewat USB.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Unduh Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="id">Bawa game terjemahan Anda ke Android<em>.</em></span></h2>
+            <p data-lang="id">Unduh Lexi Game Translator untuk Windows 10 dan 11 — terjemahkan 18 mesin game gratis di Basic, dan buka transfer .zip JoiPlay + QR Wi-Fi lokal dengan Lexi Pro atau uji coba gratis 3 hari.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/id/download/"><span data-lang="id">Unduh Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/id/lexi-game-translator/"><span data-lang="id">Ringkasan produk</span></a>
+              <a class="btn btn--ghost" href="/id/save-editor-guide/"><span data-lang="id">Editor Save &amp; Alat Pemain</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="/id/renpy-translation-guide/"><span data-lang="id">Panduan Ren'Py</span></a></li>
+    <li><a href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker</span></a></li>
+    <li><a href="/id/unity-translation-guide/"><span data-lang="id">Panduan Unity</span></a></li>
+    <li><a href="/id/unreal-engine-translation-guide/"><span data-lang="id">Panduan Unreal Engine</span></a></li>
+    <li><a href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan WOLF RPG</span></a></li>
+    <li><a href="/id/godot-translation-guide/"><span data-lang="id">Panduan Godot</span></a></li>
+    <li><a href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan KiriKiri</span></a></li>
+    <li><a href="/id/tyrano-translation-guide/"><span data-lang="id">Panduan TyranoBuilder</span></a></li>
+    <li><a href="/id/supported-engines/"><span data-lang="id">Mesin yang didukung</span></a></li>
+    <li><a href="/id/live-ocr-image-studio-guide/"><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></a></li>
+    <li><a href="/id/ai-ollama-setup-guide/"><span data-lang="id">Panduan AI &amp; Ollama</span></a></li>
+    <li><a href="/id/save-editor-guide/"><span data-lang="id">Panduan Editor Save</span></a></li>
+    <li><a href="/id/joiplay-android-translation-guide/"><span data-lang="id">Panduan JoiPlay Android</span></a></li>
+    <li><a href="/id/renpy-unlock-gallery-guide/"><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></a></li>
+    <li><a href="/id/rpg-maker-cheat-menu-guide/"><span data-lang="id">Pembantu F10 RPG Maker</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

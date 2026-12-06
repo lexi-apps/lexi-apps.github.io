@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terjemahkan Teks &amp; Pesan Discord di Windows — LexiDictate</title>
+<meta name="description" content="Terjemahkan teks sorotan di Windows (Alt + Q), ganti pesan Discord &amp; chat di tempat (Alt + W), atau dikte terjemahan ke 14 bahasa dengan LexiDictate.">
+<link rel="canonical" href="https://lexiapps.dev/id/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/translate-anywhere-windows-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/translate-anywhere-windows-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Terjemahkan Teks Pilihan &amp; Pesan Discord di Mana Saja pada Windows">
+<meta property="og:description" content="Penerjemah hotkey Windows gratis untuk Discord, WhatsApp, browser, PDF, dan aplikasi desktop: kartu cepat Alt + Q, ganti chat langsung Alt + W, serta terjemahan suara 14 bahasa.">
+<meta property="og:url" content="https://lexiapps.dev/id/translate-anywhere-windows-guide/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Terjemahan layar instan dan chat langsung di tempat LexiDictate untuk Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Terjemahkan Teks Pilihan &amp; Pesan Discord di Mana Saja pada Windows">
+<meta name="twitter:description" content="Gunakan Alt + Q untuk membaca pesan asing di mana saja pada Windows, Alt + W untuk menerjemahkan dan mengganti ketikan langsung di tempat, atau bicara langsung ke 14 bahasa.">
+<meta name="twitter:image" content="https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png">
+<script type="application/ld+json" data-lang="id">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Terjemahkan teks pilihan dan pesan Discord di mana saja pada Windows",
+      "description": "Cara menerjemahkan teks yang disorot di aplikasi desktop mana pun dengan Alt + Q, mengganti pesan yang diketik di dalam Discord, Slack, atau WhatsApp dengan Alt + W, dan berbicara untuk menerjemahkan ke 14 bahasa memakai LexiDictate gratis.",
+      "inLanguage": "id",
+      "url": "https://lexiapps.dev/id/translate-anywhere-windows-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/id/translate-anywhere-windows-guide/",
+      "image": "https://lexiapps.dev/lexi-dictate/assets/cards/card-translate-en.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/id/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "LexiDictate",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/id/lexi-dictate/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LexiDictate",
+          "item": "https://lexiapps.dev/id/lexi-dictate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Panduan terjemah di mana saja",
+          "item": "https://lexiapps.dev/id/translate-anywhere-windows-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Bagaimana cara menerjemahkan pesan Discord di Windows tanpa bot?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sorot pesan mana saja di aplikasi desktop Discord lalu klik ikon mengambang kecil atau tekan Alt + Q untuk membaca terjemahannya dalam kartu ringkas non-aktif. Untuk membalas dalam bahasa lain, ketik dalam bahasa Anda sendiri di kotak chat Discord lalu tekan Alt + W untuk mengganti draf langsung di tempat sebelum menekan Enter."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Alt + W tidak sengaja mengirim pesan Discord atau WhatsApp saya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. LexiDictate tidak pernah menekan Enter setelah mengganti teks Anda. Bahkan untuk pesan multibaris saat papan klip berisi gambar atau file, aplikasi ini memakai Shift + Enter pada mode cadangan Unicode agar pesan chat tidak terkirim lebih awal, dan Ctrl + Z mengembalikan teks asli Anda."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah LexiDictate memanggil API setiap kali saya menyorot teks?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Menyorot teks hanya memunculkan ikon mengambang kecil (jika diaktifkan) dengan nol panggilan API. Permintaan terjemahan hanya dikirim saat Anda mengklik ikon atau menekan Alt + Q atau Alt + W, dan pencarian berulang memakai ulang cache 20 item di memori."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah Alt + Q dan Alt + W menerjemahkan ke bahasa tujuan yang berbeda?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya. Setiap pintasan memiliki bahasa tujuannya sendiri secara independen di antara 14 bahasa yang didukung. Misalnya, Anda bisa mengatur Alt + Q untuk menerjemahkan pesan masuk berbahasa Inggris ke bahasa Anda, sementara Alt + W menerjemahkan balasan yang Anda ketik ke bahasa Inggris — atau aktifkan terjemahan otomatis Dua Arah pada Alt + W."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah LexiDictate alternatif QTranslate untuk Windows 11?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Untuk terjemahan pop-up hotkey dan penggantian teks langsung di tempat pada berbagai aplikasi Windows, ya. Berbeda dari QTranslate klasik, LexiDictate memakai kunci API Gemini Anda sendiri untuk nada chat yang alami dan peka konteks, serta dilengkapi dikte suara seluruh sistem dan terjemahan suara ke 14 bahasa. Namun, jika Anda menginginkan kamus bawaan, pemutaran text-to-speech, atau pergantian multi-mesin tanpa kunci API, QTranslate menanganinya secara berbeda."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apa yang terjadi jika saya berpindah jendela atau menekan Alt + W di dalam dokumen besar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "LexiDictate memeriksa fokus dan identitas jendela sebelum menempelkan teks. Jika Anda berpindah jendela, mengklik tempat lain, atau mulai mengetik saat terjemahan sedang berjalan, hasilnya akan disalin ke papan klip alih-alih ditempel ke kotak yang salah. Aplikasi juga memblokir terminal dan File Explorer serta menghindari Ctrl + A membabi buta pada dokumen multibaris besar."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/download-manager-comparison/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, kembali ke beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Utama">
+      <a class="nav-home" href="/id/"><span aria-hidden="true">&larr;</span> <span data-lang="id">Beranda</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Aplikasi</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/id/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/id/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="id">Panduan</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/id/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Panduan Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Panduan RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Panduan Unity</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">Panduan Unreal Engine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Panduan WOLF RPG</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="id">Panduan Godot</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="id">Panduan KiriKiri</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="id">Panduan TyranoBuilder</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="id">Panduan GameMaker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="id">Panduan Twine</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="id">Semua 18 mesin</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="id">OCR Langsung &amp; Studio Gambar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="id">Pengaturan AI Gratis &amp; Ollama</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="id">Editor Save &amp; Alat</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="id">Galeri &amp; Konsol Ren'Py</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="id">Pembantu F10 RPG Maker</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="id">Subtitel Game (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="id">Panduan JoiPlay Android</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="id">Perbandingan penerjemah game</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/id/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="id">Game Jepang ke Inggris</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/id/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">IDM &amp; pengelola unduhan</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Video M3U8, HLS &amp; blob</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Real-Debrid &amp; host file</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="id">GUI yt-dlp &amp; aria2</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="id">Lanjutkan &amp; unduhan massal</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/id/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Pengetikan suara Windows</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item is-on" href="/id/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/id/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="id">Perbandingan dikte suara</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="id">Semua aplikasi</span></span>
+                <a class="dd__item" href="/id/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="id">Bantuan instalasi</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Dukungan</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Gabung Komunitas Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Gabung Saluran Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps di itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Dukung di Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="id">Pengaturan</span></span>
+      <button type="button" class="dd__btn" aria-label="Bahasa">
+        <span id="lang-cur">ID</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/translate-anywhere-windows-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/translate-anywhere-windows-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/translate-anywhere-windows-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/translate-anywhere-windows-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/translate-anywhere-windows-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/translate-anywhere-windows-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/translate-anywhere-windows-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/translate-anywhere-windows-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/translate-anywhere-windows-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Warna aksen">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Jejak navigasi">
+            <p class="g-crumbs"><a href="/id/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/id/lexi-dictate/" lang="en">LexiDictate</a><span aria-hidden="true">/</span><span><span data-lang="id">Panduan terjemah di mana saja</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="id">Panduan <span>/</span> Windows 10 &amp; 11 <span>/</span> Terjemahan Discord &amp; desktop</span></p>
+          <h1 id="g-title">
+            <span class="h1-kw"><span data-lang="id">Terjemahkan pesan Discord di PC, hotkey terjemah teks pilihan, alternatif QTranslate Windows 11</span></span>
+            <span data-lang="id">Terjemahkan teks pilihan &amp; pesan chat di mana saja pada Windows<em>.</em></span>
+          </h1>
+          <p class="sec__lede" data-lang="id">Discord, Slack, WhatsApp Desktop, pembaca PDF, dan peluncur game tidak memiliki tombol terjemah bawaan. <strong>LexiDictate</strong> menambahkan tiga pintasan ringan di seluruh sistem — <code>Alt + Q</code> untuk membaca teks pilihan mana saja, <code>Alt + W</code> untuk mengganti ketikan langsung di dalam kotak chat, dan dikte suara ke 14 bahasa — gratis, tanpa akun Lexi.</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="id">Setiap detail LexiDictate di bawah ini diverifikasi dari kode sumber aplikasi Windows; catatan perbandingan alat diperiksa 4 Desember 2026.</span>
+          </p>
+
+          <div class="cmp-hero-actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener"><span data-lang="id">Unduh LexiDictate (Gratis)</span><span aria-hidden="true">&nearr;</span></a>
+            <a class="btn" href="/id/windows-voice-typing-guide/"><span data-lang="id">Pengaturan ketik suara</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <nav class="g-toc" aria-label="Di halaman ini">
+            <a href="#workflows"><span data-lang="id">3 alur kerja</span></a>
+            <a href="#apps"><span data-lang="id">Discord &amp; aplikasi</span></a>
+            <a href="#setup"><span data-lang="id">Pengaturan &amp; keamanan</span></a>
+            <a href="#compare"><span data-lang="id">vs alat lain</span></a>
+            <a href="#faq"><span data-lang="id">FAQ</span></a>
+          </nav>
+        </header>
+
+        <!-- 1. Three translation workflows -->
+        <section class="g-block g-prose" aria-labelledby="workflows">
+          <h2 id="workflows"><span data-lang="id">Tiga cara menerjemahkan tanpa berpindah tab</span></h2>
+          <p data-lang="id">Ketiga alur kerja berbagi API Key Pool Google AI Studio (Gemini) milik Anda sendiri, mempertahankan nada chat dan emoji, serta tidak pernah mencuri fokus dari aplikasi aktif Anda:</p>
+
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">1. Baca teks apa saja (Alt + Q)</span></span>
+              <p data-lang="id">Sorot teks di Discord, PDF, browser, atau aplikasi desktop lalu klik ikon mengambang kecil — atau tekan <code>Alt + Q</code>. Kartu ringkas akan terbuka dengan tombol sekali klik <strong>Salin</strong>, <strong>Ganti</strong> (di kolom yang bisa diedit), dan penukar arah yang mempertahankan bahasa pilihan Anda di semua 14 bahasa. Menyorot teks saja tidak mengirim panggilan API; pencarian berulang memanfaatkan cache RAM 20 item.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">2. Ganti di tempat (Alt + W)</span></span>
+              <p data-lang="id">Ketik balasan dalam bahasa Anda sendiri di Discord, WhatsApp, Slack, atau kotak email lalu tekan <code>Alt + W</code>. LexiDictate menerjemahkan pilihan Anda — atau seluruh kotak pesan ringkas saat tidak ada yang dipilih (hingga 1,500 karakter) — menempelkannya langsung di tempat, dan menampilkan notifikasi singkat <code>Translated (Ctrl+Z to undo)</code>. Fitur opsional <strong>Terjemahan otomatis Dua Arah</strong> otomatis membalik arah saat teks sudah berbahasa tujuan.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="id">3. Bicara dalam 1 bahasa, ketik dalam 14 bahasa</span></span>
+              <p data-lang="id">Ubah mode dikte ke <strong>Terjemah</strong> dari baki sistem atau menu klik kanan pop-up lalu pilih Inggris, Jerman, Jepang, Spanyol, Prancis, Korea, Rusia, Mandarin, atau 6 bahasa lainnya. Tahan <code>Right Alt</code> (atau tekan <code>F9</code>), bicara dengan wajar dalam bahasa Anda, dan langsung tempel teks rapi berbahasa tujuan ke kotak yang aktif.</p>
+            </div>
+          </div>
+
+          <figure class="frame g-fig" style="margin-top:26px;">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/lexi-dictate/assets/screenshots/translate-workflow-en.png" data-lightbox>
+              <img src="/lexi-dictate/assets/screenshots/translate-workflow-en.png" width="720" height="540" loading="lazy" decoding="async" alt="Antarmuka bahasa Inggris LexiDictate yang menampilkan kartu terjemahan Alt + Q dengan tombol Replace dan Copy, notifikasi batal di tempat Alt + W, dan kapsul suara langsung">
+            </a>
+            <figcaption>
+              <span data-lang="id">Tangkapan antarmuka bahasa Inggris asli — kartu mengambang Alt + Q (dengan Replace &amp; Copy), notifikasi di tempat Alt + W, dan kapsul suara langsung</span>
+              <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 2. Where it shines -->
+        <section class="g-block g-prose" aria-labelledby="apps">
+          <h2 id="apps"><span data-lang="id">Di mana terjemahan hotkey paling membantu</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="id">Discord &amp; komunitas game</span></h3>
+              <p data-lang="id">Baca server internasional dengan <code>Alt + Q</code> tanpa perlu bot server atau membuka Discord di browser. Susun balasan dalam bahasa Anda sendiri, tekan <code>Alt + W</code> untuk mengganti di tempat, periksa hasilnya, lalu tekan Enter sendiri. Mode Game menjeda hotkey secara otomatis begitu Anda masuk ke game layar penuh.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="id">WhatsApp, Slack &amp; Teams</span></h3>
+              <p data-lang="id">Bekerja di seluruh aplikasi chat desktop Electron maupun natif. Cadangan Unicode multibaris mengirim <code>Shift + Enter</code> alih-alih <code>Enter</code> biasa agar balasan panjang tidak terkirim setengah jadi, dan pasangan surogat emoji tetap utuh.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="id">PDF, dokumen &amp; peluncur game</span></h3>
+              <p data-lang="id">Ekstensi browser berhenti bekerja di luar Chrome atau Edge. LexiDictate menerjemahkan potongan teks pilihan di dalam Steam, itch.io, penampil PDF, Notion, Obsidian, dan klien email desktop dengan pintasan yang sama persis.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="id">14 bahasa yang didukung</span></h3>
+              <p data-lang="id">Inggris, Turki, Jerman, Prancis, Spanyol, Italia, Rusia, Jepang, Korea, Mandarin Sederhana, Arab, Portugis, Belanda, dan Polandia — dengan bahasa tujuan terpisah untuk membaca dengan <code>Alt + Q</code> dan menulis dengan <code>Alt + W</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Settings & built-in safety -->
+        <section class="g-block g-prose" aria-labelledby="setup">
+          <h2 id="setup"><span data-lang="id">Atur pintasan dan pengaman bawaan</span></h2>
+          <p data-lang="id">Kedua pintasan terjemahan dapat disesuaikan ke tombol atau kombinasi apa saja — atau dimatikan sepenuhnya (saat dinonaktifkan, LexiDictate berhenti mencegat tombol tersebut sehingga aplikasi Windows lain menerimanya seperti biasa).</p>
+
+          <figure class="frame g-fig">
+            <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+            <a class="shot__link" href="/lexi-dictate/assets/screenshots/general-translate-en.png" data-lightbox>
+              <img src="/lexi-dictate/assets/screenshots/general-translate-en.png" width="880" height="630" loading="lazy" decoding="async" alt="Pengaturan Umum LexiDictate yang menampilkan Terjemah Pilihan, Terjemah &amp; Ganti di Tempat, bahasa tujuan terpisah, dan Terjemahan otomatis Dua Arah">
+            </a>
+            <figcaption>
+              <span data-lang="id">Pengaturan &rarr; Umum — atur bahasa baca Alt + Q, bahasa di tempat Alt + W, tangkap seluruh kotak, dan terjemahan otomatis Dua Arah</span>
+              <span class="g-zoom-hint"><span data-lang="id">Klik untuk memperbesar</span></span>
+            </figcaption>
+          </figure>
+
+          <ul class="notes" style="margin-top:20px;">
+            <li><span data-lang="id"><strong>Pengaman fokus &amp; pengetikan:</strong> Jika Anda berpindah jendela, mengklik tempat lain, atau mulai mengetik saat <code>Alt + W</code> sedang menerjemahkan, LexiDictate membatalkan penempelan dan menyalin terjemahan ke papan klip Anda.</span></li>
+            <li><span data-lang="id"><strong>Pengaman dokumen besar &amp; terminal:</strong> Memilih seluruh kotak secara otomatis tanpa teks yang disorot hanya berjalan di kolom input ringkas (hingga 1,500 karakter); editor multibaris tinggi, terminal, dan File Explorer terlindungi dari <code>Ctrl + A</code> yang tidak disengaja.</span></li>
+            <li><span data-lang="id"><strong>Ramah papan klip &amp; <code>Esc</code>:</strong> Operasi papan klip sementara membawa penanda pengecualian riwayat Windows agar <code>Win + V</code> tetap bersih; menekan <code>Esc</code> membatalkan terjemahan yang aktif, sementara ikon pilihan pasif tidak pernah memblokir <code>Esc</code> di aplikasi lain.</span></li>
+          </ul>
+        </section>
+
+        <!-- 4. Honest comparison -->
+        <section class="g-block" aria-labelledby="compare" style="max-width:1160px;">
+          <h2 id="compare"><span data-lang="id">LexiDictate vs. QTranslate, ekstensi browser &amp; bot Discord</span></h2>
+          <p class="cmp-table-hint"><span data-lang="id">Diperiksa 4 Desember 2026 dari deskripsi alat resmi dan kode sumber LexiDictate. Pilih mana yang paling sesuai dengan cara kerja Anda.</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Perbandingan pendekatan terjemahan teks di Windows" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="id">Area</span></th>
+                  <th scope="col" class="is-lexi" lang="en">LexiDictate</th>
+                  <th scope="col" lang="en">QTranslate</th>
+                  <th scope="col"><span data-lang="id">Ekstensi browser</span></th>
+                  <th scope="col"><span data-lang="id">Bot Discord</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="id">Di mana ini bekerja</span></th>
+                  <td class="is-lexi"><span data-lang="id">Semua aplikasi desktop Windows (Discord, WhatsApp, Slack, browser, PDF, Word)</span></td>
+                  <td><span data-lang="id">Semua aplikasi desktop Windows lewat hotkey global (<code>Ctrl + Q</code>, klik ganda <code>Ctrl</code>)</span></td>
+                  <td><span data-lang="id">Halaman web di dalam browser tersebut saja</span></td>
+                  <td><span data-lang="id">Hanya di dalam Discord (tempat bot atau aplikasi pengguna diizinkan)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Terjemah &amp; ganti draf yang diketik</span></th>
+                  <td class="is-lexi"><span data-lang="id">Ya — <code>Alt + W</code> mengganti teks pilihan atau seluruh kotak ringkas, mempertahankan nada/emoji, batal dengan <code>Ctrl + Z</code></span></td>
+                  <td><span data-lang="id">Ya — mengganti teks yang disorot melalui layanan terjemahan yang dipilih</span></td>
+                  <td><span data-lang="id">Bervariasi tergantung ekstensi; khusus kolom input browser</span></td>
+                  <td><span data-lang="id">Tidak ada penggantian draf di dalam kotak; mengandalkan perintah garis miring atau reaksi pesan</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Dikte suara &amp; terjemah suara</span></th>
+                  <td class="is-lexi"><span data-lang="id">Bawaan — bicara dalam bahasa Anda, tempel dalam 14 bahasa</span></td>
+                  <td><span data-lang="id">Tidak ada speech-to-text (menyertakan pemutaran text-to-speech &amp; kamus)</span></td>
+                  <td><span data-lang="id">Jarang disertakan</span></td>
+                  <td><span data-lang="id">Tidak</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="id">Mesin &amp; biaya</span></th>
+                  <td class="is-lexi"><span data-lang="id">Aplikasi gratis; memakai kunci API Google AI Studio (Gemini) sendiri (pool 429 multi-kunci)</span></td>
+                  <td><span data-lang="id">Gratis; berpindah antara Google, Bing, DeepL, Yandex, dll.</span></td>
+                  <td><span data-lang="id">Gratis atau freemium tergantung ekstensi</span></td>
+                  <td><span data-lang="id">Batas gratis atau paket bot berbayar bulanan</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cmp-table-hint" style="margin-top:12px;"><span data-lang="id">Terkait: <a href="/id/voice-dictation-comparison/">Bandingkan LexiDictate dengan Wispr Flow, Win + H &amp; Handy</a> &middot; <a href="/id/windows-voice-typing-guide/">Panduan pengaturan pengetikan suara Windows</a>.</span></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="id">FAQ <span>/</span> Terjemah di mana saja</span></p>
+          <h2 id="faq-title"><span data-lang="id">Jawaban singkat<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="id">Bagaimana cara menerjemahkan pesan Discord di Windows tanpa bot?</span></summary>
+            <p data-lang="id">Sorot pesan mana saja di aplikasi desktop Discord lalu klik ikon mengambang kecil atau tekan <code>Alt + Q</code> untuk membaca terjemahannya dalam kartu ringkas non-aktif. Untuk membalas dalam bahasa lain, ketik dalam bahasa Anda sendiri di kotak chat Discord lalu tekan <code>Alt + W</code> untuk mengganti draf langsung di tempat sebelum menekan Enter.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Apakah Alt + W tidak sengaja mengirim pesan Discord atau WhatsApp saya?</span></summary>
+            <p data-lang="id">Tidak. LexiDictate tidak pernah menekan Enter setelah mengganti teks Anda. Bahkan untuk pesan multibaris saat papan klip berisi gambar atau file, aplikasi ini memakai <code>Shift + Enter</code> pada mode cadangan Unicode agar pesan chat tidak terkirim lebih awal, dan <code>Ctrl + Z</code> mengembalikan teks asli Anda.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Apakah LexiDictate memanggil API setiap kali saya menyorot teks?</span></summary>
+            <p data-lang="id">Tidak. Menyorot teks hanya memunculkan ikon mengambang kecil (jika diaktifkan) dengan nol panggilan API. Permintaan terjemahan hanya dikirim saat Anda mengklik ikon atau menekan <code>Alt + Q</code> atau <code>Alt + W</code>, dan pencarian berulang memakai ulang cache 20 item di memori.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Bisakah Alt + Q dan Alt + W menerjemahkan ke bahasa tujuan yang berbeda?</span></summary>
+            <p data-lang="id">Ya. Setiap pintasan memiliki bahasa tujuannya sendiri secara independen di antara 14 bahasa yang didukung. Misalnya, Anda bisa mengatur <code>Alt + Q</code> untuk menerjemahkan pesan masuk berbahasa Inggris ke bahasa Anda, sementara <code>Alt + W</code> menerjemahkan balasan yang Anda ketik ke bahasa Inggris — atau aktifkan terjemahan otomatis Dua Arah pada <code>Alt + W</code>.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Apakah LexiDictate alternatif QTranslate untuk Windows 11?</span></summary>
+            <p data-lang="id">Untuk terjemahan pop-up hotkey dan penggantian teks langsung di tempat pada berbagai aplikasi Windows, ya. Berbeda dari QTranslate klasik, LexiDictate memakai kunci API Gemini Anda sendiri untuk nada chat yang alami dan peka konteks, serta dilengkapi dikte suara seluruh sistem dan terjemahan suara ke 14 bahasa. Namun, jika Anda menginginkan kamus bawaan, pemutaran text-to-speech, atau pergantian multi-mesin tanpa kunci API, QTranslate menanganinya secara berbeda.</p>
+          </details>
+          <details>
+            <summary><span data-lang="id">Apa yang terjadi jika saya berpindah jendela atau menekan Alt + W di dalam dokumen besar?</span></summary>
+            <p data-lang="id">LexiDictate memeriksa fokus dan identitas jendela sebelum menempelkan teks. Jika Anda berpindah jendela, mengklik tempat lain, atau mulai mengetik saat terjemahan sedang berjalan, hasilnya akan disalin ke papan klip alih-alih ditempel ke kotak yang salah. Aplikasi juga memblokir terminal dan File Explorer serta menghindari <code>Ctrl + A</code> membabi buta pada dokumen multibaris besar.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="id">Terjemahkan di aplikasi Windows mana saja dengan satu hotkey<em>.</em></span></h2>
+          <p data-lang="id">Gratis untuk Windows 10 dan 11 (64-bit) — kartu baca Alt + Q, ganti chat langsung Alt + W, dikte suara 14 bahasa, Mode Game, dan kunci Gemini terenkripsi DPAPI.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="id">Unduh untuk Windows</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/id/lexi-dictate/">
+              <span data-lang="id">Tentang <span lang="en">LexiDictate</span></span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/id/voice-dictation-comparison/">
+              <span data-lang="id">Bandingkan alat ketik suara</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-dictate/privacy"><span data-lang="id">Kebijakan Privasi</span></a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/id/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="https://buymeacoffee.com/lexiapps" rel="noopener" lang="en">Buy Me a Coffee</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="id">Tutup</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

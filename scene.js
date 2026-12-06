@@ -176,7 +176,7 @@ function buildB(count, solid, density, aspect) {
 }
 
 const VERT = /* glsl */ `
-uniform float uTime, uMorph, uIntro, uRot, uSize, uFocus, uScaleA, uBurst;
+uniform float uTime, uMorph, uIntro, uRot, uTiltX, uSize, uFocus, uScaleA, uBurst, uPulse;
 uniform vec3 uOffset, uMouse, uConv;
 uniform vec2 uSweep;
 attribute vec3 aA;
@@ -197,9 +197,9 @@ void main() {
   float isStream = step(0.5, aMeta.x) * (1.0 - step(1.5, aMeta.x));
   float isDust = step(1.5, aMeta.x);
 
-  vec3 a = aA * uScaleA;
+  vec3 a = aA * uScaleA * (1.0 + uPulse * 0.07);
   a.xz = rot(uRot * (1.0 - isDust * 0.7)) * a.xz;
-  a.yz = rot(0.2) * a.yz;
+  a.yz = rot(0.2 + uTiltX * (1.0 - isDust * 0.7)) * a.yz;
   a.xy = rot(-0.14) * a.xy;
   a += uOffset;
   a.y += sin(uTime * 0.6 + aRand.x * 6.283) * 0.02;
@@ -223,12 +223,12 @@ void main() {
   p += dir * k * k * 16.0;
 
   vec2 dm = p.xy - uMouse.xy;
-  float push = (1.0 - smoothstep(0.0, 1.15, length(dm))) * uMouse.z;
-  p.xy += normalize(dm + vec2(1e-4)) * push * 0.34;
-  p.z += push * (aRand.z - 0.5) * 1.3;
+  float push = (1.0 - smoothstep(0.0, 1.4, length(dm))) * uMouse.z;
+  p.xy += normalize(dm + vec2(1e-4)) * push * 0.44;
+  p.z += push * (aRand.z - 0.5) * 1.55;
 
   // glyph choice: periodic script switch; lines resolve to Latin inside the sweep window
-  float ph = uTime * (0.1 + aRand.y * 0.5) + aRand.x * 20.0;
+  float ph = uTime * (0.1 + aRand.y * 0.5) + aRand.x * 20.0 + uPulse * 1.4;
   float flash = exp(-fract(ph) * 8.0);
   float sw = floor(ph) * 37.0 + aMeta.y;
   float settled = step(0.97, m);
@@ -242,7 +242,7 @@ void main() {
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float depth = -mv.z;
-  float sz = uSize * (0.8 + aRand.z * 0.5) * (1.0 + edge * 0.5);
+  float sz = uSize * (0.8 + aRand.z * 0.5) * (1.0 + edge * 0.5 + push * 0.25 + uPulse * 0.14);
   mv.xy += position.xy * sz;
   gl_Position = projectionMatrix * mv;
 
@@ -251,10 +251,10 @@ void main() {
   al *= mix(1.0, bAlpha, m) * (1.0 - k);
   al *= mix(1.0, 0.45, isDust);
   al *= 0.78 + 0.22 * sin(uTime * 1.3 + aRand.x * 40.0);
-  al *= 1.0 + resolved * 0.35;
+  al *= 1.0 + resolved * 0.35 + uPulse * 0.22;
   vAlpha = al;
-  vAccent = max(step(0.955, aRand.w) * (1.0 - resolved), edge);
-  vFlash = min(1.0, flash + push * 0.8);
+  vAccent = max(max(step(0.955, aRand.w) * (1.0 - resolved), edge), push * 0.55);
+  vFlash = min(1.0, flash + push * 0.85 + uPulse * 0.45);
 }
 `;
 
@@ -398,10 +398,12 @@ export async function createScene(canvas) {
     uMorph: { value: 0 },
     uIntro: { value: 0 },
     uRot: { value: 0 },
+    uTiltX: { value: 0 },
     uSize: { value: 0.066 * density * 1.25 * 1.4 },
     uFocus: { value: CAM_DIST },
     uScaleA: { value: 1 },
     uBurst: { value: 1 },
+    uPulse: { value: 0 },
     uOffset: { value: new THREE.Vector3() },
     uMouse: { value: new THREE.Vector3(0, 0, 0) },
     uConv: { value: conv },
@@ -476,17 +478,57 @@ export async function createScene(canvas) {
   resize();
   window.addEventListener('resize', resize);
 
-  // pointer
+  // pointer (+ optional grab-spin & inspect mode, enabled only on pages that opt in via setInteractive(true))
   const mTarget = new THREE.Vector2();
   const m = new THREE.Vector2();
   let mStrength = 0;
   let mActive = 0;
+  let interactive = false;
+  let inspectMode = false;
+  let inspectSmooth = 0;
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+  let spinRot = 0;
+  let spinVel = 0;
+  let tiltX = 0;
+  let tiltVel = 0;
+  let pulse = 0;
+  const isUiTarget = (el) => !!(el && el.closest('a, button, input, select, textarea, .wb, .eng-pill, .top, .compare, .viewer, .cmodal, #btn-3d-inspect'));
   window.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    mTarget.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
-    mActive = 1;
+    if (e.pointerType !== 'touch' || inspectMode) {
+      mTarget.set((e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1, -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1));
+      mActive = 1;
+    }
+    if (dragging) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      spinVel = dx * 0.008;
+      tiltVel = dy * 0.005;
+      spinRot += spinVel;
+      tiltX = Math.max(-0.85, Math.min(0.85, tiltX + tiltVel));
+    }
   });
   document.addEventListener('pointerleave', () => { mActive = 0; });
+  window.addEventListener('pointerdown', (e) => {
+    if (!interactive) return;
+    if (!inspectMode && small) return;
+    if (!inspectMode && isUiTarget(e.target)) return;
+    if (e.target && e.target.closest('#btn-3d-inspect')) return;
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    document.body.classList.add('is-grabbing-3d');
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove('is-grabbing-3d');
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 
   let pTarget = 0;
   let p = 0;
@@ -574,6 +616,14 @@ export async function createScene(canvas) {
     m.x += (mTarget.x - m.x) * Math.min(1, dt * 4);
     m.y += (mTarget.y - m.y) * Math.min(1, dt * 4);
     mStrength += (mActive - mStrength) * Math.min(1, dt * 3);
+    inspectSmooth += ((inspectMode ? 1 : 0) - inspectSmooth) * Math.min(1, dt * 6);
+    pulse = Math.max(0, pulse - dt * 1.9);
+    if (!dragging) {
+      spinRot += spinVel;
+      spinVel *= 0.93;
+      tiltX = tiltX * 0.95 + tiltVel;
+      tiltVel *= 0.9;
+    }
 
     ret += (retTarget - ret) * Math.min(1, dt * 7);
     const ek = Math.min(1, dt * 2.4);
@@ -584,27 +634,34 @@ export async function createScene(canvas) {
 
     const flown = smooth(0.4, 0.86, p); // first flight: crystal -> lines + streams (done before #apps enters)
     const back = ret > 0.001 ? smooth(0.05, 0.95, ret) : 0;
-    const morph = flown * (1 - back);
-    const settled = smooth(0.8, 1, p) * (1 - back); // how much the section mood applies
-    const camZ = CAM_DIST + B_Z * smooth(0, 1, p) + mood.dolly * settled; // 11 -> -6
-    const focusZ = B_Z * flown;
+    const morph = flown * (1 - back) * (1 - inspectSmooth);
+    const settled = smooth(0.8, 1, p) * (1 - back) * (1 - inspectSmooth); // how much the section mood applies
+    const camZ = CAM_DIST + (B_Z * smooth(0, 1, p) + mood.dolly * settled) * (1 - inspectSmooth); // 11 -> -6
+    const focusZ = B_Z * flown * (1 - inspectSmooth);
 
     camera.position.set(m.x * 0.55 + mood.x * settled, m.y * 0.32, camZ);
     camera.lookAt(m.x * 0.12 + mood.x * settled, 0, camZ - CAM_DIST);
-    camera.rotation.z += Math.sin(p * Math.PI) * 0.24 + mood.roll * settled;
+    camera.rotation.z += (Math.sin(p * Math.PI) * 0.24 + mood.roll * settled) * (1 - inspectSmooth);
     camera.updateMatrixWorld();
 
     // pointer ray hit on the focus plane
     tmp.set(m.x, m.y, 0.5).unproject(camera).sub(camera.position).normalize();
     const hit = (focusZ - camera.position.z) / tmp.z;
-    uniforms.uMouse.value.set(camera.position.x + tmp.x * hit, camera.position.y + tmp.y * hit, mStrength);
+    uniforms.uMouse.value.set(camera.position.x + tmp.x * hit, camera.position.y + tmp.y * hit, mStrength * (1 + inspectSmooth * 0.35));
 
     const u = uniforms;
     u.uTime.value = time;
-    u.uRot.value = time * 0.13;
+    u.uRot.value = time * 0.13 + spinRot + (interactive ? m.x * 0.22 : 0);
+    u.uTiltX.value = tiltX - (interactive ? m.y * 0.14 : 0);
     u.uMorph.value = morph;
+    u.uPulse.value = pulse;
     u.uFocus.value = Math.max(2, camZ - focusZ);
-    if (back > 0) {
+    if (inspectSmooth > 0.01) {
+      const baseOff = back > 0 ? end.offset : hero.offset;
+      u.uOffset.value.copy(baseOff).multiplyScalar((1 - smooth(0, 0.34, p)) * (1 - inspectSmooth));
+      u.uScaleA.value = hero.scale + (1.08 - hero.scale) * inspectSmooth;
+      u.uBurst.value = 0.85;
+    } else if (back > 0) {
       // closing: the same particles fold back into the crystal, in the plane the camera is already facing
       u.uOffset.value.copy(end.offset);
       u.uScaleA.value = end.scale;
@@ -618,6 +675,7 @@ export async function createScene(canvas) {
     let dim = hero.dim + (0.6 - hero.dim) * smooth(0.3, 0.7, p);
     dim += (mood.dim - dim) * smooth(0.74, 0.97, p);
     dim += (end.dim - dim) * smooth(0.45, 1, back);
+    dim += (1.06 - dim) * inspectSmooth;
     u.uDim.value = dim;
     if (introAt >= 0) {
       const t = Math.min(1, (time - introAt) / 2.6);
@@ -670,6 +728,15 @@ export async function createScene(canvas) {
     setAccent(hex) {
       const n = parseInt(String(hex).replace('#', ''), 16);
       if (Number.isFinite(n)) uniforms.uAccent.value.setRGB(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+    },
+    pulse(boost) {
+      pulse = Math.min(1.4, Math.max(pulse, boost || 0.95));
+      spinVel += 0.022;
+    },
+    setInteractive(on) { interactive = !!on; },
+    setInspect(on) {
+      inspectMode = !!on;
+      if (inspectMode) { pulse = Math.max(pulse, 0.9); spinVel += 0.025; }
     },
     start() { if (introAt < 0) introAt = time; },
     onPointer(cb) { window.addEventListener('pointermove', (e) => cb(mTarget.x, mTarget.y, e)); },
