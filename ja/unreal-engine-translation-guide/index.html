@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/ja/unreal-engine-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-12-06",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "どのUnreal Engineゲームに対応していますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Windows 向けのシングルプレイの Unreal Engine 4 と 5 のゲームに対応します。ゲームが読めるローカライズファイル（.locres または .po。単体、またはゲーム内・ローカルの oo2core_*_win64.dll を使って Zlib、Gzip、Zstd、Oodle で圧縮された非暗号化 .pak 内）を同梱している場合、Lexi はそれらを直接翻訳します。AES 暗号化された .pak アーカイブや IoStore のみのゲーム（.utoc/.ucas）では、オートパイロットが UE4SS Mod ローダーをセットアップし、ゲームの実行中にテキストを収集します。この方法には、ゲームの 64 ビットの *-Win64-Shipping.exe が必要です。"
+            "text": "Windows 向けのシングルプレイの Unreal Engine 4 と 5 のゲームに対応します。ゲームが読めるローカライズファイル（.locres または .po。単体、ゲーム内・ローカルの oo2core_*_win64.dll を使って Zlib、Gzip、Zstd、Oodle で圧縮された非暗号化 .pak 内、または非暗号化の UE 5.0–5.6 IoStore .utoc/.ucas コンテナ内）を同梱している場合、Lexi は読み取り専用で読み込み、別個の ~mods パッチを出力します。Lexi は .sig パッケージ署名も事前にチェックします。AES 暗号化アーカイブやローカライズテーブルが空のゲームでは、オートパイロットが公式 UE4SS（UE 5.5/5.6 を含む UE 5.4–5.8 対応）を導入してゲーム実行中にテキストを収集します。この方式には 64 ビットの *-Win64-Shipping.exe が必要です。"
           }
         },
         {
@@ -572,12 +572,12 @@
           <p data-lang="ja">リリースされたUnrealのゲームには、そのまま開けるスクリプトファイルがありません。テキストは二か所のどちらかにあり、Lexiはそれぞれを別の方法で扱います。</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="ja">オープンなローカライズテーブル</span></h3>
-              <p data-lang="ja">多くのゲームは、テキストを<code>Content/Localization/</code>の下のバイナリの<code>.locres</code>テーブル（Gettextの<code>.po</code>ファイルの場合もあります）として同梱しています。ディスク上に単体で置かれているか、<code>Content/Paks/</code>内の<code>.pak</code>アーカイブにまとめられています。アーカイブが暗号化されていなければ、Lexiはこれらを読み取れます。</p>
+              <h3><span data-lang="ja">オープンなローカライズテーブル（.pak ＆ IoStore）</span></h3>
+              <p data-lang="ja">多くのゲームは、テキストを <code>Content/Localization/</code> の下のバイナリ <code>.locres</code> テーブル（または Gettext <code>.po</code> ファイル）として同梱しています。ディスク上の単体ファイル、非暗号化 <code>.pak</code> 内、または非暗号化 <strong>UE 5.0–5.6 IoStore（<code>.utoc</code>/<code>.ucas</code>）</strong>コンテナ内から、Lexi は純 Python で元のアーカイブに一切触れず読み取り専用で読み込み、翻訳を別個の <code>~mods</code> パッチへ書き出します。</p>
             </div>
             <div class="g-mini-engine">
-              <h3><span data-lang="ja">クローズドなゲーム</span></h3>
-              <p data-lang="ja">ほかのゲームでは、テキストが AES 暗号化されたアーカイブや IoStore のみのコンテナ（<code>.utoc</code>/<code>.ucas</code>）に入っていたり、<code>.locres</code> が空だったりします。このようなゲームでは、無料の <strong>UE4SS</strong> Mod ローダーを通じて、ゲームの実行中に Lexi がテキストを読み取ります。</p>
+              <h3><span data-lang="ja">暗号化・クローズドなゲーム ＆ .sig チェック</span></h3>
+              <p data-lang="ja">AES 暗号化アーカイブ、空の <code>.locres</code> テーブル、または署名付きパッケージ（<code>.sig</code> — Lexi が事前に検出して警告します）を持つゲームでは、無料のオープンソース <strong>UE4SS</strong> Mod ローダー（UE 4 から UE 5.5/5.6+ まで対応）を使って、ゲーム実行中にテキストを読み取って差し替えます。</p>
             </div>
           </div>
           <p style="margin-top:18px;" data-lang="ja">さらに、Unrealの一つの行には<strong>変数とリッチテキストタグ</strong>が含まれていることがあります。</p>
@@ -688,8 +688,8 @@
               <dd><span data-lang="ja">ゲームフォルダ内に<strong>EasyAntiCheat</strong>または<strong>BattlEye</strong>が見つかった場合、オートパイロットは<em>チート対策によりブロック</em>と表示します。UE4SSはインストールされず、テキスト収集のためのゲーム起動も行われず、フォントパッチも提供されません。</span></dd>
             </div>
             <div>
-              <dt><span data-lang="ja">暗号化と圧縮 .pak（Zlib、Gzip、Zstd、Oodle）</span></dt>
-              <dd><span data-lang="ja">Lexi は、非暗号化の <code>.pak</code> アーカイブのうち非圧縮、または <strong>Zlib</strong>・<strong>Gzip</strong>・<strong>Zstd</strong>・<strong>Oodle</strong> で圧縮されたエントリ（内蔵 64 MB のエントリ安全上限）を読み取れます。Oodle の展開は、ゲームフォルダに既にある <code>oo2core_*_win64.dll</code> または Lexi のワンクリック <strong>Oodle DLL を選択&hellip;</strong> ボタンで指定した DLL を用いてクラッシュ分離ワーカーサブプロセス内で実行されます — Lexi がプロプライエタリな Oodle DLL を同梱・ダウンロードすることはありません。<strong>AES 暗号化</strong> <code>.pak</code> ファイルと <strong>IoStore のみのゲーム（<code>.utoc</code>/<code>.ucas</code>）</strong>は直接読み取れないため、引き続き UE4SS ライブブリッジ方式を使用します。</span></dd>
+              <dt><span data-lang="ja">IoStore (.utoc/.ucas)、.sig 署名 ＆ 圧縮 .pak</span></dt>
+              <dd><span data-lang="ja">Lexi の純 Python リーダーは、非暗号化 <code>.pak</code>（Zlib、Gzip、Zstd、Oodle。エントリ上限 64 MB）と非暗号化 <strong>UE 5.0–5.6 IoStore（<code>.utoc</code>/<code>.ucas</code>）</strong>ローカライズテーブルを読み取り専用で処理し、元のコンテナには一切書き込みません。Oodle 展開はゲーム内またはローカルの <code>oo2core_*_win64.dll</code> を使いクラッシュ分離サブプロセスで実行されます（Lexi がプロプライエタリな Oodle DLL を同梱・ダウンロードすることはありません）。ゲームに <strong><code>.sig</code> パッケージ署名</strong>がある場合、Lexi は事前に検出して <code>~mods</code> パッチ書き込み前に警告します。<strong>AES 暗号化</strong>アーカイブは安全に処理を止め、<strong>UE4SS</strong> ライブブリッジ方式（UE 5.5/5.6 を含む UE 5.4–5.8 対応）を使用します。</span></dd>
             </div>
             <div>
               <dt><span data-lang="ja">64ビットのみ</span></dt>
@@ -731,7 +731,7 @@
           </details>
           <details>
             <summary><span data-lang="ja">どのUnreal Engineゲームに対応していますか？</span></summary>
-            <p data-lang="ja">Windows 向けのシングルプレイの Unreal Engine 4 と 5 のゲームに対応します。ゲームが読めるローカライズファイル（<code>.locres</code> または <code>.po</code>。単体、またはゲーム内・ローカルの <code>oo2core_*_win64.dll</code> を使って Zlib、Gzip、Zstd、Oodle で圧縮された非暗号化 <code>.pak</code> 内）を同梱している場合、Lexi はそれらを直接翻訳します。AES 暗号化された <code>.pak</code> アーカイブや IoStore のみのゲーム（<code>.utoc</code>/<code>.ucas</code>）では、オートパイロットが UE4SS Mod ローダーをセットアップし、ゲームの実行中にテキストを収集します。この方法には、ゲームの 64 ビットの <code>*-Win64-Shipping.exe</code> が必要です。</p>
+            <p data-lang="ja">Windows 向けのシングルプレイの Unreal Engine 4 と 5 のゲームに対応します。ゲームが読めるローカライズファイル（<code>.locres</code> または <code>.po</code>。単体、ゲーム内・ローカルの <code>oo2core_*_win64.dll</code> を使って Zlib、Gzip、Zstd、Oodle で圧縮された非暗号化 <code>.pak</code> 内、または非暗号化の UE 5.0–5.6 IoStore <code>.utoc</code>/<code>.ucas</code> コンテナ内）を同梱している場合、Lexi は読み取り専用で読み込み、別個の <code>~mods</code> パッチを出力します。Lexi は <code>.sig</code> パッケージ署名も事前にチェックします。AES 暗号化アーカイブやローカライズテーブルが空のゲームでは、オートパイロットが公式 UE4SS（UE 5.5/5.6 を含む UE 5.4–5.8 対応）を導入してゲーム実行中にテキストを収集します。この方式には 64 ビットの <code>*-Win64-Shipping.exe</code> が必要です。</p>
           </details>
           <details>
             <summary><span data-lang="ja">Lexiはゲーム本体のファイルを変更しますか？</span></summary>

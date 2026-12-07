@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/id/godot-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "Game Godot 3 dan 4 mana saja yang didukung?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Game yang dibuat dengan Godot 3 atau Godot 4 yang menyimpan teks di file .po, .csv, .json, .tscn, .tres, linimasa Dialogic, atau file Dialogue Manager — baik sebagai file lepas di sebelah project.godot maupun terkemas di dalam arsip .pck tanpa enkripsi (berdiri sendiri atau tertanam di dalam .exe game)."
+            "text": "Game yang dibuat dengan Godot 3 atau Godot 4 yang menyimpan teks di .po, .csv, biner .translation (RSRC/RSCC dan OptimizedTranslation terkompresi Smaz), .json, .tscn, .tres, linimasa Dialogic, atau file Dialogue Manager — baik sebagai file lepas di sebelah project.godot maupun terkemas di dalam arsip .pck tanpa enkripsi (berdiri sendiri atau tertanam di dalam .exe game)."
           }
         },
         {
@@ -179,7 +179,7 @@
           "name": "Apakah Lexi mengubah file game saya?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Saat menerjemahkan file lokalisasi lepas atau menambal arsip .pck tanpa enkripsi, Lexi menyalin setiap file atau entri arsip yang diubah ke folder cadangan di dalam folder game terlebih dahulu dan mengunci cadangan pertama Anda secara otomatis. Pulihkan di Cadangan dan memori akan mengembalikan game ke kondisi aslinya."
+            "text": "Untuk game Godot 4 yang memakai tabel biner .translation/OptimizedTranslation, Lexi dapat menerapkan patch runtime nondestruktif tanpa mengubah .pck melalui _lexi_tl/lexi_runtime_patch.gd dan override.cfg sehingga .pck atau .exe asli tidak pernah dimodifikasi (dengan peringatan sejak awal jika override.cfg dinonaktifkan). Saat menerjemahkan file lepas atau menambal .pck tak terenkripsi secara langsung, Lexi mencadangkan setiap file yang diubah terlebih dahulu dan mengunci cadangan pertama Anda secara otomatis agar Pulihkan mengembalikan game ke kondisi aslinya."
           }
         },
         {
@@ -545,8 +545,8 @@
           <p data-lang="id">Berbeda dengan engine yang hanya memakai satu format tetap, developer Godot bebas memilih cara mengatur string dialog dan UI. Game rilis menyertakan file tersebut secara lepas di folder game atau terkemas di dalam arsip <code>.pck</code> (terkadang tertanam di dalam <code>.exe</code> itu sendiri):</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="id">Tabel lokalisasi &amp; JSON</span></h3>
-              <p data-lang="id">Katalog gettext standar Godot <code>.po</code>, spreadsheet multibahasa <code>.csv</code>, dan file lokalisasi <code>.json</code> di bawah folder seperti <code>locale/</code> atau <code>translations/</code>.</p>
+              <h3><span data-lang="id">Tabel lokalisasi, <code>.translation</code> &amp; JSON</span></h3>
+              <p data-lang="id">Katalog gettext standar Godot <code>.po</code>, spreadsheet multibahasa <code>.csv</code>, resource biner <code>.translation</code> (pembaca Python murni <code>RSRC</code>/<code>RSCC</code> &amp; <code>OptimizedTranslation</code> terkompresi Smaz — tidak memerlukan biner Godot), dan file lokalisasi <code>.json</code>.</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="id">Scene, Dialogic &amp; <code>.pck</code></span></h3>
@@ -621,7 +621,7 @@
             </li>
             <li class="g-step">
               <h3><span data-lang="id">Tekan Terjemahkan lalu biarkan Lexi mencadangkan &amp; menambal</span></h3>
-              <p data-lang="id">Tekan <strong>Terjemahkan</strong>. Sebelum menulis satu byte pun, Lexi membuat cadangan otomatis di dalam folder game dan mengunci cadangan asli pertama Anda. Baris terjemahan divalidasi untuk BBCode dan placeholder, lalu ditulis rapi ke file lepas atau ditambal kembali ke arsip <code>.pck</code> tanpa enkripsi.</p>
+              <p data-lang="id">Tekan <strong>Terjemahkan</strong>. Sebelum menulis satu byte pun, Lexi membuat cadangan otomatis di dalam folder game dan mengunci cadangan asli pertama Anda. Untuk game Godot 4 dengan tabel biner <code>.translation</code> / <code>OptimizedTranslation</code>, Lexi menerapkan <strong>patch runtime tanpa ubah <code>.pck</code></strong> yang nondestruktif memakai <code>_lexi_tl/lexi_runtime_patch.gd</code> + <code>override.cfg</code> (<code>TranslationServer</code>) sehingga <code>.pck</code> / <code>.exe</code> asli tetap utuh; untuk file lepas atau suntingan <code>.pck</code> langsung, baris yang tervalidasi BBCode ditulis kembali dengan aman.</p>
             </li>
             <li class="g-step">
               <h3><span data-lang="id">Jalankan game dan periksa</span></h3>
@@ -633,9 +633,10 @@
         <!-- 4. PCK archives, encryption & honest limits -->
         <section class="g-block g-prose" aria-labelledby="pck">
           <h2 id="pck"><span data-lang="id">Arsip <code>.pck</code>, ekspor terenkripsi, dan batasan nyata</span></h2>
-          <p data-lang="id">Paket Godot mendukung beberapa versi format pak (v0 hingga v4) dan dapat berupa <code>Game.pck</code> terpisah atau ditempelkan di dalam <code>Game.exe</code>. Lexi menangani semua varian tanpa enkripsi secara langsung tanpa memerlukan pembongkar eksternal.</p>
-          <p data-lang="id">Namun, dua batasan nyata berlaku untuk game Godot:</p>
+          <p data-lang="id">Paket Godot mendukung beberapa versi format pak (v0 hingga v4) dan dapat hadir sebagai <code>Game.pck</code> terpisah atau ditempelkan di dalam <code>Game.exe</code>. Lexi menangani varian tak terenkripsi langsung dalam Python murni — termasuk tabel biner terkompilasi <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code>) dan <code>OptimizedTranslation</code> terkompresi Smaz — serta memakai patch runtime nondestruktif <code>override.cfg</code> pada Godot 4 sebisa mungkin.</p>
+          <p data-lang="id">Namun, beberapa batasan nyata berlaku untuk game Godot:</p>
           <ul class="notes">
+            <li><span data-lang="id"><strong>Pemuatan <code>override.cfg</code> dinonaktifkan:</strong> jika ekspor Godot 4 secara eksplisit menonaktifkan pemuatan <code>override.cfg</code> eksternal, Lexi mendeteksi kunci tersebut sejak awal dan memberi peringatan jelas sebelum menambal.</span></li>
             <li><span data-lang="id"><strong>Arsip <code>.pck</code> terenkripsi:</strong> Jika developer mengekspor dengan kunci enkripsi AES Godot, Lexi melewati entri terenkripsi alih-alih mencoba membobol arsip, sehingga tidak ada teks yang diekstrak darinya. Gunakan <a href="/id/live-ocr-image-studio-guide/">OCR Layar Langsung</a> untuk menerjemahkan game tersebut secara langsung di layar dengan overlay transparan.</span></li>
             <li><span data-lang="id"><strong>GDScript terkompilasi &amp; teks gambar:</strong> String yang dikompilasi ke skrip biner <code>.gdc</code> atau digambar pada gambar menu bukan bagian dari file teks. Untuk grafis menu/CG, buka <strong>Alat → Studio Gambar</strong>.</span></li>
           </ul>
@@ -685,7 +686,7 @@
           </details>
           <details>
             <summary><span data-lang="id">Game Godot 3 dan 4 mana saja yang didukung?</span></summary>
-            <p data-lang="id">Game yang dibuat dengan Godot 3 atau Godot 4 yang menyimpan teks di file <code>.po</code>, <code>.csv</code>, <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, linimasa Dialogic, atau file Dialogue Manager — baik sebagai file lepas di sebelah <code>project.godot</code> maupun terkemas di dalam arsip <code>.pck</code> tanpa enkripsi (berdiri sendiri atau tertanam di dalam <code>.exe</code> game).</p>
+            <p data-lang="id">Game yang dibuat dengan Godot 3 atau Godot 4 yang menyimpan teks di <code>.po</code>, <code>.csv</code>, biner <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code> dan <code>OptimizedTranslation</code> terkompresi Smaz), <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, linimasa Dialogic, atau file Dialogue Manager — baik sebagai file lepas di sebelah <code>project.godot</code> maupun terkemas di dalam arsip <code>.pck</code> tanpa enkripsi (berdiri sendiri atau tertanam di dalam <code>.exe</code> game).</p>
           </details>
           <details>
             <summary><span data-lang="id">Bagaimana jika file .pck Godot terenkripsi?</span></summary>
@@ -697,7 +698,7 @@
           </details>
           <details>
             <summary><span data-lang="id">Apakah Lexi mengubah file game saya?</span></summary>
-            <p data-lang="id">Saat menerjemahkan file lokalisasi lepas atau menambal arsip <code>.pck</code> tanpa enkripsi, Lexi menyalin setiap file atau entri arsip yang diubah ke folder cadangan di dalam folder game terlebih dahulu dan mengunci cadangan pertama Anda secara otomatis. Pulihkan di Cadangan dan memori akan mengembalikan game ke kondisi aslinya.</p>
+            <p data-lang="id">Untuk game Godot 4 yang memakai tabel biner <code>.translation</code>/<code>OptimizedTranslation</code>, Lexi dapat menerapkan patch runtime nondestruktif tanpa mengubah <code>.pck</code> melalui <code>_lexi_tl/lexi_runtime_patch.gd</code> dan <code>override.cfg</code> sehingga <code>.pck</code> atau <code>.exe</code> asli tidak pernah dimodifikasi (dengan peringatan sejak awal jika <code>override.cfg</code> dinonaktifkan). Saat menerjemahkan file lepas atau menambal <code>.pck</code> tak terenkripsi secara langsung, Lexi mencadangkan setiap file yang diubah terlebih dahulu dan mengunci cadangan pertama Anda secara otomatis agar Pulihkan mengembalikan game ke kondisi aslinya.</p>
           </details>
           <details>
             <summary><span data-lang="id">Mengapa beberapa teks di game Godot masih belum diterjemahkan?</span></summary>

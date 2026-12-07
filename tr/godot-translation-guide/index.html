@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/tr/godot-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "Hangi Godot 3 ve 4 oyunları çevrilebilir?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Metinlerini .po, .csv, .json, .tscn, .tres, Dialogic zaman çizelgeleri ya da Dialogue Manager dosyalarında tutan Godot 3 ve Godot 4 oyunları — ister project.godot yanında gevşek klasörde ister şifresiz bir .pck arşivinde (ayrı dosya ya da oyunun .exe dosyasına gömülü) olsun."
+            "text": "Metinlerini .po, .csv, ikili .translation (RSRC/RSCC ve Smaz sıkıştırmalı OptimizedTranslation), .json, .tscn, .tres, Dialogic zaman çizelgeleri ya da Dialogue Manager dosyalarında tutan Godot 3 ve Godot 4 oyunları — ister project.godot yanında gevşek klasörde ister şifresiz bir .pck arşivinde (ayrı dosya ya da oyunun .exe dosyasına gömülü) olsun."
           }
         },
         {
@@ -179,7 +179,7 @@
           "name": "Lexi oyun dosyalarımı değiştirir mi?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Gevşek yerelleştirme dosyalarını çevirirken ya da şifresiz bir .pck arşivini yamalarken Lexi önce değiştireceği her dosyanın veya arşiv girdisinin kopyasını oyun klasöründeki yedek klasörüne alır ve ilk yedeği otomatik kilitler. Yedekler ve hafıza sayfasındaki Geri yükle oyunu özgün hâline döndürür."
+            "text": "İkili .translation/OptimizedTranslation tabloları kullanan Godot 4 oyunlarında Lexi, _lexi_tl/lexi_runtime_patch.gd ve override.cfg ile .pck/.exe dosyasına hiç dokunmayan tahribatsız bir çalışma zamanı yaması uygular (override.cfg kapalıysa önceden uyarır). Gevşek dosyaları çevirirken ya da şifresiz bir .pck arşivini doğrudan yamalarken önce yedek alır ve ilk yedeği otomatik kilitler; Geri yükle oyunu özgün hâline döndürür."
           }
         },
         {
@@ -545,8 +545,8 @@
           <p data-lang="tr">Tek bir sabit biçimi olan motorların aksine Godot geliştiricileri diyalog ve arayüz yazılarını farklı yollarla düzenleyebilir. Yayımlanan oyunlar bu dosyaları ya klasörde açık biçimde ya da bir <code>.pck</code> arşivinde (kimi zaman doğrudan <code>.exe</code> dosyasının içine gömülü olarak) taşır:</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="tr">Yerelleştirme tabloları ve <span lang="en">JSON</span></span></h3>
-              <p data-lang="tr"><code>locale/</code> ya da <code>translations/</code> gibi klasörlerdeki standart Godot <code>.po</code> katalogları, çok dilli <code>.csv</code> tabloları ve yerelleştirme <code>.json</code> dosyaları.</p>
+              <h3><span data-lang="tr">Yerelleştirme tabloları, <code>.translation</code> ve <span lang="en">JSON</span></span></h3>
+              <p data-lang="tr">Standart Godot gettext <code>.po</code> katalogları, çok dilli <code>.csv</code> tabloları, ikili <code>.translation</code> kaynakları (harici Godot kurulumu olmadan saf Python <code>RSRC</code>/<code>RSCC</code> ve Smaz sıkıştırmalı <code>OptimizedTranslation</code> okuyucu) ile yerelleştirme <code>.json</code> dosyaları.</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="tr">Sahneler, <span lang="en">Dialogic</span> ve <code>.pck</code></span></h3>
@@ -621,7 +621,7 @@
             </li>
             <li class="g-step">
               <h3><span data-lang="tr">Çevir'e basın; Lexi yedekleyip uygulasın</span></h3>
-              <p data-lang="tr"><strong>Çevir</strong> düğmesine basın. Lexi tek bir bayt yazmadan önce oyun klasörü içinde otomatik yedek oluşturur ve ilk özgün yedeğinizi kilitler. Çevrilen satırlar BBCode ve yer tutucu denetiminden geçtikten sonra gevşek dosyalara ya da şifresiz <code>.pck</code> arşivine güvenle yazılır.</p>
+              <p data-lang="tr"><strong>Çevir</strong> düğmesine basın. Lexi tek bir bayt yazmadan önce oyun klasörü içinde otomatik yedek oluşturur ve ilk özgün yedeğinizi kilitler. İkili <code>.translation</code> / <code>OptimizedTranslation</code> tablolarını kullanan Godot 4 oyunlarında Lexi, özgün <code>.pck</code> / <code>.exe</code> dosyasına hiç dokunmadan <code>_lexi_tl/lexi_runtime_patch.gd</code> + <code>override.cfg</code> (<code>TranslationServer</code>) üzerinden tahribatsız <strong>sıfır-<code>.pck</code> çalışma zamanı yaması</strong> uygular; gevşek dosyalarda veya doğrudan <code>.pck</code> yamalarında ise BBCode denetimli satırlar güvenle yazılır.</p>
             </li>
             <li class="g-step">
               <h3><span data-lang="tr">Oyunu açıp kontrol edin</span></h3>
@@ -633,9 +633,10 @@
         <!-- 4. PCK archives, encryption & honest limits -->
         <section class="g-block g-prose" aria-labelledby="pck">
           <h2 id="pck"><span data-lang="tr"><code>.pck</code> arşivleri, şifreli paketler ve dürüst sınırlar</span></h2>
-          <p data-lang="tr">Godot paketleri farklı arşiv sürümleri (v0–v4) kullanabilir ve ayrı bir <code>Game.pck</code> dosyası ya da <code>Game.exe</code> içine gömülü olarak gelebilir. Lexi şifresiz sürümlerin tamamını harici bir açıcı gerekmeden doğrudan işler.</p>
-          <p data-lang="tr">Ancak Godot oyunlarında bilmeniz gereken iki gerçek sınır vardır:</p>
+          <p data-lang="tr">Godot paketleri farklı arşiv sürümleri (v0–v4) kullanabilir ve ayrı bir <code>Game.pck</code> dosyası ya da <code>Game.exe</code> içine gömülü olarak gelebilir. Lexi şifresiz sürümlerin tamamını saf Python ile doğrudan işler — derlenmiş ikili <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code>) ve Smaz sıkıştırmalı <code>OptimizedTranslation</code> tabloları dâhil — ve Godot 4'te uygun durumlarda <code>.pck</code>'ye dokunmayan <code>override.cfg</code> çalışma zamanı yamasını kullanır.</p>
+          <p data-lang="tr">Ancak Godot oyunlarında bilmeniz gereken birkaç gerçek sınır vardır:</p>
           <ul class="notes">
+            <li><span data-lang="tr"><strong>Kapalı <code>override.cfg</code> yüklemesi:</strong> Godot 4 paketi harici <code>override.cfg</code> yüklemesini bilinçli olarak kapattıysa Lexi bunu önceden tespit edip yamalamadan önce açıkça uyarır.</span></li>
             <li><span data-lang="tr"><strong>Şifreli <code>.pck</code> arşivleri:</strong> Geliştirici oyunu Godot'nun AES şifreleme anahtarıyla paketlediyse Lexi şifreyi kırmaya çalışmaz, şifreli girdileri güvenle atlar ve bu arşivlerden metin çıkarılmaz. Bu oyunları <a href="/tr/live-ocr-image-studio-guide/">Canlı Ekran OCR</a> şeffaf katmanıyla ekrandan anlık çevirebilirsiniz.</span></li>
             <li><span data-lang="tr"><strong>Derlenmiş GDScript ve görsel içi yazılar:</strong> İkili <code>.gdc</code> betiklerine gömülü yazılar ya da menü resimlerine çizilmiş metinler metin dosyası değildir. Menü ve CG görselleri için <strong>Araçlar → Görsel Stüdyosu</strong>'nu kullanabilirsiniz.</span></li>
           </ul>
@@ -685,7 +686,7 @@
           </details>
           <details>
             <summary><span data-lang="tr">Hangi Godot 3 ve 4 oyunları çevrilebilir?</span></summary>
-            <p data-lang="tr">Metinlerini <code>.po</code>, <code>.csv</code>, <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, Dialogic zaman çizelgeleri ya da Dialogue Manager dosyalarında tutan Godot 3 ve Godot 4 oyunları — ister <code>project.godot</code> yanında gevşek klasörde ister şifresiz bir <code>.pck</code> arşivinde (ayrı dosya ya da oyunun <code>.exe</code> dosyasına gömülü) olsun.</p>
+            <p data-lang="tr">Metinlerini <code>.po</code>, <code>.csv</code>, ikili <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code> ve Smaz sıkıştırmalı <code>OptimizedTranslation</code>), <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, Dialogic zaman çizelgeleri ya da Dialogue Manager dosyalarında tutan Godot 3 ve Godot 4 oyunları — ister <code>project.godot</code> yanında gevşek klasörde ister şifresiz bir <code>.pck</code> arşivinde (ayrı dosya ya da oyunun <code>.exe</code> dosyasına gömülü) olsun.</p>
           </details>
           <details>
             <summary><span data-lang="tr">Godot .pck dosyası şifreliyse ne olur?</span></summary>
@@ -697,7 +698,7 @@
           </details>
           <details>
             <summary><span data-lang="tr">Lexi oyun dosyalarımı değiştirir mi?</span></summary>
-            <p data-lang="tr">Gevşek yerelleştirme dosyalarını çevirirken ya da şifresiz bir <code>.pck</code> arşivini yamalarken Lexi önce değiştireceği her dosyanın veya arşiv girdisinin kopyasını oyun klasöründeki yedek klasörüne alır ve ilk yedeği otomatik kilitler. Yedekler ve hafıza sayfasındaki Geri yükle oyunu özgün hâline döndürür.</p>
+            <p data-lang="tr">İkili <code>.translation</code>/<code>OptimizedTranslation</code> tabloları kullanan Godot 4 oyunlarında Lexi, <code>_lexi_tl/lexi_runtime_patch.gd</code> ve <code>override.cfg</code> ile <code>.pck</code>/<code>.exe</code> dosyasına hiç dokunmayan tahribatsız bir çalışma zamanı yaması uygular (<code>override.cfg</code> kapalıysa önceden uyarır). Gevşek dosyaları çevirirken ya da şifresiz bir <code>.pck</code> arşivini doğrudan yamalarken önce yedek alır ve ilk yedeği otomatik kilitler; Geri yükle oyunu özgün hâline döndürür.</p>
           </details>
           <details>
             <summary><span data-lang="tr">Godot oyunundaki bazı yazılar neden hâlâ çevrilmemiş?</span></summary>

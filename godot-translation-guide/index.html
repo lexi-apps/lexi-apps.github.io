@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/godot-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-07",
       "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
       "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
       "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
@@ -110,10 +110,10 @@
       "@type": "FAQPage",
       "mainEntity": [
         { "@type": "Question", "name": "Is Lexi Game Translator free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Basic tier is free forever, needs no account or sign-in, and includes the keyless built-in Google and Microsoft Edge chain (plus Bing and Yandex with your own key) as well as Free Standard AI with your own API key or local models (Ollama, LM Studio, llama.cpp). Optional Lexi Pro ($19.99 one-time Lifetime or $6/month on Patreon) unlocks the Optimized AI Studio Engine, hands-free HD Live Screen OCR, and full batch Image Studio, with a one-time 3-day free Pro trial per computer." } },
-        { "@type": "Question", "name": "Which Godot 3 and 4 games work?", "acceptedAnswer": { "@type": "Answer", "text": "Games built with Godot 3 or Godot 4 that store text in .po, .csv, .json, .tscn, .tres, Dialogic timelines or Dialogue Manager files — whether as loose files next to project.godot or packed inside an unencrypted .pck archive (standalone or embedded inside the game .exe)." } },
+        { "@type": "Question", "name": "Which Godot 3 and 4 games work?", "acceptedAnswer": { "@type": "Answer", "text": "Games built with Godot 3 or Godot 4 that store text in .po, .csv, binary .translation (RSRC/RSCC and Smaz-compressed OptimizedTranslation), .json, .tscn, .tres, Dialogic timelines or Dialogue Manager files — whether as loose files next to project.godot or packed inside an unencrypted .pck archive (standalone or embedded inside the game .exe)." } },
         { "@type": "Question", "name": "What if the Godot .pck file is encrypted?", "acceptedAnswer": { "@type": "Answer", "text": "Godot allows developers to encrypt .pck archives with a custom export key. Lexi never tries to break encryption; encrypted entries are skipped safely. For encrypted Godot games or games whose dialogue lives only in compiled GDScript bytecode, you can use Tools -> Live Screen OCR to translate text live on screen without touching game files." } },
         { "@type": "Question", "name": "Does Lexi keep BBCode tags and format placeholders safe?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. BBCode tags such as [b], [color=#...], [shake], printf formats (%s, %d), {name} / {{name}} placeholders and \\n escapes are protected before translation and checked again before writing. A translated line missing any required token is not written." } },
-        { "@type": "Question", "name": "Does Lexi change my game files?", "acceptedAnswer": { "@type": "Answer", "text": "When translating loose localization files or patching an unencrypted .pck archive, Lexi copies every changed file or archive entry into a backup folder inside the game folder first and automatically locks your first backup. Restore in Backups and memory returns the game to its original state." } },
+        { "@type": "Question", "name": "Does Lexi change my game files?", "acceptedAnswer": { "@type": "Answer", "text": "For Godot 4 games using binary .translation/OptimizedTranslation tables, Lexi can apply a non-destructive zero-.pck runtime patch via _lexi_tl/lexi_runtime_patch.gd and override.cfg so the original .pck or .exe is never modified (warning upfront if override.cfg is disabled). When translating loose files or patching an unencrypted .pck directly, Lexi backs up every changed file first and automatically locks your first backup so Restore returns the game to its original state." } },
         { "@type": "Question", "name": "Why are some texts in a Godot game still untranslated?", "acceptedAnswer": { "@type": "Answer", "text": "Text painted directly onto UI images or sprites is not part of the text scan (you can translate it in Image Studio). Compiled GDScript literals, node names, signal names, file paths and internal keys are left alone on purpose so scenes and scripts do not break." } },
         { "@type": "Question", "name": "Can I share my Godot translation patch with others?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi can export a translation patch as a .zip file, but the game's writing belongs to its developer. Translate for personal use and ask the developer for permission before sharing a patch publicly." } }
       ]
@@ -463,8 +463,8 @@
           <p data-lang="en">Unlike engines with a single fixed format, Godot developers choose how to organize dialogue and UI strings. Released games ship those files either loose in the game folder or packed inside a <code>.pck</code> archive (sometimes embedded inside the <code>.exe</code> itself):</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="en">Localization tables &amp; JSON</span></h3>
-              <p data-lang="en">Standard Godot gettext <code>.po</code> catalogs, multi-language <code>.csv</code> spreadsheets and localization <code>.json</code> files under folders like <code>locale/</code> or <code>translations/</code>.</p>
+              <h3><span data-lang="en">Localization tables, <code>.translation</code> &amp; JSON</span></h3>
+              <p data-lang="en">Standard Godot gettext <code>.po</code> catalogs, multi-language <code>.csv</code> spreadsheets, binary <code>.translation</code> resources (pure-Python <code>RSRC</code>/<code>RSCC</code> &amp; Smaz-compressed <code>OptimizedTranslation</code> reader — no Godot binary required), and localization <code>.json</code> files.</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="en">Scenes, Dialogic &amp; <code>.pck</code></span></h3>
@@ -539,7 +539,7 @@
             </li>
             <li class="g-step">
               <h3><span data-lang="en">Press Translate and let Lexi back up &amp; patch</span></h3>
-              <p data-lang="en">Press <strong>Translate</strong>. Before writing a single byte, Lexi creates an automatic backup inside the game folder and locks your first original backup. Translated lines are validated for BBCode and placeholders, then written cleanly to the loose files or patched back into the unencrypted <code>.pck</code> archive.</p>
+              <p data-lang="en">Press <strong>Translate</strong>. Before writing a single byte, Lexi creates an automatic backup inside the game folder and locks your first original backup. For Godot 4 games backed by binary <code>.translation</code> / <code>OptimizedTranslation</code> tables, Lexi applies a non-destructive <strong>zero-<code>.pck</code> runtime patch</strong> using <code>_lexi_tl/lexi_runtime_patch.gd</code> + <code>override.cfg</code> (<code>TranslationServer</code>) so the original <code>.pck</code> / <code>.exe</code> stays untouched; for loose files or direct <code>.pck</code> edits, BBCode-verified lines are written back safely.</p>
             </li>
             <li class="g-step">
               <h3><span data-lang="en">Launch the game and verify</span></h3>
@@ -551,9 +551,10 @@
         <!-- 4. PCK archives, encryption & honest limits -->
         <section class="g-block g-prose" aria-labelledby="pck">
           <h2 id="pck"><span data-lang="en"><code>.pck</code> archives, encrypted exports and honest limits</span></h2>
-          <p data-lang="en">Godot packages support multiple pack format versions (v0 through v4) and can live either as a separate <code>Game.pck</code> or appended inside <code>Game.exe</code>. Lexi handles all unencrypted variants directly without needing external unpackers.</p>
-          <p data-lang="en">However, two real-world limits apply to Godot games:</p>
+          <p data-lang="en">Godot packages support multiple pack format versions (v0 through v4) and can live either as a separate <code>Game.pck</code> or appended inside <code>Game.exe</code>. Lexi handles unencrypted variants directly in pure Python — including compiled binary <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code>) and Smaz-compressed <code>OptimizedTranslation</code> tables — and uses non-destructive <code>override.cfg</code> runtime patching on Godot 4 whenever possible.</p>
+          <p data-lang="en">However, a few real-world limits apply to Godot games:</p>
           <ul class="notes">
+            <li><span data-lang="en"><strong>Disabled <code>override.cfg</code> loading:</strong> if a Godot 4 export explicitly disabled external <code>override.cfg</code> loading, Lexi detects the lock upfront and warns you clearly before patching.</span></li>
             <li><span data-lang="en"><strong>Encrypted <code>.pck</code> archives:</strong> If a developer exported with Godot's AES encryption key, Lexi skips encrypted entries instead of trying to crack the archive, so no text is extracted from them. Use <a href="/live-ocr-image-studio-guide/">Live Screen OCR</a> to translate those games live on screen with a transparent overlay.</span></li>
             <li><span data-lang="en"><strong>Hardcoded compiled GDScript &amp; image text:</strong> Strings compiled into binary <code>.gdc</code> scripts or painted onto menu images are not part of text files. For menu/CG graphics, open <strong>Tools → Image Studio</strong>.</span></li>
           </ul>
@@ -603,7 +604,7 @@
           </details>
           <details>
             <summary><span data-lang="en">Which Godot 3 and 4 games work?</span></summary>
-            <p data-lang="en">Games built with Godot 3 or Godot 4 that store text in <code>.po</code>, <code>.csv</code>, <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, Dialogic timelines or Dialogue Manager files — whether as loose files next to <code>project.godot</code> or packed inside an unencrypted <code>.pck</code> archive (standalone or embedded inside the game <code>.exe</code>).</p>
+            <p data-lang="en">Games built with Godot 3 or Godot 4 that store text in <code>.po</code>, <code>.csv</code>, binary <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code> and Smaz-compressed <code>OptimizedTranslation</code>), <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, Dialogic timelines or Dialogue Manager files — whether as loose files next to <code>project.godot</code> or packed inside an unencrypted <code>.pck</code> archive (standalone or embedded inside the game <code>.exe</code>).</p>
           </details>
           <details>
             <summary><span data-lang="en">What if the Godot .pck file is encrypted?</span></summary>
@@ -615,7 +616,7 @@
           </details>
           <details>
             <summary><span data-lang="en">Does Lexi change my game files?</span></summary>
-            <p data-lang="en">When translating loose localization files or patching an unencrypted <code>.pck</code> archive, Lexi copies every changed file or archive entry into a backup folder inside the game folder first and automatically locks your first backup. Restore in Backups and memory returns the game to its original state.</p>
+            <p data-lang="en">For Godot 4 games using binary <code>.translation</code>/<code>OptimizedTranslation</code> tables, Lexi can apply a non-destructive zero-<code>.pck</code> runtime patch via <code>_lexi_tl/lexi_runtime_patch.gd</code> and <code>override.cfg</code> so the original <code>.pck</code> or <code>.exe</code> is never modified (warning upfront if <code>override.cfg</code> is disabled). When translating loose files or patching an unencrypted <code>.pck</code> directly, Lexi backs up every changed file first and automatically locks your first backup so Restore returns the game to its original state.</p>
           </details>
           <details>
             <summary><span data-lang="en">Why are some texts in a Godot game still untranslated?</span></summary>

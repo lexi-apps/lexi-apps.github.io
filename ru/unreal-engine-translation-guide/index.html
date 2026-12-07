@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/ru/unreal-engine-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-12-06",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "Какие игры на Unreal Engine поддерживаются?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Одиночные игры на Unreal Engine 4 и 5 для Windows. Если игра поставляется с читаемыми файлами локализации (.locres или .po — отдельными или внутри незашифрованного .pak со сжатием Zlib, Gzip, Zstd или Oodle с использованием игровой или локальной библиотеки oo2core_*_win64.dll), Lexi переводит их напрямую. Для зашифрованных по AES архивов .pak и игр только с IoStore (.utoc/.ucas) Автопилот настраивает загрузчик модов UE4SS и собирает текст во время работы игры; для этого пути нужен 64-битный файл игры *-Win64-Shipping.exe."
+            "text": "Одиночные игры на Unreal Engine 4 и 5 для Windows. Если игра поставляется с читаемыми файлами локализации (.locres или .po — отдельными, внутри незашифрованного .pak со сжатием Zlib, Gzip, Zstd или Oodle с использованием игровой или локальной библиотеки oo2core_*_win64.dll, или внутри незашифрованного контейнера UE 5.0–5.6 IoStore .utoc/.ucas), Lexi читает их только для чтения и создаёт отдельный патч ~mods. Lexi также заранее проверяет подписи пакетов .sig. Для зашифрованных по AES архивов или игр с пустыми таблицами локализации Автопилот устанавливает официальный UE4SS (поддержка UE 5.4–5.8, включая UE 5.5/5.6) и собирает текст во время работы игры; для этого пути нужен 64-битный файл игры *-Win64-Shipping.exe."
           }
         },
         {
@@ -572,12 +572,12 @@
           <p data-lang="ru">У вышедшей игры на Unreal нет файла сценария, который можно просто открыть. Её текст оказывается в одном из двух мест, и Lexi обрабатывает каждое по-своему:</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="ru">Открытые таблицы локализации</span></h3>
-              <p data-lang="ru">Многие игры поставляют текст в виде двоичных таблиц <code>.locres</code> (иногда файлов Gettext <code>.po</code>) в <code>Content/Localization/</code> — отдельными файлами на диске или внутри архива <code>.pak</code> в <code>Content/Paks/</code>. Lexi умеет читать их, если архив не зашифрован.</p>
+              <h3><span data-lang="ru">Открытые таблицы локализации (.pak и IoStore)</span></h3>
+              <p data-lang="ru">Многие игры поставляют текст в виде двоичных таблиц <code>.locres</code> (или файлов Gettext <code>.po</code>) в <code>Content/Localization/</code> — отдельными файлами на диске, внутри незашифрованного <code>.pak</code> или внутри незашифрованного контейнера <strong>UE 5.0–5.6 IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong>. Lexi читает их только для чтения на чистом Python, никогда не затрагивая исходные архивы, и записывает перевод в отдельный патч <code>~mods</code>.</p>
             </div>
             <div class="g-mini-engine">
-              <h3><span data-lang="ru">Закрытые игры</span></h3>
-              <p data-lang="ru">В других играх текст хранится в зашифрованных по AES архивах, в контейнерах только IoStore (<code>.utoc</code>/<code>.ucas</code>), либо файл <code>.locres</code> пуст. Для таких игр Lexi читает текст во время работы игры через бесплатный загрузчик модов <strong>UE4SS</strong>.</p>
+              <h3><span data-lang="ru">Зашифрованные / закрытые игры и проверка .sig</span></h3>
+              <p data-lang="ru">Игры с зашифрованными по AES архивами, пустыми таблицами <code>.locres</code> или подписанными пакетами (<code>.sig</code> — Lexi обнаруживает их и предупреждает заранее) используют бесплатный загрузчик модов с открытым исходным кодом <strong>UE4SS</strong> (совместим с UE 4 вплоть до UE 5.5/5.6+) для чтения и подмены текста во время работы игры.</p>
             </div>
           </div>
           <p style="margin-top:18px;" data-lang="ru">К тому же одна строка Unreal может содержать <strong>переменные и теги форматирования</strong>:</p>
@@ -688,8 +688,8 @@
               <dd><span data-lang="ru">Если в папке игры найден <strong>EasyAntiCheat</strong> или <strong>BattlEye</strong>, Автопилот показывает <em>«Блокировка античита»</em>: UE4SS не устанавливается, игра для сбора текста не запускается, а патч шрифта не предлагается.</span></dd>
             </div>
             <div>
-              <dt><span data-lang="ru">Зашифрованные и сжатые .pak (Zlib, Gzip, Zstd и Oodle)</span></dt>
-              <dd><span data-lang="ru">Lexi читает незашифрованные архивы <code>.pak</code>, записи в которых хранятся без сжатия либо сжаты алгоритмами <strong>Zlib</strong>, <strong>Gzip</strong>, <strong>Zstd</strong> или <strong>Oodle</strong> (встроенный защитный лимит 64 МБ на запись). Распаковка Oodle выполняется в изолированном от сбоев дочернем процессе с использованием <code>oo2core_*_win64.dll</code>, уже имеющейся в папке игры или выбранной через кнопку Lexi в 1 клик <strong>«Выбрать Oodle DLL&hellip;»</strong> — Lexi никогда не встраивает и не скачивает проприетарные DLL Oodle. Файлы <code>.pak</code> с <strong>шифрованием AES</strong> и игры <strong>только с IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> напрямую не читаются и по-прежнему используют путь живого моста UE4SS.</span></dd>
+              <dt><span data-lang="ru">IoStore (.utoc/.ucas), подписи .sig и сжатые .pak</span></dt>
+              <dd><span data-lang="ru">Парсеры Lexi на чистом Python читают только для чтения незашифрованные архивы <code>.pak</code> (Zlib, Gzip, Zstd, Oodle; лимит 64 МБ на запись) и незашифрованные таблицы локализации <strong>UE 5.0–5.6 IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> — исходные контейнеры никогда не перезаписываются. Распаковка Oodle выполняется в изолированном от сбоев дочернем процессе с использованием игровой или локальной <code>oo2core_*_win64.dll</code> (Lexi никогда не встраивает и не скачивает проприетарные DLL Oodle). Если в игре есть <strong>подписи пакетов <code>.sig</code></strong>, Lexi обнаруживает их заранее и предупреждает перед записью патча <code>~mods</code>. Архивы с <strong>шифрованием AES</strong> безопасно отклоняются и переводятся через живой мост <strong>UE4SS</strong> (поддержка UE 5.4–5.8, включая UE 5.5/5.6).</span></dd>
             </div>
             <div>
               <dt><span data-lang="ru">Только 64-бит</span></dt>
@@ -731,7 +731,7 @@
           </details>
           <details>
             <summary><span data-lang="ru">Какие игры на Unreal Engine поддерживаются?</span></summary>
-            <p data-lang="ru">Одиночные игры на Unreal Engine 4 и 5 для Windows. Если игра поставляется с читаемыми файлами локализации (<code>.locres</code> или <code>.po</code> — отдельными или внутри незашифрованного <code>.pak</code> со сжатием Zlib, Gzip, Zstd или Oodle с использованием игровой или локальной библиотеки <code>oo2core_*_win64.dll</code>), Lexi переводит их напрямую. Для зашифрованных по AES архивов <code>.pak</code> и игр только с IoStore (<code>.utoc</code>/<code>.ucas</code>) Автопилот настраивает загрузчик модов UE4SS и собирает текст во время работы игры; для этого пути нужен 64-битный файл игры <code>*-Win64-Shipping.exe</code>.</p>
+            <p data-lang="ru">Одиночные игры на Unreal Engine 4 и 5 для Windows. Если игра поставляется с читаемыми файлами локализации (<code>.locres</code> или <code>.po</code> — отдельными, внутри незашифрованного <code>.pak</code> со сжатием Zlib, Gzip, Zstd или Oodle с использованием игровой или локальной библиотеки <code>oo2core_*_win64.dll</code>, или внутри незашифрованного контейнера UE 5.0–5.6 IoStore <code>.utoc</code>/<code>.ucas</code>), Lexi читает их только для чтения и создаёт отдельный патч <code>~mods</code>. Lexi также заранее проверяет подписи пакетов <code>.sig</code>. Для зашифрованных по AES архивов или игр с пустыми таблицами локализации Автопилот устанавливает официальный UE4SS (поддержка UE 5.4–5.8, включая UE 5.5/5.6) и собирает текст во время работы игры; для этого пути нужен 64-битный файл игры <code>*-Win64-Shipping.exe</code>.</p>
           </details>
           <details>
             <summary><span data-lang="ru">Изменяет ли Lexi собственные файлы игры?</span></summary>

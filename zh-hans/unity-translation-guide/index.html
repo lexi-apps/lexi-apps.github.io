@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/zh-hans/unity-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-12-06",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "支持 Mono 和 IL2CPP 游戏吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "支持。Lexi 会检测 Unity 游戏使用的是 Mono 还是 IL2CPP，以及是 32 位还是 64 位，并在你批准下载后安装对应的官方 BepInEx 和 XUnity.AutoTranslator 软件包。"
+            "text": "支持。Lexi 会检测 Unity 游戏使用的是 Mono 还是 IL2CPP（包含 Unity 6 IL2CPP 安全配置）以及是 32 位还是 64 位，并在你批准下载后安装对应的官方 BepInEx 和 XUnity.AutoTranslator 软件包。它还支持 Unity Localization CSV/StringTable、Addressables 预提取、Yarn Spinner 对话以及 XUnity 纹理发现。"
           }
         },
         {
@@ -600,8 +600,8 @@
           <p data-lang="zh-hans">Unity 游戏没有可以直接打开编辑的单一脚本文件。它的文本可能位于三个截然不同的地方：</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="zh-hans">本地化文件</span></h3>
-              <p data-lang="zh-hans">有些游戏自带可直接阅读的 <code>.po</code>、<code>.csv</code> 或 <code>.json</code> 语言文件，通常位于 <code>&lt;Game&gt;_Data/StreamingAssets</code> 下。这是最简单的情况。</p>
+              <h3><span data-lang="zh-hans">本地化文件与 Yarn Spinner</span></h3>
+              <p data-lang="zh-hans">部分游戏附带可读的 <code>.po</code>、Unity Localization <code>.csv</code> / <code>StringTable</code>、<code>.json</code> 或 <strong>Yarn Spinner</strong> 对话文件（通常位于 <code>&lt;Game&gt;_Data/StreamingAssets</code> 下）。Lexi 会直接翻译这些文件，同时完整保留 Smart Format（<code>{0:N0}</code>）与 Yarn 标签（<code>{$var}</code>、<code>&lt;&lt;if ...&gt;&gt;</code>）。</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="zh-hans">封闭资源</span></h3>
@@ -637,8 +637,9 @@
           <p data-lang="zh-hans">Lexi 在每种情况下会做什么：</p>
           <ul class="notes">
             <li><span data-lang="zh-hans"><strong>Mono：</strong>安装 BepInEx 稳定版和对应的 XUnity.AutoTranslator 软件包，并从 <code>.assets</code> 文件、资源包和 <code>Assembly-CSharp.dll</code> 中读取封装的文本。</span></li>
-            <li><span data-lang="zh-hans"><strong>IL2CPP：</strong>安装 BepInEx 的 IL2CPP 版本（官方的 bleeding-edge 构建，这正是 XUnity.AutoTranslator 安装说明所要求的）以及 XUnity.AutoTranslator 的 IL2CPP 软件包，并从 <code>.assets</code> 文件、资源包和 <code>global-metadata.dat</code> 中读取封装的文本。</span></li>
-            <li><span data-lang="zh-hans"><strong>可读的语言文件：</strong>如果游戏自带 <code>.po</code>、<code>.csv</code> 或 <code>.json</code> 语言文件，就不需要任何插件——Lexi 会直接翻译这些文件。</span></li>
+            <li><span data-lang="zh-hans"><strong>IL2CPP 与 Unity 6 安全配置：</strong>安装对应的 IL2CPP 版 BepInEx（支持 Unity 2019 至 <strong>Unity 6</strong>）以及带 Unity 6 安全默认配置的 XUnity.AutoTranslator IL2CPP 包，并从 <code>.assets</code>、Addressables/<code>StringTable</code> 资源包和 <code>global-metadata.dat</code> 读取封闭文本进行预填充。</span></li>
+            <li><span data-lang="zh-hans"><strong>可读语言文件与 Yarn Spinner：</strong>如果游戏自带 <code>.po</code>、Localization <code>.csv</code>、<code>.json</code> 或 <strong>Yarn Spinner</strong> 文件，则无需安装插件——Lexi 会直接翻译。</span></li>
+            <li><span data-lang="zh-hans"><strong>XUnity 纹理（图片工作室）：</strong>在 <code>AutoTranslatorConfig.ini</code> 中开启 XUnity 纹理重定向后，Lexi 的<strong>图片工作室</strong>会自动发现导出的 Unity 纹理，让你无需翻找文件夹就能翻译游戏内的标牌、UI 按钮与图像文字。</span></li>
             <li><span data-lang="zh-hans"><strong>两者都没找到：</strong>如果 Lexi 既没找到 <code>GameAssembly.dll</code>，也没找到 <code>Managed</code> 文件夹，它不会乱猜；自动配置会停止并给出提示。</span></li>
           </ul>
           <p style="margin-top:18px;" data-lang="zh-hans">坦白说一句：XUnity.AutoTranslator 的 README 写明，它对 IL2CPP 的支持不如 Mono 完整——有些文本变化检测不到。如果 IL2CPP 游戏里有些文本一直没被翻译，请看<a href="#trouble">故障排除</a>。</p>
@@ -827,7 +828,7 @@
           </details>
           <details>
             <summary><span data-lang="zh-hans">支持 Mono 和 IL2CPP 游戏吗？</span></summary>
-            <p data-lang="zh-hans">支持。Lexi 会检测 Unity 游戏使用的是 Mono 还是 IL2CPP，以及是 32 位还是 64 位，并在你批准下载后安装对应的官方 BepInEx 和 XUnity.AutoTranslator 软件包。</p>
+            <p data-lang="zh-hans">支持。Lexi 会检测 Unity 游戏使用的是 Mono 还是 IL2CPP（包含 Unity 6 IL2CPP 安全配置）以及是 32 位还是 64 位，并在你批准下载后安装对应的官方 BepInEx 和 XUnity.AutoTranslator 软件包。它还支持 Unity Localization CSV/<code>StringTable</code>、Addressables 预提取、Yarn Spinner 对话以及 XUnity 纹理发现。</p>
           </details>
           <details>
             <summary><span data-lang="zh-hans">怎么判断 Unity 游戏是 Mono 还是 IL2CPP？</span></summary>

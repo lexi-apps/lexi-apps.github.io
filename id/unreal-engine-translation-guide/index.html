@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/id/unreal-engine-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-12-06",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "Game Unreal Engine mana saja yang didukung?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Game pemain tunggal Unreal Engine 4 dan 5 untuk Windows. Jika game menyertakan file lokalisasi yang dapat dibaca (.locres atau .po, lepas atau di dalam .pak tak terenkripsi yang dikompresi dengan Zlib, Gzip, Zstd, atau Oodle menggunakan oo2core_*_win64.dll milik game atau lokal Anda), Lexi menerjemahkannya secara langsung. Untuk arsip .pak terenkripsi AES dan game khusus IoStore (.utoc/.ucas), Autopilot menyiapkan mod loader UE4SS dan mengumpulkan teks saat game berjalan; jalur tersebut memerlukan file 64-bit *-Win64-Shipping.exe milik game."
+            "text": "Game pemain tunggal Unreal Engine 4 dan 5 untuk Windows. Jika game menyertakan file lokalisasi yang dapat dibaca (.locres atau .po, lepas, di dalam .pak tak terenkripsi yang dikompresi dengan Zlib, Gzip, Zstd, atau Oodle menggunakan oo2core_*_win64.dll milik game atau lokal Anda, atau di dalam kontainer UE 5.0–5.6 IoStore .utoc/.ucas tak terenkripsi), Lexi membacanya secara baca-saja dan menghasilkan patch ~mods terpisah. Lexi juga memeriksa tanda tangan paket .sig sejak awal. Untuk arsip terenkripsi AES atau game dengan tabel lokalisasi kosong, Autopilot menginstal UE4SS resmi (mendukung UE 5.4–5.8 termasuk UE 5.5/5.6) dan mengumpulkan teks saat game berjalan; jalur tersebut memerlukan file 64-bit *-Win64-Shipping.exe milik game."
           }
         },
         {
@@ -572,12 +572,12 @@
           <p data-lang="id">Game Unreal yang sudah dirilis tidak memiliki file skrip yang bisa langsung Anda buka. Teksnya berada di salah satu dari dua tempat berikut, dan Lexi menangani masing-masing secara berbeda:</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="id">Tabel lokalisasi terbuka</span></h3>
-              <p data-lang="id">Banyak game menyertakan teksnya sebagai tabel biner <code>.locres</code> (terkadang file Gettext <code>.po</code>) di bawah <code>Content/Localization/</code> — baik lepas di disk maupun terkemas di dalam arsip <code>.pak</code> di <code>Content/Paks/</code>. Lexi dapat membacanya selama arsip tidak terenkripsi.</p>
+              <h3><span data-lang="id">Tabel lokalisasi terbuka (.pak &amp; IoStore)</span></h3>
+              <p data-lang="id">Banyak game menyertakan teksnya sebagai tabel biner <code>.locres</code> (atau file Gettext <code>.po</code>) di bawah <code>Content/Localization/</code> — lepas di disk, di dalam <code>.pak</code> tak terenkripsi, atau di dalam kontainer <strong>UE 5.0–5.6 IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> tak terenkripsi. Lexi membacanya secara baca-saja dalam Python murni tanpa pernah menyentuh arsip asli, lalu menulis terjemahan ke patch <code>~mods</code> terpisah.</p>
             </div>
             <div class="g-mini-engine">
-              <h3><span data-lang="id">Game tertutup</span></h3>
-              <p data-lang="id">Game lainnya menyimpan teks di dalam arsip terenkripsi AES, di kontainer khusus IoStore (<code>.utoc</code>/<code>.ucas</code>), atau memiliki <code>.locres</code> kosong. Untuk game seperti ini, Lexi membaca teks saat game berjalan melalui mod loader <strong>UE4SS</strong> gratis.</p>
+              <h3><span data-lang="id">Game terenkripsi / tertutup &amp; pemeriksaan .sig</span></h3>
+              <p data-lang="id">Game dengan arsip terenkripsi AES, tabel <code>.locres</code> kosong, atau paket bertanda tangan (<code>.sig</code> — dideteksi dan diperingatkan sejak awal oleh Lexi) menggunakan mod loader sumber terbuka gratis <strong>UE4SS</strong> (kompatibel dari UE 4 hingga UE 5.5/5.6+) untuk membaca dan mengganti teks saat game berjalan.</p>
             </div>
           </div>
           <p style="margin-top:18px;" data-lang="id">Selain itu, satu baris Unreal dapat berisi <strong>variabel dan tag teks kaya</strong>:</p>
@@ -688,8 +688,8 @@
               <dd><span data-lang="id">Jika <strong>EasyAntiCheat</strong> atau <strong>BattlEye</strong> ditemukan di folder game, Autopilot menampilkan <em>Anti-Cheat Diblokir</em>: UE4SS tidak diinstal, game tidak dijalankan untuk pengumpulan teks, dan patch font tidak ditawarkan.</span></dd>
             </div>
             <div>
-              <dt><span data-lang="id">.pak terenkripsi &amp; terkompresi (Zlib, Gzip, Zstd &amp; Oodle)</span></dt>
-              <dd><span data-lang="id">Lexi membaca arsip <code>.pak</code> tak terenkripsi yang entrinya tidak dikompresi atau dikompresi dengan <strong>Zlib</strong>, <strong>Gzip</strong>, <strong>Zstd</strong>, atau <strong>Oodle</strong> (batas keamanan entri bawaan 64 MB). Dekompresi Oodle berjalan di dalam subproses pekerja yang terisolasi dari crash menggunakan <code>oo2core_*_win64.dll</code> yang sudah ada di folder game atau dipilih melalui tombol 1-klik <strong>Pilih DLL Oodle&hellip;</strong> milik Lexi — Lexi tidak pernah menyertakan atau mengunduh DLL Oodle berpemilik. File <code>.pak</code> <strong>terenkripsi AES</strong> dan game <strong>khusus IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> tidak dapat dibaca langsung dan tetap menggunakan jalur Jembatan Langsung UE4SS.</span></dd>
+              <dt><span data-lang="id">IoStore (.utoc/.ucas), penandatanganan .sig &amp; .pak terkompresi</span></dt>
+              <dd><span data-lang="id">Pembaca Python murni Lexi menangani <code>.pak</code> tak terenkripsi (Zlib, Gzip, Zstd, Oodle; batas entri 64 MB) dan tabel lokalisasi <strong>UE 5.0–5.6 IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> tak terenkripsi secara baca-saja — kontainer asli tidak pernah ditulis ulang. Dekompresi Oodle berjalan di dalam subproses terisolasi crash menggunakan <code>oo2core_*_win64.dll</code> milik game atau lokal Anda (Lexi tidak pernah menyertakan atau mengunduh DLL Oodle berpemilik). Jika game menyertakan <strong>tanda tangan paket <code>.sig</code></strong>, Lexi mendeteksinya sejak awal dan memberi peringatan sebelum menulis patch <code>~mods</code>. Arsip <strong>terenkripsi AES</strong> berhenti secara aman dan memakai jalur Jembatan Langsung <strong>UE4SS</strong> (mendukung UE 5.4–5.8 termasuk UE 5.5/5.6).</span></dd>
             </div>
             <div>
               <dt><span data-lang="id">Khusus 64-bit</span></dt>
@@ -731,7 +731,7 @@
           </details>
           <details>
             <summary><span data-lang="id">Game Unreal Engine mana saja yang didukung?</span></summary>
-            <p data-lang="id">Game pemain tunggal Unreal Engine 4 dan 5 untuk Windows. Jika game menyertakan file lokalisasi yang dapat dibaca (<code>.locres</code> atau <code>.po</code>, lepas atau di dalam <code>.pak</code> tak terenkripsi yang dikompresi dengan Zlib, Gzip, Zstd, atau Oodle menggunakan <code>oo2core_*_win64.dll</code> milik game atau lokal Anda), Lexi menerjemahkannya secara langsung. Untuk arsip <code>.pak</code> terenkripsi AES dan game khusus IoStore (<code>.utoc</code>/<code>.ucas</code>), Autopilot menyiapkan mod loader UE4SS dan mengumpulkan teks saat game berjalan; jalur tersebut memerlukan file 64-bit <code>*-Win64-Shipping.exe</code> milik game.</p>
+            <p data-lang="id">Game pemain tunggal Unreal Engine 4 dan 5 untuk Windows. Jika game menyertakan file lokalisasi yang dapat dibaca (<code>.locres</code> atau <code>.po</code>, lepas, di dalam <code>.pak</code> tak terenkripsi yang dikompresi dengan Zlib, Gzip, Zstd, atau Oodle menggunakan <code>oo2core_*_win64.dll</code> milik game atau lokal Anda, atau di dalam kontainer UE 5.0–5.6 IoStore <code>.utoc</code>/<code>.ucas</code> tak terenkripsi), Lexi membacanya secara baca-saja dan menghasilkan patch <code>~mods</code> terpisah. Lexi juga memeriksa tanda tangan paket <code>.sig</code> sejak awal. Untuk arsip terenkripsi AES atau game dengan tabel lokalisasi kosong, Autopilot menginstal UE4SS resmi (mendukung UE 5.4–5.8 termasuk UE 5.5/5.6) dan mengumpulkan teks saat game berjalan; jalur tersebut memerlukan file 64-bit <code>*-Win64-Shipping.exe</code> milik game.</p>
           </details>
           <details>
             <summary><span data-lang="id">Apakah Lexi mengubah file milik game itu sendiri?</span></summary>

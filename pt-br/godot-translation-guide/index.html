@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/pt-br/godot-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "Quais jogos Godot 3 e 4 funcionam?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Jogos feitos com Godot 3 ou Godot 4 que guardam texto em .po, .csv, .json, .tscn, .tres, timelines do Dialogic ou arquivos do Dialogue Manager — seja em arquivos soltos ao lado de project.godot ou empacotados em um arquivo .pck sem criptografia (avulso ou embutido no .exe do jogo)."
+            "text": "Jogos feitos com Godot 3 ou Godot 4 que guardam texto em .po, .csv, binários .translation (RSRC/RSCC e OptimizedTranslation compactados com Smaz), .json, .tscn, .tres, timelines do Dialogic ou arquivos do Dialogue Manager — seja em arquivos soltos ao lado de project.godot ou empacotados em um arquivo .pck sem criptografia (avulso ou embutido no .exe do jogo)."
           }
         },
         {
@@ -179,7 +179,7 @@
           "name": "O Lexi altera os arquivos do meu jogo?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ao traduzir arquivos soltos de localização ou aplicar patch em um arquivo .pck sem criptografia, o Lexi copia primeiro cada arquivo ou entrada alterada para uma pasta de backup dentro da pasta do jogo e trava automaticamente o seu primeiro backup. Restaurar em Backups e memória devolve o jogo ao estado original."
+            "text": "Em jogos Godot 4 que usam tabelas binárias .translation/OptimizedTranslation, o Lexi pode aplicar um patch não destrutivo em tempo de execução sem alterar o .pck via _lexi_tl/lexi_runtime_patch.gd e override.cfg, mantendo o .pck ou .exe original intacto (com aviso prévio caso override.cfg esteja desativado). Ao traduzir arquivos soltos ou aplicar patch diretamente em um .pck sem criptografia, o Lexi faz backup de cada arquivo alterado primeiro e trava automaticamente seu primeiro backup para que Restaurar devolva o jogo ao estado original."
           }
         },
         {
@@ -545,8 +545,8 @@
           <p data-lang="pt-br">Diferente de engines com um único formato fixo, desenvolvedores no Godot escolhem como organizar diálogos e textos de interface. Os jogos lançados distribuem esses arquivos soltos na pasta do jogo ou empacotados em um arquivo <code>.pck</code> (às vezes embutido no próprio <code>.exe</code>):</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="pt-br">Tabelas de localização &amp; JSON</span></h3>
-              <p data-lang="pt-br">Catálogos gettext <code>.po</code> padrão do Godot, planilhas multilíngues <code>.csv</code> e arquivos <code>.json</code> de localização em pastas como <code>locale/</code> ou <code>translations/</code>.</p>
+              <h3><span data-lang="pt-br">Tabelas de localização, <code>.translation</code> &amp; JSON</span></h3>
+              <p data-lang="pt-br">Catálogos gettext <code>.po</code> padrão do Godot, planilhas multilíngues <code>.csv</code>, recursos binários <code>.translation</code> (leitor em Python puro de <code>RSRC</code>/<code>RSCC</code> &amp; <code>OptimizedTranslation</code> compactados com Smaz — sem precisar do binário do Godot) e arquivos <code>.json</code> de localização.</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="pt-br">Cenas, Dialogic &amp; <code>.pck</code></span></h3>
@@ -621,7 +621,7 @@
             </li>
             <li class="g-step">
               <h3><span data-lang="pt-br">Clique em Traduzir e deixe o Lexi fazer backup &amp; patch</span></h3>
-              <p data-lang="pt-br">Clique em <strong>Traduzir</strong>. Antes de gravar um único byte, o Lexi cria um backup automático dentro da pasta do jogo e trava o seu primeiro backup original. As linhas traduzidas têm BBCode e marcadores validados e depois são gravadas com limpeza nos arquivos soltos ou aplicadas de volta no arquivo <code>.pck</code> sem criptografia.</p>
+              <p data-lang="pt-br">Clique em <strong>Traduzir</strong>. Antes de gravar um único byte, o Lexi cria um backup automático dentro da pasta do jogo e trava o seu primeiro backup original. Em jogos Godot 4 baseados em tabelas binárias <code>.translation</code> / <code>OptimizedTranslation</code>, o Lexi aplica um <strong>patch em tempo de execução sem alterar <code>.pck</code></strong> não destrutivo via <code>_lexi_tl/lexi_runtime_patch.gd</code> + <code>override.cfg</code> (<code>TranslationServer</code>) para que o <code>.pck</code> / <code>.exe</code> original fique intocado; para arquivos soltos ou edições diretas no <code>.pck</code>, as linhas validadas em BBCode são gravadas de volta com segurança.</p>
             </li>
             <li class="g-step">
               <h3><span data-lang="pt-br">Abra o jogo e verifique</span></h3>
@@ -633,9 +633,10 @@
         <!-- 4. PCK archives, encryption & honest limits -->
         <section class="g-block g-prose" aria-labelledby="pck">
           <h2 id="pck"><span data-lang="pt-br">Arquivos <code>.pck</code>, exportações criptografadas e limites reais</span></h2>
-          <p data-lang="pt-br">Os pacotes do Godot usam várias versões de formato (v0 a v4) e podem vir como um <code>Game.pck</code> separado ou embutidos em <code>Game.exe</code>. O Lexi lida diretamente com todas as variantes sem criptografia, sem precisar de extratores externos.</p>
-          <p data-lang="pt-br">No entanto, dois limites práticos se aplicam aos jogos Godot:</p>
+          <p data-lang="pt-br">Os pacotes do Godot suportam várias versões do formato (v0 a v4) e podem existir como um <code>Game.pck</code> separado ou anexados dentro de <code>Game.exe</code>. O Lexi processa variantes sem criptografia diretamente em Python puro — incluindo tabelas binárias compiladas <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code>) e <code>OptimizedTranslation</code> compactadas com Smaz — e usa patch em tempo de execução não destrutivo via <code>override.cfg</code> no Godot 4 sempre que possível.</p>
+          <p data-lang="pt-br">No entanto, alguns limites práticos se aplicam a jogos Godot:</p>
           <ul class="notes">
+            <li><span data-lang="pt-br"><strong>Carregamento de <code>override.cfg</code> desativado:</strong> se uma exportação do Godot 4 desativou explicitamente o carregamento externo de <code>override.cfg</code>, o Lexi detecta o bloqueio antecipadamente e avisa com clareza antes de aplicar o patch.</span></li>
             <li><span data-lang="pt-br"><strong>Arquivos <code>.pck</code> criptografados:</strong> Se o desenvolvedor exportou com a chave AES do Godot, o Lexi ignora as entradas criptografadas em vez de tentar quebrar o arquivo, portanto nenhum texto é extraído delas. Use o <a href="/pt-br/live-ocr-image-studio-guide/">OCR de tela ao vivo</a> para traduzir esses jogos na tela com sobreposição transparente.</span></li>
             <li><span data-lang="pt-br"><strong>GDScript compilado fixo &amp; texto em imagens:</strong> Strings compiladas em scripts binários <code>.gdc</code> ou desenhadas em imagens de menu não fazem parte dos arquivos de texto. Para gráficos de menu/CG, abra <strong>Ferramentas → Image Studio</strong>.</span></li>
           </ul>
@@ -685,7 +686,7 @@
           </details>
           <details>
             <summary><span data-lang="pt-br">Quais jogos Godot 3 e 4 funcionam?</span></summary>
-            <p data-lang="pt-br">Jogos feitos com Godot 3 ou Godot 4 que guardam texto em <code>.po</code>, <code>.csv</code>, <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, timelines do Dialogic ou arquivos do Dialogue Manager — seja em arquivos soltos ao lado de <code>project.godot</code> ou empacotados em um arquivo <code>.pck</code> sem criptografia (avulso ou embutido no <code>.exe</code> do jogo).</p>
+            <p data-lang="pt-br">Jogos feitos com Godot 3 ou Godot 4 que guardam texto em <code>.po</code>, <code>.csv</code>, binários <code>.translation</code> (<code>RSRC</code>/<code>RSCC</code> e <code>OptimizedTranslation</code> compactados com Smaz), <code>.json</code>, <code>.tscn</code>, <code>.tres</code>, timelines do Dialogic ou arquivos do Dialogue Manager — seja em arquivos soltos ao lado de <code>project.godot</code> ou empacotados em um arquivo <code>.pck</code> sem criptografia (avulso ou embutido no <code>.exe</code> do jogo).</p>
           </details>
           <details>
             <summary><span data-lang="pt-br">E se o arquivo .pck do Godot for criptografado?</span></summary>
@@ -697,7 +698,7 @@
           </details>
           <details>
             <summary><span data-lang="pt-br">O Lexi altera os arquivos do meu jogo?</span></summary>
-            <p data-lang="pt-br">Ao traduzir arquivos soltos de localização ou aplicar patch em um arquivo <code>.pck</code> sem criptografia, o Lexi copia primeiro cada arquivo ou entrada alterada para uma pasta de backup dentro da pasta do jogo e trava automaticamente o seu primeiro backup. Restaurar em Backups e memória devolve o jogo ao estado original.</p>
+            <p data-lang="pt-br">Em jogos Godot 4 que usam tabelas binárias <code>.translation</code>/<code>OptimizedTranslation</code>, o Lexi pode aplicar um patch não destrutivo em tempo de execução sem alterar o <code>.pck</code> via <code>_lexi_tl/lexi_runtime_patch.gd</code> e <code>override.cfg</code>, mantendo o <code>.pck</code> ou <code>.exe</code> original intacto (com aviso prévio caso <code>override.cfg</code> esteja desativado). Ao traduzir arquivos soltos ou aplicar patch diretamente em um <code>.pck</code> sem criptografia, o Lexi faz backup de cada arquivo alterado primeiro e trava automaticamente seu primeiro backup para que Restaurar devolva o jogo ao estado original.</p>
           </details>
           <details>
             <summary><span data-lang="pt-br">Por que alguns textos de um jogo Godot continuam sem tradução?</span></summary>

@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/joiplay-android-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-04",
+      "dateModified": "2026-12-07",
       "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
       "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
       "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
@@ -113,7 +113,7 @@
         { "@type": "Question", "name": "Does the Wi-Fi QR transfer upload my game to an external server?", "acceptedAnswer": { "@type": "Answer", "text": "No. Lexi generates the QR code offline in pure Python and starts a temporary HTTP server directly on your local LAN IP address. Your Android phone downloads the .zip straight from your PC over the same Wi-Fi network." } },
         { "@type": "Question", "name": "How does the one-shot QR link protect my local network?", "acceptedAnswer": { "@type": "Answer", "text": "Each transfer creates a random 128-bit cryptographic URL token verified in constant time, disables HTTP caching, shuts down automatically after a single download (returning 410 Gone on retries), and expires automatically after 5 minutes. You can also click Stop Share at any time." } },
         { "@type": "Question", "name": "What files are excluded from the JoiPlay .zip package?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi skips its own internal backup and cache folders (.lexi_*, _rt_backup*), temporary files (.tmp, .bak, .rtcache, .pyc, .pyo), developer caches, and symbolic links, and adds a bilingual JOIPLAY_README.txt setup file inside the archive." } },
-        { "@type": "Question", "name": "Can I play translated games on JoiPlay with the free Basic tier?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Translating Ren'Py and RPG Maker games is free in Basic, and you can copy the translated game folder to Android manually over USB. Lexi Pro adds one-click clean JoiPlay .zip packaging and local Wi-Fi QR transfer (also available during the 3-day trial or through Invite Friends rewards)." } },
+        { "@type": "Question", "name": "Can I play translated games on JoiPlay with the free Basic tier?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Translating games and running the read-only Android/Linux preflight check (case-sensitivity collisions, font paths, and target-script glyph coverage) are free in Basic, and you can copy the translated folder manually over USB. Lexi Pro adds one-click clean JoiPlay .zip packaging, the Steam Deck / Proton Ready Pack (auto-computed WINEDLLOVERRIDES, Linux-safe OFL font bundling & STEAM_DECK_README.txt), and local Wi-Fi QR transfer." } },
         { "@type": "Question", "name": "What should I do if my phone cannot reach the QR download link?", "acceptedAnswer": { "@type": "Answer", "text": "Confirm both devices are on the same Wi-Fi subnet without guest AP isolation, and allow Lexi Game Translator on Private networks if Windows Firewall prompts you. If your router blocks device-to-device traffic, copy the generated <game>_joiplay_<lang>.zip file directly over USB." } }
       ]
     }
@@ -431,11 +431,12 @@
           <nav aria-label="Breadcrumb">
             <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="en">JoiPlay Android guide</span></span></p>
           </nav>
-          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> Android <span lang="en">JoiPlay</span> <span>/</span> Local Wi-Fi QR</span></p>
-          <h1 id="g-title"><span data-lang="en">Play translated RPG Maker &amp; Ren'Py games on Android via JoiPlay<em>.</em></span></h1>
-          <p class="sec__lede" data-lang="en">Translate your Ren'Py or RPG Maker game on Windows with <strong>Lexi Game Translator</strong>, package it into a clean JoiPlay-compatible <code>.zip</code> without backup clutter, and send it straight to your Android phone over local Wi-Fi using an offline, one-shot cryptographic QR code — no USB cable and no cloud uploads.</p>
+          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> Android <span lang="en">JoiPlay</span> &amp; <span lang="en">Steam Deck</span> <span>/</span> Local Wi-Fi QR</span></p>
+          <h1 id="g-title"><span data-lang="en">Play translated games on Android (JoiPlay) &amp; Steam Deck<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en">Translate your game on Windows with <strong>Lexi Game Translator</strong>, run a built-in <strong>Android / Linux preflight check</strong> for case-sensitivity and font issues, package a clean <strong>JoiPlay <code>.zip</code></strong> or <strong>Steam Deck / Proton Ready Pack</strong> (with auto-computed <code>WINEDLLOVERRIDES</code> and Linux-safe OFL fonts), and transfer over local Wi-Fi via an offline one-shot QR code.</p>
           <nav class="g-toc" aria-label="On this page">
-            <a href="#workflow"><span data-lang="en">Step-by-step workflow</span></a>
+            <a href="#workflow"><span data-lang="en">JoiPlay workflow</span></a>
+            <a href="#steam-deck"><span data-lang="en">Preflight &amp; Steam Deck</span></a>
             <a href="#qr-security"><span data-lang="en">One-shot QR &amp; safety</span></a>
             <a href="#basic-vs-pro"><span data-lang="en">Basic vs. Lexi Pro</span></a>
             <a href="#limits"><span data-lang="en">Honest limits</span></a>
@@ -485,6 +486,23 @@
           </ol>
         </div>
 
+        <div class="g-block" id="steam-deck">
+          <h2><span data-lang="en">Part 1b — Android Preflight Check &amp; Steam Deck / Proton Ready Pack</span></h2>
+          <div class="g-prose">
+            <p data-lang="en">Moving a translated Windows game to Android or SteamOS/Linux often hits two silent pitfalls: case-sensitive filesystems and missing Windows system fonts. Lexi's read-only <strong>Platform Preflight Check</strong> (free in Basic) audits your game folder before export and catches case-insensitive filename collisions, mismatched font paths, Windows-only font references in XUnity configs, and missing target-script glyphs (Turkish, Cyrillic, CJK, Arabic, Urdu).</p>
+          </div>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Steam Deck / Proton Ready Pack (Pro)</span></h3>
+              <p data-lang="en">Packages your translated files alongside a bundled Linux-safe open-license <strong>OFL font</strong> (matching your target script), a ready-to-paste <code>STEAM_DECK_README.txt</code>, and automatically computed <strong><code>WINEDLLOVERRIDES</code></strong> Steam launch options when BepInEx or UE4SS proxy DLLs are installed.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Direct LAN QR transfer to Steam Deck</span></h3>
+              <p data-lang="en">Both JoiPlay and Steam Deck Ready Packs use the same offline one-shot LAN QR transfer server — open the local link in Steam Deck Desktop Mode browser or copy the clean <code>.zip</code> over USB.</p>
+            </div>
+          </div>
+        </div>
+
         <div class="g-block" id="qr-security">
           <h2><span data-lang="en">Part 2 — How the offline one-shot LAN QR transfer works</span></h2>
           <div class="g-prose">
@@ -511,11 +529,11 @@
           <div class="g-engine-grid">
             <div class="g-mini-engine">
               <h3><span data-lang="en">Included free in Basic</span></h3>
-              <p data-lang="en">Full translation of all 18 engines (including Ren'Py and RPG Maker MV/MZ/VX Ace/VX/XP), automatic backups, QA checks, standard patch export, and manual USB copy of your translated folder to Android.</p>
+              <p data-lang="en">Full translation of all 18 engines (including Ren'Py and RPG Maker MV/MZ/VX Ace/VX/XP), read-only <strong>Android / Linux preflight check</strong> (case-sensitivity &amp; font glyph audit), automatic backups, QA checks, standard patch export, and manual USB copy to Android or Steam Deck.</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="en">Unlocked in Lexi Pro</span></h3>
-              <p data-lang="en">One-click <strong>JoiPlay Mobile .zip + QR Transfer</strong> (clean archive excluding Lexi backups/caches + <code>JOIPLAY_README.txt</code> + one-shot local Wi-Fi QR server). Also available via the 3-day free trial or <a href="/save-editor-guide/#invite-friends">Invite Friends</a> rewards.</p>
+              <p data-lang="en">One-click <strong>JoiPlay Mobile <code>.zip</code></strong> and <strong>Steam Deck / Proton Ready Pack</strong> (auto-computed <code>WINEDLLOVERRIDES</code>, bundled Linux-safe OFL fonts, <code>JOIPLAY_README.txt</code> / <code>STEAM_DECK_README.txt</code> + one-shot local Wi-Fi QR server). Also available via the 3-day free trial or <a href="/save-editor-guide/#invite-friends">Invite Friends</a> rewards.</p>
             </div>
           </div>
         </div>
@@ -548,7 +566,7 @@
             </details>
             <details>
               <summary><span data-lang="en">Can I play translated games on JoiPlay with the free Basic tier?</span></summary>
-              <p data-lang="en">Yes. Translating Ren'Py and RPG Maker games is free in Basic, and you can copy the translated game folder to Android manually over USB. Lexi Pro adds one-click clean JoiPlay <code>.zip</code> packaging and local Wi-Fi QR transfer (also available during the 3-day trial or through Invite Friends rewards).</p>
+              <p data-lang="en">Yes. Translating games and running the read-only Android/Linux preflight check (case-sensitivity collisions, font paths, and target-script glyph coverage) are free in Basic, and you can copy the translated folder manually over USB. Lexi Pro adds one-click clean JoiPlay <code>.zip</code> packaging, the Steam Deck / Proton Ready Pack (auto-computed <code>WINEDLLOVERRIDES</code>, Linux-safe OFL font bundling &amp; <code>STEAM_DECK_README.txt</code>), and local Wi-Fi QR transfer.</p>
             </details>
             <details>
               <summary><span data-lang="en">What should I do if my phone cannot reach the QR download link?</span></summary>

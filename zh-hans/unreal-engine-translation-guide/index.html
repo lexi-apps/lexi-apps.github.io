@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/zh-hans/unreal-engine-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-12-06",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "哪些 Unreal Engine 游戏可以用？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "适用于 Windows 的单机 Unreal Engine 4 和 5 游戏。如果游戏附带可读的本地化文件（.locres 或 .po，松散存放或位于未加密且使用 Zlib、Gzip、Zstd 或通过你游戏目录或本地 oo2core_*_win64.dll 进行 Oodle 压缩的 .pak 内），Lexi 会直接翻译。对于经 AES 加密的 .pak 归档和仅限 IoStore（.utoc/.ucas）的游戏，自动引导会配置 UE4SS 模组加载器并在游戏运行时采集文本；这种方式需要游戏的 64 位 *-Win64-Shipping.exe。"
+            "text": "适用于 Windows 的单机 Unreal Engine 4 和 5 游戏。如果游戏附带可读的本地化文件（.locres 或 .po，松散存放，或位于未加密且使用 Zlib、Gzip、Zstd 或通过游戏目录/本地 oo2core_*_win64.dll 进行 Oodle 压缩的 .pak 内，或位于未加密的 UE 5.0–5.6 IoStore .utoc/.ucas 容器内），Lexi 会只读解析并输出独立的 ~mods 补丁。Lexi 还会预先检查 .sig 签名包。对于 AES 加密归档或本地化表为空的游戏，自动引导会安装官方 UE4SS（支持 UE 5.4–5.8，含 UE 5.5/5.6）并在游戏运行时采集文本；这种方式需要游戏的 64 位 *-Win64-Shipping.exe。"
           }
         },
         {
@@ -572,12 +572,12 @@
           <p data-lang="zh-hans">已发布的 Unreal 游戏没有可以直接打开的脚本文件。它的文本会出现在两种位置之一，Lexi 对两者的处理方式不同：</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="zh-hans">开放的本地化表</span></h3>
-              <p data-lang="zh-hans">很多游戏把文本放在 <code>Content/Localization/</code> 下的二进制 <code>.locres</code> 表中（有时是 Gettext <code>.po</code> 文件）——要么松散存放在磁盘上，要么打包在 <code>Content/Paks/</code> 的 <code>.pak</code> 压缩包里。只要压缩包没有加密，Lexi 就能读取这些文件。</p>
+              <h3><span data-lang="zh-hans">开放的本地化表（.pak 与 IoStore）</span></h3>
+              <p data-lang="zh-hans">很多游戏把文本以二进制 <code>.locres</code> 表（或 Gettext <code>.po</code> 文件）存放在 <code>Content/Localization/</code> 下——要么松散在磁盘上，要么位于未加密的 <code>.pak</code>，或位于未加密的 <strong>UE 5.0–5.6 IoStore（<code>.utoc</code>/<code>.ucas</code>）</strong>容器内。Lexi 以纯 Python 只读解析，绝不改动原始归档，并将译文写入独立的 <code>~mods</code> 补丁。</p>
             </div>
             <div class="g-mini-engine">
-              <h3><span data-lang="zh-hans">封闭游戏</span></h3>
-              <p data-lang="zh-hans">另一些游戏把文本放在 AES 加密压缩包、仅限 IoStore 的容器（<code>.utoc</code>/<code>.ucas</code>）中，或者带有空的 <code>.locres</code>。对这类游戏，Lexi 会在游戏运行时通过免费的 <strong>UE4SS</strong> 模组加载器读取文本。</p>
+              <h3><span data-lang="zh-hans">加密 / 封闭游戏与 .sig 检查</span></h3>
+              <p data-lang="zh-hans">对于包含 AES 加密归档、空 <code>.locres</code> 表或已签名包（<code>.sig</code>——Lexi 会预先检测并提醒）的游戏，会通过免费开源的 <strong>UE4SS</strong> 模组加载器（兼容 UE 4 至 UE 5.5/5.6+）在游戏运行时读取并替换文本。</p>
             </div>
           </div>
           <p style="margin-top:18px;" data-lang="zh-hans">除此之外，一行 Unreal 文本还可能包含<strong>变量和富文本标签</strong>：</p>
@@ -688,8 +688,8 @@
               <dd><span data-lang="zh-hans">如果在游戏文件夹中发现 <strong>EasyAntiCheat</strong> 或 <strong>BattlEye</strong>，自动引导会显示 <em>反作弊拦截</em>：不会安装 UE4SS，不会为采集文本而启动游戏，也不会提供字体补丁。</span></dd>
             </div>
             <div>
-              <dt><span data-lang="zh-hans">加密与压缩的 .pak（Zlib、Gzip、Zstd 与 Oodle）</span></dt>
-              <dd><span data-lang="zh-hans">Lexi 可以读取未加密、且条目为未压缩或以 <strong>Zlib</strong>、<strong>Gzip</strong>、<strong>Zstd</strong> 或 <strong>Oodle</strong> 压缩的 <code>.pak</code> 归档（内置单条目 64 MB 安全上限）。Oodle 解压会在崩溃隔离的工作子进程中运行，使用游戏文件夹中已有的或通过 Lexi 一键<strong>选择 Oodle DLL&hellip;</strong>按钮选定的 <code>oo2core_*_win64.dll</code>——Lexi 从不自带或下载专有的 Oodle DLL。<strong>AES 加密的</strong> <code>.pak</code> 文件与<strong>仅限 IoStore（<code>.utoc</code>/<code>.ucas</code>）</strong>的游戏无法直接读取，仍需走 UE4SS 实时桥接路线。</span></dd>
+              <dt><span data-lang="zh-hans">IoStore (.utoc/.ucas)、.sig 签名与压缩 .pak</span></dt>
+              <dd><span data-lang="zh-hans">Lexi 的纯 Python 读取器可只读解析未加密的 <code>.pak</code>（Zlib、Gzip、Zstd、Oodle；单条目上限 64 MB）与未加密的 <strong>UE 5.0–5.6 IoStore（<code>.utoc</code>/<code>.ucas</code>）</strong>本地化表——绝不写入原始容器。Oodle 解压在崩溃隔离的子进程中运行，使用游戏或本地的 <code>oo2core_*_win64.dll</code>（Lexi 从不自带或下载专有的 Oodle DLL）。若游戏附带 <strong><code>.sig</code> 包签名</strong>，Lexi 会预先检测并在写入 <code>~mods</code> 补丁前发出提醒。<strong>AES 加密</strong>归档会安全拒绝直读，并改走 <strong>UE4SS</strong> 实时桥接路线（支持 UE 5.4–5.8，含 UE 5.5/5.6）。</span></dd>
             </div>
             <div>
               <dt><span data-lang="zh-hans">仅限 64 位</span></dt>
@@ -731,7 +731,7 @@
           </details>
           <details>
             <summary><span data-lang="zh-hans">哪些 Unreal Engine 游戏可以用？</span></summary>
-            <p data-lang="zh-hans">适用于 Windows 的单机 Unreal Engine 4 和 5 游戏。如果游戏附带可读的本地化文件（<code>.locres</code> 或 <code>.po</code>，松散存放或位于未加密且使用 Zlib、Gzip、Zstd 或通过你游戏目录或本地 <code>oo2core_*_win64.dll</code> 进行 Oodle 压缩的 <code>.pak</code> 内），Lexi 会直接翻译。对于经 AES 加密的 <code>.pak</code> 归档和仅限 IoStore（<code>.utoc</code>/<code>.ucas</code>）的游戏，自动引导会配置 UE4SS 模组加载器并在游戏运行时采集文本；这种方式需要游戏的 64 位 <code>*-Win64-Shipping.exe</code>。</p>
+            <p data-lang="zh-hans">适用于 Windows 的单机 Unreal Engine 4 和 5 游戏。如果游戏附带可读的本地化文件（<code>.locres</code> 或 <code>.po</code>，松散存放，或位于未加密且使用 Zlib、Gzip、Zstd 或通过游戏目录/本地 <code>oo2core_*_win64.dll</code> 进行 Oodle 压缩的 <code>.pak</code> 内，或位于未加密的 UE 5.0–5.6 IoStore <code>.utoc</code>/<code>.ucas</code> 容器内），Lexi 会只读解析并输出独立的 <code>~mods</code> 补丁。Lexi 还会预先检查 <code>.sig</code> 签名包。对于 AES 加密归档或本地化表为空的游戏，自动引导会安装官方 UE4SS（支持 UE 5.4–5.8，含 UE 5.5/5.6）并在游戏运行时采集文本；这种方式需要游戏的 64 位 <code>*-Win64-Shipping.exe</code>。</p>
           </details>
           <details>
             <summary><span data-lang="zh-hans">Lexi 会改动游戏自己的文件吗？</span></summary>

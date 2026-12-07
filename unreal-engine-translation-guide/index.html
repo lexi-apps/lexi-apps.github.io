@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/unreal-engine-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-12-06",
+      "dateModified": "2026-12-07",
       "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
       "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
       "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
@@ -110,7 +110,7 @@
       "@type": "FAQPage",
       "mainEntity": [
         { "@type": "Question", "name": "Is Lexi Game Translator free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Basic tier is free forever, needs no account or sign-in, and includes the keyless built-in Google and Microsoft Edge chain (plus Bing and Yandex with your own key) as well as Free Standard AI with your own API key or local models (Ollama, LM Studio, llama.cpp). Optional Lexi Pro ($19.99 one-time Lifetime or $6/month on Patreon) unlocks the Optimized AI Studio Engine, hands-free HD Live Screen OCR, and full batch Image Studio, with a one-time 3-day free Pro trial per computer. UE4SS is a free open-source tool (MIT license)." } },
-        { "@type": "Question", "name": "Which Unreal Engine games work?", "acceptedAnswer": { "@type": "Answer", "text": "Single-player Unreal Engine 4 and 5 games for Windows. If the game ships readable localization files (.locres or .po, loose or inside an unencrypted .pak compressed with Zlib, Gzip, Zstd or Oodle using your game's or local oo2core_*_win64.dll), Lexi translates them directly. For AES-encrypted .pak archives and IoStore-only (.utoc/.ucas) games, Autopilot sets up the UE4SS mod loader and collects the text while the game runs; that route needs the game's 64-bit *-Win64-Shipping.exe." } },
+        { "@type": "Question", "name": "Which Unreal Engine games work?", "acceptedAnswer": { "@type": "Answer", "text": "Single-player Unreal Engine 4 and 5 games for Windows. If the game ships readable localization files (.locres or .po, loose, inside an unencrypted .pak compressed with Zlib, Gzip, Zstd or Oodle using your game's or local oo2core_*_win64.dll, or inside an unencrypted UE 5.0–5.6 IoStore .utoc/.ucas container), Lexi reads them read-only and outputs a separate ~mods patch. Lexi also checks for .sig package signatures upfront. For AES-encrypted archives or games with empty localization tables, Autopilot installs official UE4SS (supporting UE 5.4–5.8 incl. UE 5.5/5.6) and collects text while the game runs; that route needs the game's 64-bit *-Win64-Shipping.exe." } },
         { "@type": "Question", "name": "Does Lexi change the game's own files?", "acceptedAnswer": { "@type": "Answer", "text": "The game's original .pak archives are never rewritten. Translated .pak content goes into a separate patch file in Content/Paks/~mods/, and UE4SS with Lexi's mod is added next to the game's .exe. Loose .locres or .po files are edited in place. Every file Lexi replaces is backed up first, and every file it adds is recorded so it can be removed again." } },
         { "@type": "Question", "name": "Can I translate online games or games with anti-cheat?", "acceptedAnswer": { "@type": "Answer", "text": "No. If Lexi finds EasyAntiCheat or BattlEye in the game folder, the UE4SS setup and the automatic text collection are blocked, and the font patch is not offered. Mod loaders like UE4SS are meant for single-player games." } },
         { "@type": "Question", "name": "Letters show as boxes. What can I do?", "acceptedAnswer": { "@type": "Answer", "text": "Many Unreal games only include the letters their developer needed. Autopilot checks the game's fonts and offers a Font Patch (~mods/zzz_Lexi_font_P.pak) using Lexi's bundled font for Latin/Cyrillic, verified Windows system .ttf/.ttc fonts for Korean, Japanese, Chinese and Arabic (extracting the matching single face from .ttc collections automatically), or any custom .ttf/.ttc font file you choose. Pixel-art fonts are left alone by default, and Uninstall Font Patch removes it cleanly." } },
@@ -490,12 +490,12 @@
           <p data-lang="en">A released Unreal game has no script file you can simply open. Its text ends up in one of two places, and Lexi handles each one differently:</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="en">Open localization tables</span></h3>
-              <p data-lang="en">Many games ship their text as binary <code>.locres</code> tables (sometimes Gettext <code>.po</code> files) under <code>Content/Localization/</code> — either loose on disk or packed inside a <code>.pak</code> archive in <code>Content/Paks/</code>. Lexi can read these when the archive is not encrypted.</p>
+              <h3><span data-lang="en">Open localization tables (.pak &amp; IoStore)</span></h3>
+              <p data-lang="en">Many games ship their text as binary <code>.locres</code> tables (or Gettext <code>.po</code> files) under <code>Content/Localization/</code> — loose on disk, inside an unencrypted <code>.pak</code>, or inside an unencrypted <strong>UE 5.0–5.6 IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> container. Lexi reads them read-only in pure Python without ever touching the original archives, and writes the translation to a separate <code>~mods</code> patch.</p>
             </div>
             <div class="g-mini-engine">
-              <h3><span data-lang="en">Closed games</span></h3>
-              <p data-lang="en">Other games keep text in AES-encrypted archives, in IoStore-only containers (<code>.utoc</code>/<code>.ucas</code>), or have an empty <code>.locres</code>. For these, Lexi reads the text while the game runs, through the free <strong>UE4SS</strong> mod loader.</p>
+              <h3><span data-lang="en">Encrypted / closed games &amp; .sig checks</span></h3>
+              <p data-lang="en">Games with AES-encrypted archives, empty <code>.locres</code> tables, or signed packages (<code>.sig</code> — detected and warned upfront by Lexi) use the free open-source <strong>UE4SS</strong> mod loader (compatible with UE 4 through UE 5.5/5.6+) to read and swap text while the game runs.</p>
             </div>
           </div>
           <p style="margin-top:18px;" data-lang="en">On top of that, a single Unreal line can contain <strong>variables and rich-text tags</strong>:</p>
@@ -606,8 +606,8 @@
               <dd><span data-lang="en">If <strong>EasyAntiCheat</strong> or <strong>BattlEye</strong> is found in the game folder, Autopilot shows <em>Anti-Cheat Blocked</em>: UE4SS is not installed, the game is not started for text collection, and the font patch is not offered.</span></dd>
             </div>
             <div>
-              <dt><span data-lang="en">Encrypted &amp; compressed .pak (Zlib, Gzip, Zstd &amp; Oodle)</span></dt>
-              <dd><span data-lang="en">Lexi reads unencrypted <code>.pak</code> archives whose entries are uncompressed or compressed with <strong>Zlib</strong>, <strong>Gzip</strong>, <strong>Zstd</strong>, or <strong>Oodle</strong> (built-in 64 MB entry safety limit). Oodle decompression runs inside a crash-isolated worker subprocess using the <code>oo2core_*_win64.dll</code> already present in the game folder or selected via Lexi's 1-click <strong>Pick Oodle DLL&hellip;</strong> button — Lexi never bundles or downloads proprietary Oodle DLLs. <strong>AES-encrypted</strong> <code>.pak</code> files and <strong>IoStore-only (<code>.utoc</code>/<code>.ucas</code>)</strong> games cannot be read directly and still use the UE4SS Live Bridge route.</span></dd>
+              <dt><span data-lang="en">IoStore (.utoc/.ucas), .sig signing &amp; compressed .pak</span></dt>
+              <dd><span data-lang="en">Lexi's pure-Python readers handle unencrypted <code>.pak</code> (Zlib, Gzip, Zstd, Oodle; 64 MB entry cap) and unencrypted <strong>UE 5.0–5.6 IoStore (<code>.utoc</code>/<code>.ucas</code>)</strong> localization tables read-only — original containers are never written. Oodle decompression runs inside a crash-isolated subprocess using your game's or local <code>oo2core_*_win64.dll</code> (Lexi never bundles or downloads proprietary Oodle DLLs). If a game ships <strong><code>.sig</code> package signatures</strong>, Lexi detects them upfront and warns before writing a <code>~mods</code> patch. <strong>AES-encrypted</strong> archives fail closed and use the <strong>UE4SS</strong> Live Bridge route (supporting UE 5.4–5.8 incl. UE 5.5/5.6).</span></dd>
             </div>
             <div>
               <dt><span data-lang="en">64-bit only</span></dt>
@@ -649,7 +649,7 @@
           </details>
           <details>
             <summary><span data-lang="en">Which Unreal Engine games work?</span></summary>
-            <p data-lang="en">Single-player Unreal Engine 4 and 5 games for Windows. If the game ships readable localization files (<code>.locres</code> or <code>.po</code>, loose or inside an unencrypted <code>.pak</code> compressed with Zlib, Gzip, Zstd or Oodle using your game's or local <code>oo2core_*_win64.dll</code>), Lexi translates them directly. For AES-encrypted <code>.pak</code> archives and IoStore-only (<code>.utoc</code>/<code>.ucas</code>) games, Autopilot sets up the UE4SS mod loader and collects the text while the game runs; that route needs the game's 64-bit <code>*-Win64-Shipping.exe</code>.</p>
+            <p data-lang="en">Single-player Unreal Engine 4 and 5 games for Windows. If the game ships readable localization files (<code>.locres</code> or <code>.po</code>, loose, inside an unencrypted <code>.pak</code> compressed with Zlib, Gzip, Zstd or Oodle using your game's or local <code>oo2core_*_win64.dll</code>, or inside an unencrypted UE 5.0–5.6 IoStore <code>.utoc</code>/<code>.ucas</code> container), Lexi reads them read-only and outputs a separate <code>~mods</code> patch. Lexi also checks for <code>.sig</code> package signatures upfront. For AES-encrypted archives or games with empty localization tables, Autopilot installs official UE4SS (supporting UE 5.4–5.8 incl. UE 5.5/5.6) and collects text while the game runs; that route needs the game's 64-bit <code>*-Win64-Shipping.exe</code>.</p>
           </details>
           <details>
             <summary><span data-lang="en">Does Lexi change the game's own files?</span></summary>

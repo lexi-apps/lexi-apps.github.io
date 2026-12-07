@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/zh-hans/godot-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-07",
       "author": {
         "@type": "Organization",
         "name": "Lexi Apps",
@@ -155,7 +155,7 @@
           "name": "哪些 Godot 3 和 4 游戏可以用？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "使用 Godot 3 或 Godot 4 制作，并将文本保存在 .po、.csv、.json、.tscn、.tres、Dialogic 时间线或 Dialogue Manager 文件中的游戏——无论它们是位于 project.godot 旁的松散文件，还是打包在未加密的 .pck 压缩包中（独立文件或内嵌在游戏 .exe 中）。"
+            "text": "使用 Godot 3 或 Godot 4 制作，并将文本保存在 .po、.csv、二进制 .translation（RSRC/RSCC 与 Smaz 压缩的 OptimizedTranslation）、.json、.tscn、.tres、Dialogic 时间线或 Dialogue Manager 文件中的游戏——无论它们是位于 project.godot 旁的松散文件，还是打包在未加密的 .pck 压缩包中（独立文件或内嵌在游戏 .exe 中）。"
           }
         },
         {
@@ -179,7 +179,7 @@
           "name": "Lexi 会修改我的游戏文件吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "在翻译松散的本地化文件或修补未加密的 .pck 压缩包时，Lexi 会先将每个要修改的文件或压缩包条目复制到游戏文件夹内的备份文件夹中，并自动锁定第一份备份。在“备份与翻译记忆”中点击“恢复”即可将游戏还原到原始状态。"
+            "text": "对于使用二进制 .translation/OptimizedTranslation 表的 Godot 4 游戏，Lexi 可通过 _lexi_tl/lexi_runtime_patch.gd 和 override.cfg 应用无损、免改 .pck 的运行时补丁，完全不修改原始 .pck 或 .exe（若 override.cfg 被禁用会提前提醒）。在翻译松散文件或直接修补未加密的 .pck 时，Lexi 会先备份每个变更文件并自动锁定首份备份，便于一键恢复到原始状态。"
           }
         },
         {
@@ -545,8 +545,8 @@
           <p data-lang="zh-hans">与只使用单一固定格式的引擎不同，Godot 开发者可以自由决定如何组织对话和 UI 字符串。已发布的游戏可能将这些文件松散放在游戏文件夹中，或打包进 <code>.pck</code> 压缩包（有时直接内嵌在 <code>.exe</code> 文件本身里）：</p>
           <div class="g-engine-grid">
             <div class="g-mini-engine">
-              <h3><span data-lang="zh-hans">本地化表格与 JSON</span></h3>
-              <p data-lang="zh-hans">位于 <code>locale/</code> 或 <code>translations/</code> 等文件夹下的标准 Godot gettext <code>.po</code> 目录、多语言 <code>.csv</code> 表格和本地化 <code>.json</code> 文件。</p>
+              <h3><span data-lang="zh-hans">本地化表格、<code>.translation</code> 与 JSON</span></h3>
+              <p data-lang="zh-hans">标准 Godot gettext <code>.po</code> 目录、多语言 <code>.csv</code> 表格、二进制 <code>.translation</code> 资源（纯 Python <code>RSRC</code>/<code>RSCC</code> 与 Smaz 压缩 <code>OptimizedTranslation</code> 读取器——无需 Godot 可执行文件），以及本地化 <code>.json</code> 文件。</p>
             </div>
             <div class="g-mini-engine">
               <h3><span data-lang="zh-hans">场景、Dialogic 与 <code>.pck</code></span></h3>
@@ -621,7 +621,7 @@
             </li>
             <li class="g-step">
               <h3><span data-lang="zh-hans">点击“翻译”，让 Lexi 自动备份并打补丁</span></h3>
-              <p data-lang="zh-hans">点击<strong>翻译</strong>。在写入任何一个字节之前，Lexi 都会在游戏文件夹内自动创建备份并锁定你的第一份原始备份。译文行会先经过 BBCode 和占位符校验，再干净地写入松散文件或修补回未加密的 <code>.pck</code> 压缩包。</p>
+              <p data-lang="zh-hans">点击<strong>翻译</strong>。在写入任何一个字节之前，Lexi 都会在游戏文件夹内自动创建备份并锁定你的第一份原始备份。对于由二进制 <code>.translation</code> / <code>OptimizedTranslation</code> 表驱动的 Godot 4 游戏，Lexi 会使用 <code>_lexi_tl/lexi_runtime_patch.gd</code> + <code>override.cfg</code>（<code>TranslationServer</code>）应用无损的<strong>免改 <code>.pck</code> 运行时补丁</strong>，使原始 <code>.pck</code> / <code>.exe</code> 保持原样；对于松散文件或直接 <code>.pck</code> 修改，经过 BBCode 校验的译文行会安全写回。</p>
             </li>
             <li class="g-step">
               <h3><span data-lang="zh-hans">启动游戏并验证</span></h3>
@@ -633,9 +633,10 @@
         <!-- 4. PCK archives, encryption & honest limits -->
         <section class="g-block g-prose" aria-labelledby="pck">
           <h2 id="pck"><span data-lang="zh-hans"><code>.pck</code> 压缩包、加密导出与如实说明的限制</span></h2>
-          <p data-lang="zh-hans">Godot 资源包支持多种格式版本（v0 至 v4），既可以是独立的 <code>Game.pck</code>，也可以内嵌在 <code>Game.exe</code> 中。Lexi 无需外部解包工具即可直接处理所有未加密变体。</p>
-          <p data-lang="zh-hans">不过，Godot 游戏存在两条实际限制：</p>
+          <p data-lang="zh-hans">Godot 封包支持多种格式（v0 至 v4），既可以是独立的 <code>Game.pck</code>，也可以附加在 <code>Game.exe</code> 内部。Lexi 直接以纯 Python 处理未加密变体——包括编译后的二进制 <code>.translation</code>（<code>RSRC</code>/<code>RSCC</code>）与 Smaz 压缩的 <code>OptimizedTranslation</code> 表——并尽可能在 Godot 4 上使用无损的 <code>override.cfg</code> 运行时补丁。</p>
+          <p data-lang="zh-hans">不过，Godot 游戏仍存在以下几点实际限制：</p>
           <ul class="notes">
+            <li><span data-lang="zh-hans"><strong>禁用了 <code>override.cfg</code> 加载：</strong>如果某个 Godot 4 导出包显式禁用了外部 <code>override.cfg</code> 加载，Lexi 会在打补丁前预先检测到该锁定并明确提醒你。</span></li>
             <li><span data-lang="zh-hans"><strong>加密的 <code>.pck</code> 归档：</strong>如果开发者使用 Godot 的 AES 加密密钥导出了游戏，Lexi 不会尝试破解，而是安全跳过加密条目，因此不会从中提取文本。这类游戏可使用 <a href="/zh-hans/live-ocr-image-studio-guide/">实时屏幕 OCR</a> 透明浮层直接翻译。</span></li>
             <li><span data-lang="zh-hans"><strong>硬编码的已编译 GDScript 与图片文字：</strong>编译进二进制 <code>.gdc</code> 脚本中的字符串，或直接画在菜单图片上的文字，都不属于文本文件。如需处理菜单/CG 图片，请打开<strong>工具 → 图片工作室</strong>。</span></li>
           </ul>
@@ -685,7 +686,7 @@
           </details>
           <details>
             <summary><span data-lang="zh-hans">哪些 Godot 3 和 4 游戏可以用？</span></summary>
-            <p data-lang="zh-hans">使用 Godot 3 或 Godot 4 制作，并将文本保存在 <code>.po</code>、<code>.csv</code>、<code>.json</code>、<code>.tscn</code>、<code>.tres</code>、Dialogic 时间线或 Dialogue Manager 文件中的游戏——无论它们是位于 <code>project.godot</code> 旁的松散文件，还是打包在未加密的 <code>.pck</code> 压缩包中（独立文件或内嵌在游戏 <code>.exe</code> 中）。</p>
+            <p data-lang="zh-hans">使用 Godot 3 或 Godot 4 制作，并将文本保存在 <code>.po</code>、<code>.csv</code>、二进制 <code>.translation</code>（<code>RSRC</code>/<code>RSCC</code> 与 Smaz 压缩的 <code>OptimizedTranslation</code>）、<code>.json</code>、<code>.tscn</code>、<code>.tres</code>、Dialogic 时间线或 Dialogue Manager 文件中的游戏——无论它们是位于 <code>project.godot</code> 旁的松散文件，还是打包在未加密的 <code>.pck</code> 压缩包中（独立文件或内嵌在游戏 <code>.exe</code> 中）。</p>
           </details>
           <details>
             <summary><span data-lang="zh-hans">如果 Godot 的 .pck 文件被加密了怎么办？</span></summary>
@@ -697,7 +698,7 @@
           </details>
           <details>
             <summary><span data-lang="zh-hans">Lexi 会修改我的游戏文件吗？</span></summary>
-            <p data-lang="zh-hans">在翻译松散的本地化文件或修补未加密的 <code>.pck</code> 压缩包时，Lexi 会先将每个要修改的文件或压缩包条目复制到游戏文件夹内的备份文件夹中，并自动锁定第一份备份。在“备份与翻译记忆”中点击“恢复”即可将游戏还原到原始状态。</p>
+            <p data-lang="zh-hans">对于使用二进制 <code>.translation</code>/<code>OptimizedTranslation</code> 表的 Godot 4 游戏，Lexi 可通过 <code>_lexi_tl/lexi_runtime_patch.gd</code> 和 <code>override.cfg</code> 应用无损、免改 <code>.pck</code> 的运行时补丁，完全不修改原始 <code>.pck</code> 或 <code>.exe</code>（若 <code>override.cfg</code> 被禁用会提前提醒）。在翻译松散文件或直接修补未加密的 <code>.pck</code> 时，Lexi 会先备份每个变更文件并自动锁定首份备份，便于一键恢复到原始状态。</p>
           </details>
           <details>
             <summary><span data-lang="zh-hans">为什么 Godot 游戏中仍有一部分文字没有被翻译？</span></summary>
