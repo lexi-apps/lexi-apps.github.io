@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi 商店 — Lexi Pro、AI Credits 与免费 Windows 应用</title>
+<meta name="description" content="一站获取 Lexi Pro 终身版（$19.99）、可选永不过期的 Lexi AI Credits 点数包及免费 Windows 应用，支持 itch.io、Buy Me a Coffee、Patreon 或加密货币支付。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/store/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/store/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/store/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/store/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/store/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/store/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/store/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/store/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/store/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/store/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/store/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi 商店 — Lexi Pro、AI Credits 与免费 Windows 应用">
+<meta property="og:description" content="Lexi 全系产品尽在一处：Lexi Pro 终身版、可选 Lexi AI Credits 点数包与免费 Windows 应用下载，支持 itch.io、Buy Me a Coffee、Patreon 或直接加密货币支付。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/store/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lexi 商店 — Lexi Pro、AI Credits 与免费 Windows 应用">
+<meta name="twitter:description" content="Lexi 全系产品尽在一处：Lexi Pro 终身版、可选 Lexi AI Credits 点数包与免费 Windows 应用下载，支持 itch.io、Buy Me a Coffee、Patreon 或直接加密货币支付。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/share.jpg">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "name": "Lexi 商店",
+      "description": "一站获取 Lexi Pro 终身版（$19.99）、可选永不过期的 Lexi AI Credits 点数包及免费 Windows 应用，支持 itch.io、Buy Me a Coffee、Patreon 或加密货币支付。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/store/",
+      "dateModified": "2026-12-07",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "商店",
+          "item": "https://lexiapps.dev/zh-hans/store/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "name": "Lexi 商店产品",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Pro 终身版",
+          "url": "https://lexiapps.dev/zh-hans/store/#pro"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi AI Credits — 入门包（25,000 点数）",
+          "url": "https://lexiapps.dev/zh-hans/store/#credits"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Lexi AI Credits — 热门包（65,000 点数）",
+          "url": "https://lexiapps.dev/zh-hans/store/#credits"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Lexi AI Credits — 工作室包（150,000 点数）",
+          "url": "https://lexiapps.dev/zh-hans/store/#credits"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "免费 Lexi Windows 应用",
+          "url": "https://lexiapps.dev/zh-hans/store/#free"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/store/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，返回首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="主导航">
+      <a class="nav-home" href="/zh-hans/"><span aria-hidden="true">←</span> <span data-lang="zh-hans">首页</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">应用</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/zh-hans/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">指南</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/zh-hans/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Ren'Py 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">RPG Maker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Unity 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">Unreal Engine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">WOLF RPG 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="zh-hans">Godot 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="zh-hans">KiriKiri 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="zh-hans">TyranoBuilder 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="zh-hans">GameMaker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="zh-hans">Twine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="zh-hans">全部 18 种引擎</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="zh-hans">实时 OCR 与图片工作室</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="zh-hans">免费 AI 与 Ollama 设置</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="zh-hans">存档编辑器与工具</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="zh-hans">Ren'Py 画廊与控制台</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="zh-hans">RPG Maker F10 助手</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="zh-hans">游戏字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="zh-hans">JoiPlay Android 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="zh-hans">游戏翻译工具对比</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="zh-hans">日文游戏汉化</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/zh-hans/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">IDM 与下载管理器</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">M3U8、HLS 与 blob 视频</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Real-Debrid 与网盘站点</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">yt-dlp 与 aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">断点续传与批量下载</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/zh-hans/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Windows 语音输入</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">语音输入工具对比</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="zh-hans">所有应用</span></span>
+                <a class="dd__item" href="/zh-hans/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">安装帮助</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">支持我们</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="加入 Discord 社区">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="加入 Telegram 频道">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps 的 itch.io 页面">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="在 Patreon 上支持">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">设置</span></span>
+      <button type="button" class="dd__btn" aria-label="语言">
+        <span id="lang-cur">中文</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/store/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/store/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/store/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/store/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/store/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/store/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/store/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/store/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/store/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="主题色">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1">
+  <!-- ============ Hero ============ -->
+  <section class="store-hero" aria-labelledby="store-title">
+    <div class="wrap store-hero__in">
+      <p class="eyebrow">
+        <span data-lang="zh-hans">LEXI 商店 <span>/</span> 许可证与 AI 点数</span>
+      </p>
+      <h1 id="store-title">
+        <span data-lang="zh-hans">Lexi 全系产品，尽在一处<em>.</em></span>
+      </h1>
+      <p class="store-hero__lede" data-lang="zh-hans">我们的 Windows 应用永久免费。一次升级 <strong>Lexi Game Translator</strong> 至 <strong>Lexi Pro 终身版</strong>，或按需充值永不过期的可选 <strong>Lexi AI Credits</strong> &mdash; 支持 <strong>itch.io</strong>、<strong>Buy Me a Coffee</strong>、<strong>Patreon</strong> 或<strong>直接加密货币支付</strong>。</p>
+
+      <div class="store-nav" aria-label="商店分区">
+        <a class="store-pill" href="#pro">
+          <span><span class="store-pill__n">01</span> <span lang="en">Lexi Pro</span></span>
+          <span class="store-pill__tag" lang="en">$19.99</span>
+        </a>
+        <a class="store-pill" href="#credits">
+          <span><span class="store-pill__n">02</span> <span data-lang="zh-hans">AI 点数</span></span>
+          <span class="store-pill__tag" lang="en">$4.99+</span>
+        </a>
+        <a class="store-pill" href="#free">
+          <span><span class="store-pill__n">03</span> <span data-lang="zh-hans">免费应用</span></span>
+          <span class="store-pill__tag" lang="en">$0</span>
+        </a>
+        <a class="store-pill" href="#activate">
+          <span><span class="store-pill__n">04</span> <span data-lang="zh-hans">如何激活</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 01. Lexi Pro ============ -->
+  <section class="store-sec" id="pro" aria-labelledby="pro-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="zh-hans">01 <span>/</span> LEXI GAME TRANSLATOR PRO</span>
+        </p>
+        <h2 id="pro-title">
+          <span data-lang="zh-hans">一次付费，解锁完整<em>工作室</em>。</span>
+        </h2>
+        <p class="sec__lede" data-lang="zh-hans">Basic 在全部 18 种引擎上永久免费。Lexi Pro 解锁 AI Studio 引擎、免手动实时 OCR、永久 LaMa CG 翻译、离线 Whisper 字幕以及全套玩家工具箱。</p>
+      </header>
+
+      <div class="pro-grid">
+        <article class="scard scard--featured">
+          <div>
+            <p class="scard__badge">
+              <i aria-hidden="true"></i>
+              <span data-lang="zh-hans">最受欢迎 &middot; 一次付费，永久使用</span>
+            </p>
+            <h3 class="scard__title"><span data-lang="zh-hans">Lexi Pro 终身版</span></h3>
+            <p class="scard__price">
+              <strong lang="en">$19.99</strong>
+              <span><span data-lang="zh-hans">一次性首发价 &middot; 1 台 Windows 电脑 &middot; 无订阅</span></span>
+            </p>
+            <p class="scard__bonus">
+              <span data-lang="zh-hans"><b>+10,000 免费奖励 Lexi AI Credits</b>：激活后在应用中领取</span>
+            </p>
+            <p class="scard__sub" data-lang="zh-hans">为一台 Windows 电脑解锁全部 Lexi Pro 功能，激活后支持本地离线验证。</p>
+          </div>
+
+          <ul class="scard__list">
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="zh-hans"><strong>AI Studio 与双阶段 Draft &rarr; Polish：</strong>前缀缓存、并行场景通道、即时语境圣经与 4 检测器质量精修器</span></li>
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="zh-hans"><strong>免手动实时 OCR 与完整图片工作室：</strong>3 框 Multi-ROI、本地高清 RapidOCR、BYOK 视觉大模型（VLM）、永久 LaMa AI 擦除与整文件夹批处理</span></li>
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="zh-hans"><strong>Smart Patch 迁移器与本地 Whisper：</strong>4 级 <code>.lexipatch</code> 更新迁移、团队 <code>.xlsx</code>/<code>.po</code> 与离线 <code>large-v3-turbo</code> 字幕</span></li>
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="zh-hans"><strong>Pro 质检与玩家工具箱：</strong>18 引擎术语一致性、模糊翻译记忆（&ge;85%）、批量 Regex、存档对比、RPGM F10、Ren'Py 画廊、JoiPlay 与 Steam Deck 导出包</span></li>
+          </ul>
+
+          <div class="scard__cta">
+            <div class="scard__btns">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-pro-lifetime" target="_blank" rel="noopener">
+                <span data-lang="zh-hans">在 itch.io 购买 &mdash; $19.99</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <button type="button" class="btn btn--crypto" id="btn-crypto-open">
+                <span data-lang="zh-hans">加密货币支付（PPP 地区平价）</span>
+                <span class="crypto-tag" id="crypto-btn-price" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="scard__btns--sub">
+              <a class="scard__btn-sub" href="https://buymeacoffee.com/lexiapps/e/603903" target="_blank" rel="noopener">
+                <span lang="en">Buy Me a Coffee &middot; $19.99</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <a class="scard__btn-sub" href="https://www.patreon.com/LexiApps/posts/lexi-pro-one-176639487" target="_blank" rel="noopener">
+                <span lang="en">Patreon Shop &middot; $19.99</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <article class="scard">
+          <div>
+            <p class="scard__kicker"><span data-lang="zh-hans">灵活选择 &middot; Patreon</span></p>
+            <h3 class="scard__title"><span data-lang="zh-hans">Lexi Pro 月度版</span></h3>
+            <p class="scard__price">
+              <strong lang="en">$6</strong>
+              <span><span data-lang="zh-hans">/ 月 &middot; 1 台 Windows 电脑</span></span>
+            </p>
+            <p class="scard__sub" data-lang="zh-hans">只想在通关一款大作期间按月使用？通过 Patreon 获取全部 Lexi Pro 软件功能，随时可取消。</p>
+          </div>
+
+          <ul class="scard__list">
+            <li><span class="scard__tick scard__tick--dim" aria-hidden="true">&#10003;</span><span data-lang="zh-hans">会员有效期内可使用全部 Lexi Pro 软件功能</span></li>
+            <li><span class="scard__tick scard__tick--dim" aria-hidden="true">&#10003;</span><span data-lang="zh-hans">暂停或取消后，Basic 仍永久免费</span></li>
+            <li><span class="scard__tick scard__tick--dim" aria-hidden="true">&#10003;</span><span data-lang="zh-hans">只想先快速体验？可先在 Lexi 内免费试用 3 天 Pro（无需绑卡）</span></li>
+          </ul>
+
+          <div class="scard__cta">
+            <a class="btn scard__btn-full" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">
+              <span data-lang="zh-hans">在 Patreon 加入 &mdash; $6/月</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <p class="scard__note" data-lang="zh-hans">可选 <strong>Lexi Supporter（$4/月）</strong>用于支持开发（无额外功能）。<a href="/zh-hans/lexi-game-translator/#support">比较 Basic 与 Lexi Pro &rarr;</a></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02. Lexi AI Credits ============ -->
+  <section class="store-sec store-sec--alt" id="credits" aria-labelledby="credits-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="zh-hans">02 <span>/</span> 可选 LEXI AI CREDITS</span>
+        </p>
+        <h2 id="credits-title">
+          <span data-lang="zh-hans"><em>零</em> API 密钥配置的 AI 翻译。</span>
+        </h2>
+        <p class="sec__lede" data-lang="zh-hans">不想注册开发者账号或管理云端计费？一次购买永不过期的点数包，即可直接在 Lexi Game Translator 内翻译。同时支持 <strong>Basic</strong> 与 <strong>Lexi Pro</strong>。</p>
+      </header>
+
+      <div class="credit-specs">
+        <div class="cspec">
+          <span class="cspec__k" lang="en">Lexi AI Fast</span>
+          <span class="cspec__v"><span data-lang="zh-hans">每 100 字符消耗 1 点（每行至少 1 点）</span></span>
+        </div>
+        <div class="cspec">
+          <span class="cspec__k" lang="en">Lexi AI Quality</span>
+          <span class="cspec__v"><span data-lang="zh-hans">面向文学级对白，每 100 字符消耗 3 点</span></span>
+        </div>
+        <div class="cspec">
+          <span class="cspec__k"><span data-lang="zh-hans">免费 10 行预览</span></span>
+          <span class="cspec__v"><span data-lang="zh-hans">购买前先在你的游戏上实测 Fast 与 Quality 模式</span></span>
+        </div>
+        <div class="cspec">
+          <span class="cspec__k"><span data-lang="zh-hans">永不过期</span></span>
+          <span class="cspec__v"><span data-lang="zh-hans">无需账号、无订阅 &middot; 缓存命中行免费</span></span>
+        </div>
+      </div>
+
+      <div class="credit-grid">
+        <!-- Starter -->
+        <article class="ccard">
+          <div class="ccard__media">
+            <img src="/img/store/credits-starter.webp" width="1260" height="1000" decoding="async" alt="Lexi AI Credits 入门包 — 25,000 点数">
+          </div>
+          <div class="ccard__body">
+            <div class="ccard__top">
+              <h3 class="ccard__tier"><span data-lang="zh-hans">入门</span></h3>
+              <span class="ccard__tag"><span data-lang="zh-hans">体验 AI</span></span>
+            </div>
+            <div class="ccard__price">
+              <strong lang="en">$4.99</strong>
+              <span class="ccard__amount"><span data-lang="zh-hans">25,000 点数</span></span>
+            </div>
+            <p class="ccard__desc" data-lang="zh-hans">Fast 模式最多可译 25,000 条短行（Quality 模式约 ~8,300 条）。适合在 1&ndash;2 款游戏上体验开箱即用的 AI 翻译。</p>
+            <div class="ccard__actions">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-ai-credits-starter" target="_blank" rel="noopener">
+                <span data-lang="zh-hans">itch.io &mdash; 即时激活码</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <div class="ccard__subrow">
+                <a class="ccard__subbtn" href="https://buymeacoffee.com/lexiapps/e/606960" target="_blank" rel="noopener">
+                  <span lang="en">Buy Me a Coffee</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <button type="button" class="ccard__subbtn ccard__subbtn--crypto" data-credit-crypto="starter">
+                  <span data-lang="zh-hans">用加密货币支付</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Popular -->
+        <article class="ccard ccard--popular">
+          <div class="ccard__media">
+            <img src="/img/store/credits-popular.webp" width="1260" height="1000" decoding="async" alt="Lexi AI Credits 热门包 — 65,000 点数（+30% 赠送）">
+          </div>
+          <div class="ccard__body">
+            <div class="ccard__top">
+              <h3 class="ccard__tier"><span data-lang="zh-hans">热门</span></h3>
+              <span class="ccard__tag ccard__tag--accent"><span data-lang="zh-hans">最受欢迎 &middot; +30%</span></span>
+            </div>
+            <div class="ccard__price">
+              <strong lang="en">$9.99</strong>
+              <span class="ccard__amount"><span data-lang="zh-hans">65,000 点数</span></span>
+            </div>
+            <p class="ccard__desc" data-lang="zh-hans">Fast 模式最多可译 65,000 条短行（Quality 模式约 ~21,600 条），含 +30% 赠送点数。适合多部视觉小说的均衡之选。</p>
+            <div class="ccard__actions">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-ai-credits-popular" target="_blank" rel="noopener">
+                <span data-lang="zh-hans">itch.io &mdash; 即时激活码</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <div class="ccard__subrow">
+                <a class="ccard__subbtn" href="https://buymeacoffee.com/lexiapps/e/606961" target="_blank" rel="noopener">
+                  <span lang="en">Buy Me a Coffee</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <button type="button" class="ccard__subbtn ccard__subbtn--crypto" data-credit-crypto="popular">
+                  <span data-lang="zh-hans">用加密货币支付</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Studio -->
+        <article class="ccard">
+          <div class="ccard__media">
+            <img src="/img/store/credits-studio.webp" width="1260" height="1000" decoding="async" alt="Lexi AI Credits 工作室包 — 150,000 点数（+50% 赠送）">
+          </div>
+          <div class="ccard__body">
+            <div class="ccard__top">
+              <h3 class="ccard__tier"><span data-lang="zh-hans">工作室</span></h3>
+              <span class="ccard__tag ccard__tag--accent"><span data-lang="zh-hans">超值之选 &middot; +50%</span></span>
+            </div>
+            <div class="ccard__price">
+              <strong lang="en">$19.99</strong>
+              <span class="ccard__amount"><span data-lang="zh-hans">150,000 点数</span></span>
+            </div>
+            <p class="ccard__desc" data-lang="zh-hans">Fast 模式最多可译 150,000 条短行（Quality 模式约 ~50,000 条），含 +50% 赠送点数。专为大型 RPG 与整套游戏收藏打造。</p>
+            <div class="ccard__actions">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-ai-credits-studio" target="_blank" rel="noopener">
+                <span data-lang="zh-hans">itch.io &mdash; 即时激活码</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <div class="ccard__subrow">
+                <a class="ccard__subbtn" href="https://buymeacoffee.com/lexiapps/e/606962" target="_blank" rel="noopener">
+                  <span lang="en">Buy Me a Coffee</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <button type="button" class="ccard__subbtn ccard__subbtn--crypto" data-credit-crypto="studio">
+                  <span data-lang="zh-hans">用加密货币支付</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="credit-foot" data-lang="zh-hans"><strong>始终透明且完全可选：</strong>点击开始前，Lexi 会准确显示当前游戏所需的点数。免费机器翻译（Google、Edge、离线 CPU MTranServer）与免费标准 AI（使用你自己的 OpenAI、Gemini、Claude、DeepSeek、Groq、OpenRouter 密钥，或本地 Ollama / LM Studio / llama.cpp）始终永久免费且无上限。</p>
+    </div>
+  </section>
+
+  <!-- ============ 03. Free Windows Apps ============ -->
+  <section class="store-sec" id="free" aria-labelledby="free-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="zh-hans">03 <span>/</span> 免费 WINDOWS 应用</span>
+        </p>
+        <h2 id="free-title">
+          <span data-lang="zh-hans">三款应用，全部免费<em>下载</em>。</span>
+        </h2>
+        <p class="sec__lede" data-lang="zh-hans">Windows 10 与 11（64 位）。每个下载按钮都会从 GitHub 获取最新的官方 <code>.exe</code> 安装程序。</p>
+      </header>
+
+      <div class="free-grid">
+        <article class="fcard">
+          <div class="fcard__meta"><span>01</span><span><span data-lang="zh-hans">Basic &middot; 永久 $0</span></span></div>
+          <h3 class="fcard__name" lang="en">Lexi Game Translator</h3>
+          <p class="fcard__desc" data-lang="zh-hans">支持 18 种游戏引擎，内置不限量免费机翻、离线 MTranServer CPU、免费标准 BYOK/Ollama AI、存档编辑器与 Smart Patch。</p>
+          <div class="fcard__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="zh-hans">下载</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/zh-hans/lexi-game-translator/">
+              <span data-lang="zh-hans">详情</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="fcard">
+          <div class="fcard__meta"><span>02</span><span><span data-lang="zh-hans">100% 免费 &middot; $0</span></span></div>
+          <h3 class="fcard__name" lang="en">Lexi Download Manager</h3>
+          <p class="fcard__desc" data-lang="zh-hans">适用于 Windows 的高速多线程桌面下载管理器，支持下载队列、限速与浏览器扩展。无广告，无需账号。</p>
+          <div class="fcard__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+              <span data-lang="zh-hans">下载</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/zh-hans/lexi-download-manager/">
+              <span data-lang="zh-hans">详情</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="fcard">
+          <div class="fcard__meta"><span>03</span><span><span data-lang="zh-hans">100% 免费 &middot; $0</span></span></div>
+          <h3 class="fcard__name" lang="en">LexiDictate</h3>
+          <p class="fcard__desc" data-lang="zh-hans">使用你自己的 Gemini API 密钥，在任意 Windows 输入框中实现全局语音输入与快捷键即时翻译。无广告，无需账号。</p>
+          <div class="fcard__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="zh-hans">下载</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/zh-hans/lexi-dictate/">
+              <span data-lang="zh-hans">详情</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04. Activation & Official Channels ============ -->
+  <section class="store-sec store-sec--alt" id="activate" aria-labelledby="activate-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="zh-hans">04 <span>/</span> 激活与交付</span>
+        </p>
+        <h2 id="activate-title">
+          <span data-lang="zh-hans">三步完成即时<em>激活</em>。</span>
+        </h2>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <p class="step__n">01</p>
+          <h4><span data-lang="zh-hans">选择购买渠道</span></h4>
+          <p data-lang="zh-hans">通过 <strong>itch.io</strong>（即时发放激活码）、<strong>Buy Me a Coffee</strong>、<strong>Patreon</strong> 或<strong>直接加密货币支付</strong>（经由 NOWPayments 支持 300+ 币种）结账。</p>
+        </li>
+        <li class="step">
+          <p class="step__n">02</p>
+          <h4><span data-lang="zh-hans">复制激活码</span></h4>
+          <p data-lang="zh-hans">itch.io 与加密货币支付会立即提供 <code>LEXI-PRO-...</code>、<code>LEXI-CR-...</code> 或 <code>NP-CR-...</code> 代码。Buy Me a Coffee 请使用收据中的 <code>BMAC-YOUR_ORDER_ID</code>。</p>
+        </li>
+        <li class="step">
+          <p class="step__n">03</p>
+          <h4><span data-lang="zh-hans">粘贴至 Lexi 内</span></h4>
+          <p data-lang="zh-hans">Lexi Pro 请打开 <strong>关于 &rarr; 许可证</strong> 并粘贴您的密钥（加密货币、itch.io、Buy Me a Coffee 和 Patreon 的代码都在同一个框中激活）。点数包请打开 <strong>Lexi AI Credits</strong> 并点击 <strong>兑换</strong>。激活 Pro 后，请在 Lexi AI Credits 面板中点击 <strong>领取 10,000 Pro 奖励</strong>。请妥善保管钱包恢复码，以备重装 Windows 时使用。</p>
+        </li>
+      </ol>
+
+      <div class="channels-bar">
+        <div>
+          <p class="channels-bar__title"><span data-lang="zh-hans">Lexi Apps 官方商店主页</span></p>
+          <p class="channels-bar__desc" data-lang="zh-hans">更习惯在你常用的平台上直接浏览？所有官方点数包与安装程序均发布于此：</p>
+        </div>
+        <div class="channels-bar__links">
+          <a href="https://lexiapps.itch.io/" target="_blank" rel="noopener"><span lang="en">itch.io Store</span> <span aria-hidden="true">&nearr;</span></a>
+          <a href="https://buymeacoffee.com/lexiapps/extras" target="_blank" rel="noopener"><span lang="en">Buy Me a Coffee Shop</span> <span aria-hidden="true">&nearr;</span></a>
+          <a href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener"><span lang="en">Patreon</span> <span aria-hidden="true">&nearr;</span></a>
+          <a href="https://github.com/lexi-apps" target="_blank" rel="noopener"><span lang="en">GitHub</span> <span aria-hidden="true">&nearr;</span></a>
+        </div>
+      </div>
+
+      <p class="policy-row" data-lang="zh-hans">遇到 Windows SmartScreen 提示？<a href="/zh-hans/install-help/">安装帮助</a> &middot; 政策：<a href="/lexi-game-translator/terms">服务条款</a> &middot; <a href="/lexi-game-translator/privacy">隐私政策</a> &middot; 支持：<a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Unified Crypto Checkout Modal (Pro Lifetime + 3 AI Credit Packs) ============ -->
+<div class="cmodal" id="crypto-modal" role="dialog" aria-modal="true" aria-labelledby="cmodal-title" hidden>
+  <div class="cmodal__backdrop" data-crypto-close></div>
+  <div class="cmodal__panel" role="document">
+    <div class="cmodal__head">
+      <div>
+        <p class="cmodal__eyebrow" id="cmodal-eyebrow">
+          <span data-lang="zh-hans">LEXI PRO 终身版 &middot; 加密货币结账</span>
+        </p>
+        <h3 id="cmodal-title">
+          <span data-lang="zh-hans">用加密货币支付</span>
+        </h3>
+      </div>
+      <button type="button" class="cmodal__close" data-crypto-close aria-label="关闭加密货币结账">&times;</button>
+    </div>
+
+    <div class="cmodal__price-box">
+      <div class="cmodal__price-row">
+        <span class="cmodal__price" id="cmodal-price">$19.99</span>
+        <span class="cmodal__badge" id="cmodal-tier-badge" hidden>
+          <span data-lang="zh-hans">地区加密货币价格</span>
+        </span>
+      </div>
+      <p class="cmodal__meta" id="cmodal-meta">
+        <span data-lang="zh-hans">一次性付费 &middot; 1 台 Windows 电脑 &middot; 无需账号 &middot; 通过 NOWPayments 支持 USDT（BEP-20、TRC-20、SOL、TON、Polygon）、USDC、BTC、LTC、ETH 和 300+ 种币。</span>
+      </p>
+    </div>
+
+    <div class="cmodal__saved" id="cmodal-saved" hidden>
+      <p class="cmodal__saved-label">
+        <span data-lang="zh-hans">已生成的激活码（付款前请先保存）：</span>
+      </p>
+      <div class="cmodal__code-row">
+        <code class="cmodal__code" id="cmodal-code"></code>
+        <button type="button" class="cmodal__copy" id="cmodal-copy">
+          <span data-lang="zh-hans">复制</span>
+        </button>
+      </div>
+      <p class="cmodal__hint" id="cmodal-hint">
+        <span data-lang="zh-hans">加密货币转账确认后（通常 1&ndash;5 分钟），打开 <strong>Lexi &rarr; 关于 &rarr; 许可证</strong> 并粘贴此激活码。</span>
+      </p>
+    </div>
+
+    <p class="cmodal__err" id="cmodal-err" role="alert" hidden></p>
+
+    <div class="cmodal__actions">
+      <button type="button" class="btn btn--solid" id="cmodal-create">
+        <span data-lang="zh-hans">生成激活码并用加密货币支付</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+      <a class="btn btn--solid" id="cmodal-pay-link" href="#pro" target="_blank" rel="noopener" hidden>
+        <span data-lang="zh-hans">前往付款页面</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+      <button type="button" class="btn cmodal__new" id="cmodal-new" hidden>
+        <span data-lang="zh-hans">创建新账单</span>
+      </button>
+    </div>
+
+    <p class="cmodal__foot">
+      <span data-lang="zh-hans">无需账号。<a href="/lexi-game-translator/privacy">隐私政策</a></span>
+    </p>
+  </div>
+</div>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/store/"><span data-lang="zh-hans">商店</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/zh-hans/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="zh-hans">服务条款</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://lexiapps.itch.io/" target="_blank" rel="noopener" lang="en">itch.io</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="copied"><span data-lang="zh-hans">已复制！</span></span>
+<span data-msg="err-rate"><span data-lang="zh-hans">结账请求过于频繁，请稍等片刻后再试。</span></span>
+<span data-msg="err-create"><span data-lang="zh-hans">暂时无法创建加密货币账单。请稍后再试，或改用 itch.io / Buy Me a Coffee。</span></span>
+<span data-msg="err-network"><span data-lang="zh-hans">无法连接结账服务器。请检查网络连接后重试。</span></span>
+<span data-msg="modal-eyebrow-pro"><span data-lang="zh-hans">LEXI PRO 终身版 &middot; 加密货币结账</span></span>
+<span data-msg="modal-eyebrow-starter"><span data-lang="zh-hans">入门包 &middot; 25,000 LEXI AI CREDITS</span></span>
+<span data-msg="modal-eyebrow-popular"><span data-lang="zh-hans">热门包 &middot; 65,000 LEXI AI CREDITS (+30%)</span></span>
+<span data-msg="modal-eyebrow-studio"><span data-lang="zh-hans">工作室包 &middot; 150,000 LEXI AI CREDITS (+50%)</span></span>
+<span data-msg="modal-meta-pro"><span data-lang="zh-hans">一次性付费 &middot; 1 台 Windows 电脑 &middot; 无需账号 &middot; 通过 NOWPayments 支持 USDT（BEP-20、TRC-20、SOL、TON、Polygon）、USDC、BTC、LTC、ETH 和 300+ 种币。</span></span>
+<span data-msg="modal-meta-credits"><span data-lang="zh-hans">统一美元定价点数包 &middot; Basic 与 Pro 通用 &middot; 永不过期 &middot; 经由 NOWPayments 支持 USDT（BEP-20、TRC-20、SOL、TON、Polygon）、USDC、BTC、LTC、ETH 及 300+ 币种。</span></span>
+<span data-msg="modal-hint-pro"><span data-lang="zh-hans">加密货币转账确认后（通常 1&ndash;5 分钟），打开 <strong>Lexi &rarr; 关于 &rarr; 许可证</strong> 并粘贴此激活码。</span></span>
+<span data-msg="modal-hint-credits"><span data-lang="zh-hans">加密货币转账确认后（通常 1&ndash;5 分钟），打开 <strong>Lexi &rarr; Lexi AI Credits &rarr; 兑换</strong> 并粘贴此激活码。</span></span>
+</div>
+<script type="module" src="/store/page.js"></script>
+</body>
+</html>

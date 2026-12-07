@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="tr" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi Mağaza — Lexi Pro, AI Kredileri ve Ücretsiz Uygulamalar</title>
+<meta name="description" content="Lexi Pro Ömür Boyu ($19.99), süresi dolmayan Lexi AI Kredi paketleri ve ücretsiz Windows uygulamaları: itch.io, Buy Me a Coffee, Patreon veya Kripto.">
+<link rel="canonical" href="https://lexiapps.dev/tr/store/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/store/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/store/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/store/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/store/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/store/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/store/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/store/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/store/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/store/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/store/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi Mağaza — Lexi Pro, AI Kredileri ve Ücretsiz Uygulamalar">
+<meta property="og:description" content="Tüm Lexi ürünleri tek yerde: Lexi Pro Ömür Boyu, isteğe bağlı Lexi AI Kredi paketleri ve ücretsiz Windows indirmeleri (itch.io, Buy Me a Coffee, Patreon, Kripto).">
+<meta property="og:url" content="https://lexiapps.dev/tr/store/">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lexi Mağaza — Lexi Pro, AI Kredileri ve Ücretsiz Uygulamalar">
+<meta name="twitter:description" content="Tüm Lexi ürünleri tek yerde: Lexi Pro Ömür Boyu, isteğe bağlı Lexi AI Kredi paketleri ve ücretsiz Windows indirmeleri.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/share.jpg">
+<script type="application/ld+json" data-lang="tr">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "name": "Lexi Mağaza",
+      "description": "Lexi Pro Ömür Boyu ($19.99), süresi dolmayan Lexi AI Kredi paketleri ve ücretsiz Windows uygulamaları: itch.io, Buy Me a Coffee, Patreon veya Kripto.",
+      "inLanguage": "tr",
+      "url": "https://lexiapps.dev/tr/store/",
+      "dateModified": "2026-12-07",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/tr/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/tr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mağaza",
+          "item": "https://lexiapps.dev/tr/store/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "name": "Lexi Mağaza Ürünleri",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Pro Ömür Boyu",
+          "url": "https://lexiapps.dev/tr/store/#pro"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi AI Kredisi — Başlangıç (25.000 Kredi)",
+          "url": "https://lexiapps.dev/tr/store/#credits"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Lexi AI Kredisi — Popüler (65.000 Kredi)",
+          "url": "https://lexiapps.dev/tr/store/#credits"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Lexi AI Kredisi — Stüdyo (150.000 Kredi)",
+          "url": "https://lexiapps.dev/tr/store/#credits"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Ücretsiz Lexi Windows Uygulamaları",
+          "url": "https://lexiapps.dev/tr/store/#free"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/store/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="tr">İçeriğe geç</span></a>
+
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps, ana sayfaya dön" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="tr">Menü</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Ana menü">
+      <a class="nav-home" href="/tr/"><span aria-hidden="true">←</span> <span data-lang="tr">Ana Sayfa</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Uygulamalar</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/tr/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/tr/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="tr">Rehberler</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/tr/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="tr"><span lang="en">Unreal Engine</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="tr"><span lang="en">WOLF RPG</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="tr"><span lang="en">Godot</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="tr"><span lang="en">KiriKiri</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="tr"><span lang="en">TyranoBuilder</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="tr"><span lang="en">GameMaker</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="tr"><span lang="en">Twine</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="tr">18 motorun tamamı</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="tr">Canlı <span lang="en">OCR</span> &amp; Görsel Stüdyo</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="tr">Ücretsiz <span lang="en">AI</span> &amp; <span lang="en">Ollama</span></span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="tr">Kayıt Düzenleyici &amp; Araçlar</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="tr"><span lang="en">Ren'Py</span> Galeri &amp; Konsol</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="tr"><span lang="en">RPG Maker F10</span> Yardımcısı</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="tr">Oyun Altyazı (<span lang="en">Whisper</span>)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="tr"><span lang="en">JoiPlay Android</span> rehberi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="tr">Oyun çevirici karşılaştırması</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tr/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="tr">Japonca oyun çevirisi</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/tr/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">IDM</span> ve indirme yöneticileri</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr"><span lang="en">M3U8, HLS</span> &amp; <span lang="en">blob</span> videolar</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr"><span lang="en">Real-Debrid</span> ve dosya siteleri</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="tr"><span lang="en">yt-dlp</span> &amp; <span lang="en">aria2</span> arayüzü</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="tr">Yarıda kalan &amp; toplu indirme</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/tr/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr"><span lang="en">Windows</span> sesle yazma</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="tr">Her yerde çeviri (<span lang="en">Alt+Q/W</span>)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/tr/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="tr">Sesli dikte karşılaştırması</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="tr">Tüm uygulamalar</span></span>
+                <a class="dd__item" href="/tr/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="tr">Kurulum yardımı</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a href="/tr/download/"><span data-lang="tr">İndir</span></a>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Destek</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discord topluluğuna katıl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Telegram kanalına katıl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="itch.io sayfamız">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Bana bir kahve ısmarla">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreon&#x27;da destek ol">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="tr">Ayarlar</span></span>
+      <button type="button" class="dd__btn" aria-label="Dil">
+        <span id="lang-cur">TR</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/store/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/tr/store/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/store/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/store/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/store/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/store/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/store/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/store/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/store/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Vurgu rengi">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1">
+  <!-- ============ Hero ============ -->
+  <section class="store-hero" aria-labelledby="store-title">
+    <div class="wrap store-hero__in">
+      <p class="eyebrow">
+        <span data-lang="tr"><span lang="en">LEXI</span> MAĞAZA <span>/</span> LİSANSLAR VE <span lang="en">AI</span> KREDİLERİ</span>
+      </p>
+      <h1 id="store-title">
+        <span data-lang="tr">Tüm <span lang="en">Lexi</span> ürünleri, tek yerde<em>.</em></span>
+      </h1>
+      <p class="store-hero__lede" data-lang="tr"><span lang="en">Windows</span> uygulamalarımız süresiz ücretsizdir. <strong><span lang="en">Lexi Game Translator</span></strong>&rsquo;ı tek seferlik <strong><span lang="en">Lexi Pro</span> Ömür Boyu</strong> ile yükseltin veya isteğe bağlı, süresi dolmayan <strong><span lang="en">Lexi AI</span> Kredisi</strong> yükleyin &mdash; <strong><span lang="en">itch.io</span></strong>, <strong><span lang="en">Buy Me a Coffee</span></strong>, <strong><span lang="en">Patreon</span></strong> veya <strong>Doğrudan Kripto</strong> ile.</p>
+
+      <div class="store-nav" aria-label="Mağaza bölümleri">
+        <a class="store-pill" href="#pro">
+          <span><span class="store-pill__n">01</span> <span lang="en">Lexi Pro</span></span>
+          <span class="store-pill__tag" lang="en">$19.99</span>
+        </a>
+        <a class="store-pill" href="#credits">
+          <span><span class="store-pill__n">02</span> <span data-lang="tr"><span lang="en">AI</span> Kredisi</span></span>
+          <span class="store-pill__tag" lang="en">$4.99+</span>
+        </a>
+        <a class="store-pill" href="#free">
+          <span><span class="store-pill__n">03</span> <span data-lang="tr">Ücretsiz Uygulamalar</span></span>
+          <span class="store-pill__tag" lang="en">$0</span>
+        </a>
+        <a class="store-pill" href="#activate">
+          <span><span class="store-pill__n">04</span> <span data-lang="tr">Nasıl Etkinleştirilir</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 01. Lexi Pro ============ -->
+  <section class="store-sec" id="pro" aria-labelledby="pro-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="tr">01 <span>/</span> <span lang="en">LEXI GAME TRANSLATOR PRO</span></span>
+        </p>
+        <h2 id="pro-title">
+          <span data-lang="tr">Tek sefer öde, tüm <em>stüdyoyu</em> aç.</span>
+        </h2>
+        <p class="sec__lede" data-lang="tr"><span lang="en">Basic</span> tüm 18 motorda süresiz ücretsiz kalır. <span lang="en">Lexi Pro</span>; <span lang="en">AI</span> Stüdyo Motoru, eller serbest Canlı <span lang="en">OCR</span>, kalıcı <span lang="en">LaMa</span> görsel/CG çevirisi, çevrimdışı <span lang="en">Whisper</span> altyazı ve tüm oyuncu araçlarını açar.</p>
+      </header>
+
+      <div class="pro-grid">
+        <article class="scard scard--featured">
+          <div>
+            <p class="scard__badge">
+              <i aria-hidden="true"></i>
+              <span data-lang="tr">En Çok Seçilen &middot; Tek Ödeme, Ömür Boyu</span>
+            </p>
+            <h3 class="scard__title"><span data-lang="tr"><span lang="en">Lexi Pro</span> Ömür Boyu</span></h3>
+            <p class="scard__price">
+              <strong lang="en">$19.99</strong>
+              <span><span data-lang="tr">Tek seferlik lansman fiyatı &middot; 1 <span lang="en">Windows</span> PC &middot; Abonelik yok</span></span>
+            </p>
+            <p class="scard__bonus">
+              <span data-lang="tr"><b>+10.000 ücretsiz bonus <span lang="en">Lexi AI</span> Kredisi</b> &mdash; etkinleştirdikten sonra uygulamadan talep edin</span>
+            </p>
+            <p class="scard__sub" data-lang="tr">Tek bir <span lang="en">Windows</span> bilgisayarda tüm <span lang="en">Lexi Pro</span> özelliklerini açar; etkinleştirmeden sonra yerel olarak çevrimdışı doğrulanır.</p>
+          </div>
+
+          <ul class="scard__list">
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="tr"><strong><span lang="en">AI</span> Stüdyo ve İki Aşamalı Taslak &rarr; Cila:</strong> önek önbelleği, paralel sahne şeritleri, anlık Bağlam Özeti ve 4 denetçili Kalite İyileştirici</span></li>
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="tr"><strong>Eller Serbest Canlı <span lang="en">OCR</span> ve Tam Görsel Stüdyo:</strong> 3 Kutulu Çoklu <span lang="en">ROI</span>, yerel HD <span lang="en">RapidOCR</span>, <span lang="en">BYOK</span> Görsel <span lang="en">AI</span>, kalıcı <span lang="en">LaMa AI</span> silme ve toplu klasör</span></li>
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="tr"><strong>Akıllı Yama Göçü ve Yerel <span lang="en">Whisper</span>:</strong> 4 kademeli <code>.lexipatch</code> sürüm göçü, Ekip <code>.xlsx</code>/<code>.po</code> ve çevrimdışı <code>large-v3-turbo</code> altyazı</span></li>
+            <li><span class="scard__tick" aria-hidden="true">&#10003;</span><span data-lang="tr"><strong><span lang="en">Pro</span> Kalite ve Oyuncu Araçları:</strong> 18 motor Terim Tutarlılığı, Bulanık <span lang="en">TM</span> (&ge;%85), Toplu <span lang="en">Regex</span>, Kayıt Farkı, <span lang="en">RPGM F10</span>, <span lang="en">Ren'Py</span> Galeri, <span lang="en">JoiPlay</span> ve <span lang="en">Steam Deck</span> paketleri</span></li>
+          </ul>
+
+          <div class="scard__cta">
+            <div class="scard__btns">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-pro-lifetime" target="_blank" rel="noopener">
+                <span data-lang="tr"><span lang="en">itch.io</span> ile Al &mdash; $19.99</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <button type="button" class="btn btn--crypto" id="btn-crypto-open">
+                <span data-lang="tr">Kripto ile Öde (Bölgesel Fiyat)</span>
+                <span class="crypto-tag" id="crypto-btn-price" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="scard__btns--sub">
+              <a class="scard__btn-sub" href="https://buymeacoffee.com/lexiapps/e/603903" target="_blank" rel="noopener">
+                <span lang="en">Buy Me a Coffee &middot; $19.99</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <a class="scard__btn-sub" href="https://www.patreon.com/LexiApps/posts/lexi-pro-one-176639487" target="_blank" rel="noopener">
+                <span lang="en">Patreon Shop &middot; $19.99</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <article class="scard">
+          <div>
+            <p class="scard__kicker"><span data-lang="tr">Esnek Seçenek &middot; <span lang="en">Patreon</span></span></p>
+            <h3 class="scard__title"><span data-lang="tr">Aylık <span lang="en">Lexi Pro</span></span></h3>
+            <p class="scard__price">
+              <strong lang="en">$6</strong>
+              <span><span data-lang="tr">/ ay &middot; 1 <span lang="en">Windows</span> PC</span></span>
+            </p>
+            <p class="scard__sub" data-lang="tr">Büyük bir oyunu bitirirken aylık erişim mi tercih edersiniz? <span lang="en">Patreon</span> üzerinden tüm <span lang="en">Lexi Pro</span> özelliklerini açın, istediğiniz zaman iptal edin.</p>
+          </div>
+
+          <ul class="scard__list">
+            <li><span class="scard__tick scard__tick--dim" aria-hidden="true">&#10003;</span><span data-lang="tr">Üyelik süresince tüm <span lang="en">Lexi Pro</span> yazılım özellikleri</span></li>
+            <li><span class="scard__tick scard__tick--dim" aria-hidden="true">&#10003;</span><span data-lang="tr">Üyeliği durdursanız bile <span lang="en">Basic</span> süresiz ücretsiz kalır</span></li>
+            <li><span class="scard__tick scard__tick--dim" aria-hidden="true">&#10003;</span><span data-lang="tr">Önce denemek ister misiniz? Uygulama içinde kartsız 3 günlük ücretsiz <span lang="en">Pro</span> denemesi var</span></li>
+          </ul>
+
+          <div class="scard__cta">
+            <a class="btn scard__btn-full" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">
+              <span data-lang="tr"><span lang="en">Patreon</span>&rsquo;da Katıl &mdash; $6/ay</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <p class="scard__note" data-lang="tr">İsteğe bağlı <strong><span lang="en">Lexi Supporter</span> ($4/ay)</strong> geliştirmeye destek içindir (ek özellik açmaz). <a href="/tr/lexi-game-translator/#support"><span lang="en">Basic</span> ve <span lang="en">Lexi Pro</span> karşılaştırması &rarr;</a></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02. Lexi AI Credits ============ -->
+  <section class="store-sec store-sec--alt" id="credits" aria-labelledby="credits-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="tr">02 <span>/</span> İSTEĞE BAĞLI <span lang="en">LEXI AI</span> KREDİSİ</span>
+        </p>
+        <h2 id="credits-title">
+          <span data-lang="tr"><span lang="en">API</span> anahtarı uğraşı olmadan <em><span lang="en">AI</span> çeviri</em>.</span>
+        </h2>
+        <p class="sec__lede" data-lang="tr">Geliştirici hesabı açmak veya bulut faturalandırmasıyla uğraşmak istemiyor musunuz? Süresi dolmayan bir kredi paketi alın ve doğrudan <span lang="en">Lexi Game Translator</span> içinden çevirin. Hem <strong><span lang="en">Basic</span></strong> hem <strong><span lang="en">Lexi Pro</span></strong>&rsquo;da çalışır.</p>
+      </header>
+
+      <div class="credit-specs">
+        <div class="cspec">
+          <span class="cspec__k" lang="en">Lexi AI Fast</span>
+          <span class="cspec__v"><span data-lang="tr">100 karakter başına 1 kredi (satır başı en az 1)</span></span>
+        </div>
+        <div class="cspec">
+          <span class="cspec__k" lang="en">Lexi AI Quality</span>
+          <span class="cspec__v"><span data-lang="tr">Doğal ve edebi diyalog için 100 karakter başı 3 kredi</span></span>
+        </div>
+        <div class="cspec">
+          <span class="cspec__k"><span data-lang="tr">Ücretsiz 10 Satır Önizleme</span></span>
+          <span class="cspec__v"><span data-lang="tr">Almadan önce kendi oyununuzda iki kademeyi de deneyin</span></span>
+        </div>
+        <div class="cspec">
+          <span class="cspec__k"><span data-lang="tr">Süresi Dolmaz</span></span>
+          <span class="cspec__v"><span data-lang="tr">Hesap veya abonelik yok &middot; önbellekteki satır tekrar düşmez</span></span>
+        </div>
+      </div>
+
+      <div class="credit-grid">
+        <!-- Starter -->
+        <article class="ccard">
+          <div class="ccard__media">
+            <img src="/img/store/credits-starter.webp" width="1260" height="1000" decoding="async" alt="Lexi AI Kredisi Başlangıç Paketi — 25.000 Kredi">
+          </div>
+          <div class="ccard__body">
+            <div class="ccard__top">
+              <h3 class="ccard__tier"><span data-lang="tr">Başlangıç</span></h3>
+              <span class="ccard__tag"><span data-lang="tr">Deneme</span></span>
+            </div>
+            <div class="ccard__price">
+              <strong lang="en">$4.99</strong>
+              <span class="ccard__amount"><span data-lang="tr">25.000 Kredi</span></span>
+            </div>
+            <p class="ccard__desc" data-lang="tr"><span lang="en">Fast</span> kademesinde 25.000 kısa satıra kadar (<span lang="en">Quality</span>&rsquo;de ~8.300). 1&ndash;2 oyunda hazır <span lang="en">AI</span> çevirisini denemek için ideal.</p>
+            <div class="ccard__actions">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-ai-credits-starter" target="_blank" rel="noopener">
+                <span data-lang="tr"><span lang="en">itch.io</span> &mdash; Anında Kod</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <div class="ccard__subrow">
+                <a class="ccard__subbtn" href="https://buymeacoffee.com/lexiapps/e/606960" target="_blank" rel="noopener">
+                  <span lang="en">Buy Me a Coffee</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <button type="button" class="ccard__subbtn ccard__subbtn--crypto" data-credit-crypto="starter">
+                  <span data-lang="tr">Kripto ile Öde</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Popular -->
+        <article class="ccard ccard--popular">
+          <div class="ccard__media">
+            <img src="/img/store/credits-popular.webp" width="1260" height="1000" decoding="async" alt="Lexi AI Kredisi Popüler Paket — 65.000 Kredi (+%30 Bonus)">
+          </div>
+          <div class="ccard__body">
+            <div class="ccard__top">
+              <h3 class="ccard__tier"><span data-lang="tr">Popüler</span></h3>
+              <span class="ccard__tag ccard__tag--accent"><span data-lang="tr">En Popüler &middot; +%30</span></span>
+            </div>
+            <div class="ccard__price">
+              <strong lang="en">$9.99</strong>
+              <span class="ccard__amount"><span data-lang="tr">65.000 Kredi</span></span>
+            </div>
+            <p class="ccard__desc" data-lang="tr">+%30 bonus krediyle <span lang="en">Fast</span> kademesinde 65.000 kısa satıra kadar (<span lang="en">Quality</span>&rsquo;de ~21.600). Birden fazla görsel roman için en dengeli paket.</p>
+            <div class="ccard__actions">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-ai-credits-popular" target="_blank" rel="noopener">
+                <span data-lang="tr"><span lang="en">itch.io</span> &mdash; Anında Kod</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <div class="ccard__subrow">
+                <a class="ccard__subbtn" href="https://buymeacoffee.com/lexiapps/e/606961" target="_blank" rel="noopener">
+                  <span lang="en">Buy Me a Coffee</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <button type="button" class="ccard__subbtn ccard__subbtn--crypto" data-credit-crypto="popular">
+                  <span data-lang="tr">Kripto ile Öde</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Studio -->
+        <article class="ccard">
+          <div class="ccard__media">
+            <img src="/img/store/credits-studio.webp" width="1260" height="1000" decoding="async" alt="Lexi AI Kredisi Stüdyo Paketi — 150.000 Kredi (+%50 Bonus)">
+          </div>
+          <div class="ccard__body">
+            <div class="ccard__top">
+              <h3 class="ccard__tier"><span data-lang="tr">Stüdyo</span></h3>
+              <span class="ccard__tag ccard__tag--accent"><span data-lang="tr">En Avantajlı &middot; +%50</span></span>
+            </div>
+            <div class="ccard__price">
+              <strong lang="en">$19.99</strong>
+              <span class="ccard__amount"><span data-lang="tr">150.000 Kredi</span></span>
+            </div>
+            <p class="ccard__desc" data-lang="tr">+%50 bonus krediyle <span lang="en">Fast</span> kademesinde 150.000 kısa satıra kadar (<span lang="en">Quality</span>&rsquo;de ~50.000). Büyük <span lang="en">RPG</span>&rsquo;ler ve geniş arşivler için.</p>
+            <div class="ccard__actions">
+              <a class="btn btn--solid" href="https://lexiapps.itch.io/lexi-ai-credits-studio" target="_blank" rel="noopener">
+                <span data-lang="tr"><span lang="en">itch.io</span> &mdash; Anında Kod</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <div class="ccard__subrow">
+                <a class="ccard__subbtn" href="https://buymeacoffee.com/lexiapps/e/606962" target="_blank" rel="noopener">
+                  <span lang="en">Buy Me a Coffee</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <button type="button" class="ccard__subbtn ccard__subbtn--crypto" data-credit-crypto="studio">
+                  <span data-lang="tr">Kripto ile Öde</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="credit-foot" data-lang="tr"><strong>Her zaman şeffaf ve isteğe bağlı:</strong> <span lang="en">Lexi</span>, Başlat&rsquo;a basmadan önce oyununuzun kesin kredi tutarını gösterir. Ücretsiz makine çevirisi (<span lang="en">Google</span>, <span lang="en">Edge</span>, çevrimdışı CPU <span lang="en">MTranServer</span>) ve Ücretsiz Standart <span lang="en">AI</span> (kendi API anahtarlarınız veya yerel <span lang="en">Ollama</span> / <span lang="en">LM Studio</span> / <span lang="en">llama.cpp</span>) sınır olmadan süresiz ücretsiz kalır.</p>
+    </div>
+  </section>
+
+  <!-- ============ 03. Free Windows Apps ============ -->
+  <section class="store-sec" id="free" aria-labelledby="free-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="tr">03 <span>/</span> ÜCRETSİZ <span lang="en">WINDOWS</span> UYGULAMALARI</span>
+        </p>
+        <h2 id="free-title">
+          <span data-lang="tr">Üç uygulama da <em>ücretsiz</em>.</span>
+        </h2>
+        <p class="sec__lede" data-lang="tr"><span lang="en">Windows</span> 10 ve 11 (64 bit). Her indirme düğmesi en yeni resmi <code>.exe</code> kurulum dosyasını <span lang="en">GitHub</span>&rsquo;dan alır.</p>
+      </header>
+
+      <div class="free-grid">
+        <article class="fcard">
+          <div class="fcard__meta"><span>01</span><span><span data-lang="tr"><span lang="en">Basic</span> &middot; Süresiz $0</span></span></div>
+          <h3 class="fcard__name" lang="en">Lexi Game Translator</h3>
+          <p class="fcard__desc" data-lang="tr">18 oyun motorunda sınırsız ücretsiz makine çevirisi, çevrimdışı <span lang="en">MTranServer</span>, kendi anahtarın/<span lang="en">Ollama AI</span>, Kayıt Düzenleyici ve Akıllı Yama.</p>
+          <div class="fcard__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-renpy-translator/releases/latest" rel="noopener">
+              <span data-lang="tr">İndir</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/tr/lexi-game-translator/">
+              <span data-lang="tr">Ayrıntılar</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="fcard">
+          <div class="fcard__meta"><span>02</span><span><span data-lang="tr">%100 Ücretsiz &middot; $0</span></span></div>
+          <h3 class="fcard__name" lang="en">Lexi Download Manager</h3>
+          <p class="fcard__desc" data-lang="tr">Kuyruklar, hız sınırı ve tarayıcı eklentisiyle <span lang="en">Windows</span> için hızlı çok parçalı indirme yöneticisi. Reklamsız, hesapsız.</p>
+          <div class="fcard__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+              <span data-lang="tr">İndir</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/tr/lexi-download-manager/">
+              <span data-lang="tr">Ayrıntılar</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="fcard">
+          <div class="fcard__meta"><span>03</span><span><span data-lang="tr">%100 Ücretsiz &middot; $0</span></span></div>
+          <h3 class="fcard__name" lang="en">LexiDictate</h3>
+          <p class="fcard__desc" data-lang="tr">Kendi <span lang="en">Gemini API</span> anahtarınızla her <span lang="en">Windows</span> metin kutusunda sesle yazma ve kısayolla anında çeviri. Reklamsız, hesapsız.</p>
+          <div class="fcard__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="tr">İndir</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="btn" href="/tr/lexi-dictate/">
+              <span data-lang="tr">Ayrıntılar</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04. Activation & Official Channels ============ -->
+  <section class="store-sec store-sec--alt" id="activate" aria-labelledby="activate-title">
+    <div class="wrap">
+      <header class="sec__head">
+        <p class="eyebrow">
+          <span data-lang="tr">04 <span>/</span> ETKİNLEŞTİRME VE TESLİMAT</span>
+        </p>
+        <h2 id="activate-title">
+          <span data-lang="tr">Üç adımda anında <em>etkinleştirme</em>.</span>
+        </h2>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <p class="step__n">01</p>
+          <h4><span data-lang="tr">Kanalınızı seçin</span></h4>
+          <p data-lang="tr"><strong><span lang="en">itch.io</span></strong> (anında otomatik kod), <strong><span lang="en">Buy Me a Coffee</span></strong>, <strong><span lang="en">Patreon</span></strong> veya <strong>Doğrudan Kripto</strong> (<span lang="en">NOWPayments</span> ile 300+ coin) üzerinden ödeyin.</p>
+        </li>
+        <li class="step">
+          <p class="step__n">02</p>
+          <h4><span data-lang="tr">Kodunuzu kopyalayın</span></h4>
+          <p data-lang="tr"><span lang="en">itch.io</span> ve Kripto anında <code>LEXI-PRO-...</code>, <code>LEXI-CR-...</code> veya <code>NP-CR-...</code> kodu verir. <span lang="en">Buy Me a Coffee</span> için makbuzdaki <code>BMAC-SIPARIS_NO</code> biçimini kullanın.</p>
+        </li>
+        <li class="step">
+          <p class="step__n">03</p>
+          <h4><span data-lang="tr"><span lang="en">Lexi</span> içine yapıştırın</span></h4>
+          <p data-lang="tr"><span lang="en">Lexi Pro</span> için <strong>Hakkında &rarr; Lisans</strong> bölümünü açıp anahtarınızı yapıştırın (kripto, <span lang="en">itch.io</span>, <span lang="en">Buy Me a Coffee</span> ve <span lang="en">Patreon</span> kodlarının hepsi aynı kutudan etkinleşir). Kredi paketleri için <strong><span lang="en">Lexi AI</span> Kredileri</strong> panelini açıp <strong>Kullan</strong> düğmesine basın. <span lang="en">Pro</span>&rsquo;yu etkinleştirdikten sonra <span lang="en">Lexi AI</span> Kredileri panelinde <strong>10.000 Pro bonusunu al</strong> düğmesine basın. <span lang="en">Windows</span>&rsquo;u yeniden kurarsanız diye cüzdan kurtarma kodunuzu saklayın.</p>
+        </li>
+      </ol>
+
+      <div class="channels-bar">
+        <div>
+          <p class="channels-bar__title"><span data-lang="tr">Resmi <span lang="en">Lexi Apps</span> Mağaza Profilleri</span></p>
+          <p class="channels-bar__desc" data-lang="tr">Ürünlerimizi doğrudan tercih ettiğiniz platformda mı görmek istiyorsunuz? Tüm resmi paketler ve kurulum dosyaları burada:</p>
+        </div>
+        <div class="channels-bar__links">
+          <a href="https://lexiapps.itch.io/" target="_blank" rel="noopener"><span lang="en">itch.io Store</span> <span aria-hidden="true">&nearr;</span></a>
+          <a href="https://buymeacoffee.com/lexiapps/extras" target="_blank" rel="noopener"><span lang="en">Buy Me a Coffee Shop</span> <span aria-hidden="true">&nearr;</span></a>
+          <a href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener"><span lang="en">Patreon</span> <span aria-hidden="true">&nearr;</span></a>
+          <a href="https://github.com/lexi-apps" target="_blank" rel="noopener"><span lang="en">GitHub</span> <span aria-hidden="true">&nearr;</span></a>
+        </div>
+      </div>
+
+      <p class="policy-row" data-lang="tr"><span lang="en">Windows SmartScreen</span> uyarısı mı aldınız? <a href="/tr/install-help/">Kurulum yardımı</a> &middot; Politikalar: <a href="/lexi-game-translator/terms#turkce">Kullanım Şartları</a> &middot; <a href="/lexi-game-translator/privacy#turkce">Gizlilik Politikası</a> &middot; Destek: <a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Unified Crypto Checkout Modal (Pro Lifetime + 3 AI Credit Packs) ============ -->
+<div class="cmodal" id="crypto-modal" role="dialog" aria-modal="true" aria-labelledby="cmodal-title" hidden>
+  <div class="cmodal__backdrop" data-crypto-close></div>
+  <div class="cmodal__panel" role="document">
+    <div class="cmodal__head">
+      <div>
+        <p class="cmodal__eyebrow" id="cmodal-eyebrow">
+          <span data-lang="tr"><span lang="en">LEXI PRO</span> ÖMÜR BOYU &middot; KRİPTO ÖDEME</span>
+        </p>
+        <h3 id="cmodal-title">
+          <span data-lang="tr">Kripto ile Öde</span>
+        </h3>
+      </div>
+      <button type="button" class="cmodal__close" data-crypto-close aria-label="Kripto ödeme penceresini kapat">&times;</button>
+    </div>
+
+    <div class="cmodal__price-box">
+      <div class="cmodal__price-row">
+        <span class="cmodal__price" id="cmodal-price">$19.99</span>
+        <span class="cmodal__badge" id="cmodal-tier-badge" hidden>
+          <span data-lang="tr">Bölgesel kripto fiyatı</span>
+        </span>
+      </div>
+      <p class="cmodal__meta" id="cmodal-meta">
+        <span data-lang="tr">Tek seferlik ödeme &middot; 1 Windows PC &middot; Hesap gerekmez &middot; NOWPayments üzerinden USDT (BEP-20, TRC-20, SOL, TON, Polygon), USDC, BTC, LTC, ETH ve 300+ coin.</span>
+      </p>
+    </div>
+
+    <div class="cmodal__saved" id="cmodal-saved" hidden>
+      <p class="cmodal__saved-label">
+        <span data-lang="tr">Oluşturulan aktivasyon kodunuz (ödemeden önce kaydedin):</span>
+      </p>
+      <div class="cmodal__code-row">
+        <code class="cmodal__code" id="cmodal-code"></code>
+        <button type="button" class="cmodal__copy" id="cmodal-copy">
+          <span data-lang="tr">Kopyala</span>
+        </button>
+      </div>
+      <p class="cmodal__hint" id="cmodal-hint">
+        <span data-lang="tr">Kripto transferiniz onaylandıktan sonra (genellikle 1&ndash;5 dk) <strong>Lexi &rarr; Hakkında &rarr; Lisans</strong> bölümüne bu kodu yapıştırın.</span>
+      </p>
+    </div>
+
+    <p class="cmodal__err" id="cmodal-err" role="alert" hidden></p>
+
+    <div class="cmodal__actions">
+      <button type="button" class="btn btn--solid" id="cmodal-create">
+        <span data-lang="tr">Kod Oluştur ve Kripto ile Öde</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+      <a class="btn btn--solid" id="cmodal-pay-link" href="#pro" target="_blank" rel="noopener" hidden>
+        <span data-lang="tr">Ödeme Sayfasına Git</span>
+        <span aria-hidden="true">&nearr;</span>
+      </a>
+      <button type="button" class="btn cmodal__new" id="cmodal-new" hidden>
+        <span data-lang="tr">Yeni fatura oluştur</span>
+      </button>
+    </div>
+
+    <p class="cmodal__foot">
+      <span data-lang="tr">Hesap gerekmez. <a href="/lexi-game-translator/privacy#turkce">Gizlilik</a></span>
+    </p>
+  </div>
+</div>
+
+<footer class="foot">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/tr/"><span data-lang="tr">Ana Site</span></a></li>
+    <li><a href="/tr/store/"><span data-lang="tr">Mağaza</span></a></li>
+    <li><a href="/tr/download/"><span data-lang="tr">İndir</span></a></li>
+    <li><a href="/tr/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/tr/lexi-download-manager/" lang="en">Lexi Download Manager</a></li>
+    <li><a href="/tr/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="tr">Kullanım Şartları</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="tr">Gizlilik Politikası</span></a></li>
+    <li><a href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://lexiapps.itch.io/" target="_blank" rel="noopener" lang="en">itch.io</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="copied"><span data-lang="tr">Kopyalandı!</span></span>
+<span data-msg="err-rate"><span data-lang="tr">Çok fazla ödeme isteği gönderildi. Lütfen biraz bekleyip tekrar deneyin.</span></span>
+<span data-msg="err-create"><span data-lang="tr">Kripto ödeme bağlantısı şu anda oluşturulamadı. Lütfen biraz sonra tekrar deneyin veya itch.io / Buy Me a Coffee kullanın.</span></span>
+<span data-msg="err-network"><span data-lang="tr">Ödeme sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</span></span>
+<span data-msg="modal-eyebrow-pro"><span data-lang="tr"><span lang="en">LEXI PRO</span> ÖMÜR BOYU &middot; KRİPTO ÖDEME</span></span>
+<span data-msg="modal-eyebrow-starter"><span data-lang="tr">BAŞLANGIÇ PAKETİ &middot; 25.000 <span lang="en">LEXI AI</span> KREDİSİ</span></span>
+<span data-msg="modal-eyebrow-popular"><span data-lang="tr">POPÜLER PAKET &middot; 65.000 <span lang="en">LEXI AI</span> KREDİSİ (+%30)</span></span>
+<span data-msg="modal-eyebrow-studio"><span data-lang="tr">STÜDYO PAKETİ &middot; 150.000 <span lang="en">LEXI AI</span> KREDİSİ (+%50)</span></span>
+<span data-msg="modal-meta-pro"><span data-lang="tr">Tek seferlik ödeme &middot; 1 Windows PC &middot; Hesap gerekmez &middot; NOWPayments üzerinden USDT (BEP-20, TRC-20, SOL, TON, Polygon), USDC, BTC, LTC, ETH ve 300+ coin.</span></span>
+<span data-msg="modal-meta-credits"><span data-lang="tr">Sabit USD kredi paketi &middot; Basic ve Pro&rsquo;da çalışır &middot; Süresi dolmaz &middot; NOWPayments üzerinden USDT (BEP-20, TRC-20, SOL, TON, Polygon), USDC, BTC, LTC, ETH ve 300+ coin.</span></span>
+<span data-msg="modal-hint-pro"><span data-lang="tr">Kripto transferiniz onaylandıktan sonra (genellikle 1&ndash;5 dk) <strong>Lexi &rarr; Hakkında &rarr; Lisans</strong> bölümüne bu kodu yapıştırın.</span></span>
+<span data-msg="modal-hint-credits"><span data-lang="tr">Kripto transferiniz onaylandıktan sonra (genellikle 1&ndash;5 dk) <strong>Lexi &rarr; <span lang="en">Lexi AI</span> Kredileri &rarr; Kullan</strong> bölümüne bu kodu yapıştırın.</span></span>
+</div>
+<script type="module" src="/store/page.js"></script>
+</body>
+</html>
