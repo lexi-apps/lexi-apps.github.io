@@ -135,6 +135,7 @@ if (document.readyState !== 'loading') autoRedirectLang();
 // answers it with a redirect to the newest installer .exe, so the download starts at once. Text links
 // that name the page ("GitHub Releases page", install help addresses) still open the GitHub page.
 const DOWNLOAD_LINKS = {
+  'https://github.com/lexi-apps/lexi-game-translator/releases/latest': '/get/game-translator',
   'https://github.com/lexi-apps/lexi-renpy-translator/releases/latest': '/get/game-translator',
   'https://github.com/lexi-apps/lexi-download-manager/releases/latest': '/get/download-manager',
   'https://github.com/lexi-apps/lexi-dictate/releases/latest': '/get/dictate',
