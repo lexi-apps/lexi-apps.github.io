@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Deck &amp; Linux (Proton) 게임 번역 가이드 — Lexi</title>
+<meta name="description" content="Windows의 Lexi로 게임을 번역하고 Linux 사전 점검 후 WINEDLLOVERRIDES와 OFL 글꼴이 포함된 Steam Deck / Proton 팩을 내보내세요.">
+<link rel="canonical" href="https://lexiapps.dev/ko/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Steam Deck &amp; Linux (Proton) 게임 번역 가이드 — Lexi">
+<meta property="og:description" content="무료 Linux/SteamOS 사전 점검과 자동 WINEDLLOVERRIDES, OFL 글꼴, LAN QR 전송이 포함된 Steam Deck / Proton Ready Pack 가이드.">
+<meta property="og:url" content="https://lexiapps.dev/ko/steam-deck-game-translation-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator의 Steam Deck 및 Proton .zip 패키징과 로컬 Wi-Fi QR 전송">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Steam Deck &amp; Linux (Proton) 게임 번역 가이드 — Lexi">
+<meta name="twitter:description" content="Windows에서 번역하고 Steam Deck / Linux에서 플레이: 대소문자 사전 점검, OFL 글꼴, WINEDLLOVERRIDES, 로컬 Wi-Fi QR 전송.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Steam Deck 및 Linux (Proton) 게임 번역 가이드",
+      "description": "Windows에서 Lexi Game Translator로 PC 게임을 번역하고, 읽기 전용 Linux/SteamOS 사전 점검을 실행한 뒤, 내장 OFL 글꼴·자동 계산된 WINEDLLOVERRIDES·로컬 Wi-Fi QR 전송을 포함한 Steam Deck / Proton Ready Pack을 내보내는 방법.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/steam-deck-game-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/steam-deck-game-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-08",
+      "dateModified": "2026-12-08",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ko/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Steam Deck / Linux 가이드",
+          "item": "https://lexiapps.dev/ko/steam-deck-game-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator가 SteamOS / Linux에서 직접 실행되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. Lexi Game Translator는 네이티브 Windows 10/11 (64-bit) 데스크톱 앱입니다. 먼저 Windows PC에서 게임을 번역하고 확인한 다음, Steam Deck 데스크톱 모드에서 Steam Deck / Proton Ready Pack (.zip)이나 번역 패치를 복사해 사용합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam Deck / Proton Ready Pack은 어떤 엔진에서 작동하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Game Translator가 지원하는 18개 엔진 전체에서 작동합니다. 기본 패치 전용 모드에서는 엔진별 핵심 파일(Ren'Py game/tl/ 및 훅, RPG Maker 데이터 및 글꼴, Unity BepInEx/winhttp.dll/doorstop_config.ini, Unreal ~mods/UE4SS/프록시 DLL, Godot _lexi_tl/override.cfg, RPG Maker 2000/2003 파일)만 묶으며, 독립형 비-Steam 게임을 원하면 전체 포터블 아카이브로 내보낼 수도 있습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi가 자동으로 생성하는 Steam 시작 옵션은 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 설치된 모드 로더와 엔진 로캘 요구 사항을 자동으로 검사합니다. BepInEx가 있는 Unity는 WINEDLLOVERRIDES=\"winhttp=n,b\" %command%, UE4SS 프록시 DLL(dwmapi.dll, xinput1_3.dll, version.dll)이 있는 Unreal은 일치하는 재정의 옵션(예: WINEDLLOVERRIDES=\"dwmapi=n,b\" %command%), WOLF RPG·KiriKiri·RPG Maker 2000/2003은 LANG=ja_JP.UTF-8 %command%가 자동 생성되어 .zip 안의 STEAM_DECK_README.txt에 기록됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam Deck에서 Steam 게임 폴더는 어디에 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Steam Deck 데스크톱 모드에서 내장 스토리지의 Steam 게임은 /home/deck/.local/share/Steam/steamapps/common/[GameFolder]/에 있습니다(microSD 카드는 /run/media/.../steamapps/common/). Steam에서 톱니바퀴 아이콘을 눌러 관리 -> 로컬 파일 탐색을 선택한 뒤 패치 .zip을 바로 압축 해제해도 됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "무료 Basic 등급으로도 번역한 게임을 Steam Deck으로 옮길 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "예. 18개 엔진 전체 번역, 읽기 전용 Linux/SteamOS 사전 점검(대소문자 충돌, Windows 글꼴 경로, 대상 문자 글리프 검사, 권장 시작 옵션 계산), 표준 .lexipatch 내보내기는 Basic에서 평생 무료이며 USB, SD 카드 또는 Warpinator로 복사할 수 있습니다. Lexi Pro는 원클릭 Steam Deck / Proton Ready Pack (.zip), 자동 SIL OFL 글꼴 내장, STEAM_DECK_README.txt, 오프라인 일회성 로컬 Wi-Fi QR 전송을 추가합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Unity 또는 Unreal Live Bridge가 Steam Deck에서 새 대사를 실시간 번역하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 실시간 127.0.0.1 Live Bridge는 Windows에서 게임과 함께 Lexi가 실행 중이어야 합니다. Steam Deck으로 내보내기 전에 Windows PC에서 게임 대사를 수집하고 번역해 두면 Steam Deck에서 완전히 오프라인으로 플레이할 수 있습니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈으로 돌아가기" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="주 메뉴">
+      <a class="nav-home" href="/ko/"><span aria-hidden="true">&larr;</span> <span data-lang="ko">홈</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ko">앱</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/ko/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ko/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/ko/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="ko">가이드</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/ko/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ko">Ren'Py(렌파이) 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ko">Unity 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ko">Unreal Engine 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="ko">Godot 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="ko">KiriKiri 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="ko">TyranoBuilder 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="ko">GameMaker 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="ko">Twine 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="ko">18개 엔진 전체 보기</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="ko">무료 AI &amp; Ollama 설정</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="ko">세이브 편집기 및 도구</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="ko">Ren'Py 갤러리 &amp; 콘솔</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="ko">RPG Maker F10 도우미</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="ko">게임 자막 (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="ko">JoiPlay Android 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/ko/steam-deck-game-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="ko">Steam Deck / Linux 가이드</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="ko">게임 번역 도구 비교</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ko/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">21</span><span><span data-lang="ko">일본어 게임 한글화</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/ko/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ko">IDM 및 다운로드 관리자</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ko/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ko">M3U8, HLS &amp; blob 동영상</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ko/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ko">Real-Debrid &amp; 파일 호스트</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ko/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="ko">yt-dlp &amp; aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ko/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="ko">이어받기 &amp; 일괄 다운로드</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/ko/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ko">Windows 음성 입력</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ko/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/ko/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="ko">음성 받아쓰기 비교</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="ko">모든 앱</span></span>
+                <a class="dd__item" href="/ko/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="ko">설치 도움말</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="ko">후원</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Discord 커뮤니티 참여">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Telegram 채널 참여">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="itch.io의 Lexi Apps">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Patreon에서 후원하기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="ko">설정</span></span>
+      <button type="button" class="dd__btn" aria-label="언어">
+        <span id="lang-cur">KO</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/steam-deck-game-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/steam-deck-game-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/steam-deck-game-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/steam-deck-game-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/steam-deck-game-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/steam-deck-game-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/steam-deck-game-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/steam-deck-game-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/steam-deck-game-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="강조 색상">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ko">Steam Deck / Linux 가이드</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> <span lang="en">Steam Deck</span> &amp; <span lang="en">Linux (Proton)</span> <span>/</span> Ready Pack</span></p>
+          <h1 id="g-title"><span data-lang="ko">번역된 PC 게임을 Steam Deck 및 Linux (Proton)에서 플레이하세요<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko"><strong>Windows PC</strong>에서 <strong>Lexi Game Translator</strong>로 게임을 번역하고, 무료 읽기 전용 <strong>Linux / SteamOS 사전 점검</strong>(대소문자 충돌, Windows 글꼴 경로, 누락 글리프 탐지)을 실행한 뒤, SIL OFL 글꼴·자동 계산된 <code>WINEDLLOVERRIDES</code> / <code>LANG</code> 시작 옵션·<code>STEAM_DECK_README.txt</code>가 담긴 깔끔한 <strong>Steam Deck / Proton Ready Pack (<code>.zip</code>)</strong>을 내보내세요.</p>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#workflow"><span data-lang="ko">단계별 진행</span></a>
+            <a href="#preflight"><span data-lang="ko">Linux 사전 점검 및 글꼴</span></a>
+            <a href="#engines"><span data-lang="ko">엔진별 시작 옵션</span></a>
+            <a href="#transfer"><span data-lang="ko">전송 및 Proton 경로</span></a>
+            <a href="#basic-vs-pro"><span data-lang="ko">Basic vs. Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="ko">솔직한 한계</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="workflow">
+          <h2><span data-lang="ko">1부 — Windows PC에서 번역 후 Steam Deck용으로 내보내기</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko"><strong>먼저 알아둘 점:</strong> Lexi Game Translator는 Windows 10/11 (64-bit) 데스크톱 앱입니다. 스캔, 번역, 품질 검사를 먼저 Windows PC에서 완료한 뒤 완성된 번역 패치(또는 전체 포터블 아카이브)를 Steam Deck으로 옮겨 완전히 오프라인으로 플레이합니다. 엔진별 번역 방법이 먼저 필요하신가요? <a href="/ko/supported-engines/">지원하는 18개 엔진 전체</a>를 확인하세요.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">Windows에서 게임 번역 및 확인</span></h3>
+              <p data-lang="ko">게임 폴더를 <strong>Lexi Game Translator</strong>에 끌어다 놓고 무료 기계 번역, 오프라인 MTranServer CPU, 로컬 Ollama, 개인 AI 키 또는 선택형 Lexi AI 크레딧으로 번역한 뒤 Windows에서 게임 내 표시를 확인하세요. 닫힌 Unity (XUnity) 또는 Unreal (UE4SS) 게임의 경우 실시간 <code>127.0.0.1</code> Live Bridge가 Windows에서 Lexi가 열려 있을 때만 작동하므로 내보내기 전에 PC에서 대사를 수집·번역해 두어야 합니다.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="번역 및 품질 검사 준비가 완료된 스캔된 게임이 표시된 Lexi Game Translator 개요 화면">
+                </a>
+                <figcaption>
+                  <span><span data-lang="ko">먼저 Windows에서 번역하고 테스트하세요. 잠긴 SHA-256 백업이 패키징 전에 원본 파일을 보호합니다.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">무료 Linux / SteamOS 사전 점검 실행</span></h3>
+              <p data-lang="ko"><strong>도구 &rarr; 모바일 &amp; Steam Deck</strong>을 열고 대상을 <strong>Steam Deck / Proton</strong>으로 선택한 뒤 읽기 전용 <strong>플랫폼 사전 점검</strong>을 실행하세요(Basic에서 평생 무료). 게임 파일을 전혀 수정하지 않고 ext4 대소문자 충돌, 글꼴 경로, XUnity 설정의 Windows 전용 글꼴 항목, 대상 문자 글리프 지원 여부를 점검하며 게임에 필요한 정확한 Steam 시작 옵션을 계산합니다.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">Steam Deck / Proton Ready Pack (.zip) 내보내기</span></h3>
+              <p data-lang="ko"><strong>Lexi Pro</strong>(또는 3일 무료 Pro 체험 중)에서 내보내기를 클릭하면 게임 폴더 옆에 <code>&lt;game&gt;_steam_deck_&lt;lang&gt;.zip</code>이 원자적으로 생성됩니다. 기본적으로 Steam Deck 내보내기는 용량을 작게 유지하고 기존 Steam 설치 위에 깔끔하게 덮어쓸 수 있는 <strong>번역 패치 전용 모드</strong>를 사용하며, 비-Steam 게임을 위한 <strong>전체 포터블 아카이브</strong>로 전환할 수도 있습니다.</p>
+              <p data-lang="ko">Lexi는 내부 폴더(<code>.lexi_*</code>, <code>_rt_backup*</code>), 임시 파일(<code>.tmp</code>, <code>.bak</code>, <code>.rtcache</code>, <code>.pyc</code>, <code>.pyo</code>), 심볼릭 링크를 자동 제외하고, 활성화 시 Linux 호환 <strong>SIL OFL 글꼴</strong>(라이선스 파일 포함)을 엔진 글꼴 디렉터리에 묶으며, 복사해 붙여 넣을 수 있는 Proton 및 시작 옵션 단계가 담긴 이중 언어 <code>STEAM_DECK_README.txt</code>를 작성합니다.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/17_joiplay_qr.webp" data-lightbox>
+                  <img src="/img/guides/17_joiplay_qr.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Lexi Game Translator의 포터블 .zip 내보내기 및 오프라인 일회성 로컬 Wi-Fi QR 전송 패널">
+                </a>
+                <figcaption>
+                  <span><span data-lang="ko">도구 &rarr; 모바일 &amp; Steam Deck: 오프라인 일회성 로컬 Wi-Fi QR 코드와 복사 가능한 LAN 다운로드 링크가 포함된 깔끔한 .zip 패키징.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">Steam Deck 데스크톱 모드에서 압축 해제 및 시작 옵션 설정</span></h3>
+              <p data-lang="ko">Steam Deck을 <strong>데스크톱 모드</strong>로 전환하고 로컬 Wi-Fi, USB-C 또는 Warpinator로 <code>.zip</code>을 전송한 뒤 게임 폴더에 압축을 풉니다(폴더 병합). <code>STEAM_DECK_README.txt</code>에 <code>WINEDLLOVERRIDES</code> 또는 <code>LANG</code> 줄이 있다면 Steam &rarr; 게임 우클릭 &rarr; <strong>속성 &rarr; 일반 &rarr; 시작 옵션</strong>에 붙여 넣고 게이밍 모드로 돌아가 플레이하세요.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="preflight">
+          <h2><span data-lang="ko">2부 — Linux / SteamOS 사전 점검이 잡아내는 문제</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">Windows NTFS는 대소문자를 구분하지 않으며 <code>C:\Windows\Fonts\</code>에 시스템 글꼴이 내장되어 있습니다. 반면 SteamOS는 Linux <code>ext4</code>를 사용하므로 <code>Font.ttf</code>와 <code>font.ttf</code>가 서로 다른 파일로 취급되고 Windows 글꼴 경로도 존재하지 않습니다. Lexi 사전 점검은 Deck으로 복사하기 전에 네 가지 숨겨진 오류를 미리 확인합니다.</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">대소문자 충돌</span></span>
+              <p data-lang="ko">충돌하는 파일 이름과 Ren'Py <code>gui.rpy</code> / <code>tl/</code> 글꼴 참조 및 RPG Maker <code>gamefont.css</code>, <code>System.json</code>, <code>plugins.js</code>의 대소문자 불일치를 탐지합니다.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">Windows 전용 글꼴 경로</span></span>
+              <p data-lang="ko">Ren'Py 스크립트, RPG Maker CSS, Unity XUnity <code>AutoTranslatorConfig.ini</code>(<code>OverrideFont</code> / <code>FallbackFontTextMeshPro</code>)에 하드코딩된 Windows 드라이브 경로(예: <code>C:\Windows\Fonts\...</code>)를 경고합니다.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">대상 문자 및 OFL 글꼴</span></span>
+              <p data-lang="ko">게임의 <code>.ttf</code>/<code>.otf</code> 글꼴이 대상 문자(터키어/라틴, 키릴, CJK, 아랍어, RTL 도우미 <code>lexi_rtl.rpy</code>, 우르두어 경고)를 지원하는지 확인하고, 내보내기 시 해당 엔진 폴더에 Linux 호환 SIL OFL 글꼴을 함께 묶습니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="engines">
+          <h2><span data-lang="ko">3부 — 엔진별 패치 구성 및 Proton 시작 옵션</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">Lexi는 게임 엔진을 자동으로 감지해 패치 전용 <code>.zip</code>에 포함할 파일과 <code>STEAM_DECK_README.txt</code>에 기록할 Steam 시작 옵션을 모두 결정합니다.</p>
+          </div>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="ko">Unity (Mono 및 IL2CPP)</span></dt>
+              <dd><span data-lang="ko"><strong>포함 파일:</strong> <code>BepInEx/</code>, <code>winhttp.dll</code>, <code>doorstop_config.ini</code> 및 <code>BepInEx/font/</code>의 내장 글꼴. <strong>Proton 시작 옵션:</strong> <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> (Proton이 BepInEx Doorstop 훅을 불러오는 데 필요).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">Unreal Engine 4 &amp; 5</span></dt>
+              <dd><span data-lang="ko"><strong>포함 파일:</strong> <code>~mods/</code> 패치 폴더(<code>.pak</code> / IoStore / 글꼴 패치), 설치된 경우 <code>UE4SS/</code> 및 프록시 DLL(<code>dwmapi.dll</code>, <code>xinput1_3.dll</code> 또는 <code>version.dll</code>). <strong>Proton 시작 옵션:</strong> 개방형 <code>~mods</code> 패치는 바로 작동하며, UE4SS 프록시 DLL이 있으면 Lexi가 자동으로 <code>WINEDLLOVERRIDES="&lt;proxy&gt;=n,b" %command%</code>(예: <code>dwmapi=n,b</code>)를 추가합니다.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">Ren'Py 및 Godot 3 / 4</span></dt>
+              <dd><span data-lang="ko"><strong>포함 파일:</strong> Ren'Py는 <code>game/tl/&lt;lang&gt;/</code>, <code>zzz_renpy_translator_*.rpy</code> 훅 및 <code>game/tl/&lt;lang&gt;/fonts/</code>. Godot은 <code>_lexi_tl/</code> 및 <code>override.cfg</code>(<code>.pck</code> 재패킹 불필요). <strong>Proton 시작 옵션:</strong> 필요 없음 &mdash; 네이티브 Linux / SteamOS 호환 (Proton 선택 사항).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">RPG Maker (MV, MZ, VX Ace, VX, XP)</span></dt>
+              <dd><span data-lang="ko"><strong>포함 파일:</strong> 번역된 데이터/스크립트 폴더와 <code>www/fonts/</code> (MV), <code>fonts/</code> (MZ) 또는 <code>Fonts/</code> (VX Ace/VX/XP). <strong>호환성:</strong> MV/MZ는 Linux/NW.js 네이티브 또는 Proton에서 실행 가능하며, VX Ace, VX, XP는 추가 DLL 재정의 없이 <strong>Proton Experimental</strong>로 실행됩니다.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">WOLF RPG, KiriKiri 및 RPG Maker 2000/2003</span></dt>
+              <dd><span data-lang="ko"><strong>Proton 시작 옵션:</strong> 기존 일본어 Shift-JIS / CP932 파일 이름과 게임 텍스트가 Proton Experimental에서 깨지지 않도록 Lexi가 자동으로 <code>LANG=ja_JP.UTF-8 %command%</code>를 추가합니다. RPG Maker 2000/2003 패치 전용 모드는 <code>RPG_RT.ldb</code>와 <code>Map*.lmu</code>를 묶습니다.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">Twine, Tyrano, GameMaker, QSP 및 SRPG Studio</span></dt>
+              <dd><span data-lang="ko">전체 포터블 아카이브 내보내기(또는 표준 <code>.lexipatch</code> ZIP)로 지원됩니다. HTML/Twine과 Tyrano는 네이티브 Linux / 브라우저 호환이며, GameMaker, QSP, SRPG Studio Windows 빌드는 <strong>Proton Experimental</strong>로 원활하게 실행됩니다.</span></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="g-block" id="transfer">
+          <h2><span data-lang="ko">4부 — Steam Deck으로 전송 및 Proton 게임 폴더 찾기</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">Steam Deck에 번역 패치를 설치하려면 <strong>Steam 버튼 &rarr; 전원 &rarr; 데스크톱으로 전환</strong>을 누르세요. 데스크톱 모드에서 Steam을 열고 게임을 우클릭한 뒤 <strong>관리 &rarr; 로컬 파일 탐색</strong>을 클릭합니다. 내장 라이브러리 게임 경로는 다음과 같습니다.</p>
+          </div>
+          <pre class="g-code"><code>/home/deck/.local/share/Steam/steamapps/common/&lt;GameFolder&gt;/</code></pre>
+          <div class="g-prose">
+            <p data-lang="ko">microSD 카드에 설치된 게임은 <code>/run/media/&lt;card&gt;/steamapps/common/&lt;GameFolder&gt;/</code>에 있습니다. Windows에서 Steam Deck으로 <code>.zip</code>을 옮기는 깔끔한 방법은 세 가지입니다.</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">1. 로컬 Wi-Fi QR / LAN URL (Pro)</span></span>
+              <p data-lang="ko">Lexi가 표시하는 임시 로컬 URL을 Steam Deck 데스크톱 모드 브라우저에서 엽니다(같은 Wi-Fi). 순수 Python 오프라인 서버로 128비트 일회성 토큰을 사용하며 클라우드 업로드 없이 1회 다운로드 또는 5분 후 자동 종료됩니다.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">2. USB-C 드라이브 또는 microSD</span></span>
+              <p data-lang="ko">Basic과 Pro 모두에서 작동하며 수 GB 규모의 전체 포터블 아카이브에 가장 빠릅니다. <code>.zip</code>을 USB-C 드라이브에 복사해 Steam Deck에 연결한 뒤 Dolphin 파일 관리자에서 압축을 푸세요.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">3. Warpinator / Winpinator</span></span>
+              <p data-lang="ko">Steam Deck Discover 스토어에서 Warpinator를, Windows에서 Winpinator를 설치하면 내보낸 모든 <code>.zip</code>이나 <code>.lexipatch</code> 파일을 집 Wi-Fi로 전송할 수 있습니다.</p>
+            </div>
+          </div>
+          <div class="g-prose" style="margin-top:18px;">
+            <p data-lang="ko"><strong>Steam Deck에서 표준 스마트 패치(<code>.lexipatch</code>) 사용하기:</strong> 표준(<code>semantic_only</code> 제외) <code>.lexipatch</code> 파일은 게임 상대 파일과 <code>HOW_TO_INSTALL.txt</code>가 들어 있는 일반 ZIP 아카이브입니다. 무료 Basic에서 내보낸 <code>.lexipatch</code>도 데스크톱 모드 Ark로 열어 게임 폴더에 덮어쓸 수 있으며, 전용 Steam Deck Ready Pack은 여기에 OFL 글꼴 내장, 시작 옵션 README, Wi-Fi QR 전송을 자동화해 줍니다.</p>
+          </div>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="ko">5부 — Steam Deck용 Basic(무료) vs. Lexi Pro</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Basic에 무료 포함</span></h3>
+              <p data-lang="ko">Windows PC에서 18개 엔진 전체 번역, 읽기 전용 <strong>Linux / SteamOS 사전 점검</strong>(대소문자 충돌, Windows 글꼴 경로 감지, 글리프 확인, Steam 시작 옵션 계산), 자동 SHA-256 백업, 표준 <code>.lexipatch</code> / <code>.zip</code> 내보내기, USB-C·microSD·Warpinator 수동 전송.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Lexi Pro에서 해금</span></h3>
+              <p data-lang="ko">원클릭 <strong>Steam Deck / Proton Ready Pack</strong>(엔진별 패치 전용 또는 전체 포터블 <code>.zip</code>, 라이선스 포함 Linux 호환 SIL OFL 글꼴 자동 내장, 복사해 붙여 넣을 수 있는 <code>WINEDLLOVERRIDES</code> / <code>LANG</code>가 담긴 이중 언어 <code>STEAM_DECK_README.txt</code>, 오프라인 일회성 LAN QR 전송). 3일 무료 Pro 체험이나 <a href="/ko/save-editor-guide/#invite-friends">친구 초대</a> 보상으로 이용할 수도 있습니다. Android에서도 플레이하시나요? <a href="/ko/joiplay-android-translation-guide/">JoiPlay Android 가이드</a>를 확인하세요.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="ko">솔직한 제한 사항 및 Linux / Proton 참고 사항</span></h2>
+          <p data-lang="ko"><strong>번역에는 Windows PC 필요:</strong> Lexi Game Translator의 네이티브 SteamOS/Linux 빌드는 없습니다. 번역, QA 편집 및 패키징은 Windows 10/11 (64-bit)에서 진행하며, 결과물인 번역 파일은 Steam Deck에서 네이티브 또는 Proton으로 플레이합니다.</p>
+          <p data-lang="ko"><strong>Deck에서는 실시간 Live Bridge 미지원:</strong> Unity XUnity 및 Unreal UE4SS Live Bridge(<code>127.0.0.1</code>)는 Windows에서 게임과 함께 Lexi가 실행 중일 때만 새로운 대사를 실시간 번역합니다. Steam Deck에서 오프라인으로 작동하도록 내보내기 전에 PC에서 대사를 수집·번역하세요.</p>
+          <p data-lang="ko"><strong>안티치트 및 Proton 특성:</strong> 싱글플레이 게임 전용 &mdash; EasyAntiCheat 및 BattlEye 게임은 모드 로더를 차단합니다. 독점 미디어 코덱이나 엄격한 DRM이 있는 일부 구형 Windows 타이틀은 Steam 속성에서 Proton Experimental과 GE-Proton 사이를 전환해야 할 수 있습니다. 우르두어 번역 시 Lexi는 기본 DejaVuSans에 <code>ے</code>가 없음을 경고합니다 &mdash; Noto Nastaliq 또는 Noto Naskh 글꼴을 선택하세요.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ko">자주 묻는 질문</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ko">Lexi Game Translator가 SteamOS / Linux에서 직접 실행되나요?</span></summary>
+              <p data-lang="ko">아니요. Lexi Game Translator는 네이티브 Windows 10/11 (64-bit) 데스크톱 앱입니다. 먼저 Windows PC에서 게임을 번역하고 확인한 다음, Steam Deck 데스크톱 모드에서 Steam Deck / Proton Ready Pack(<code>.zip</code>)이나 번역 패치를 복사해 사용합니다.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">Steam Deck / Proton Ready Pack은 어떤 엔진에서 작동하나요?</span></summary>
+              <p data-lang="ko">Lexi Game Translator가 지원하는 18개 엔진 전체에서 작동합니다. 기본 패치 전용 모드에서는 엔진별 핵심 파일(Ren'Py <code>game/tl/</code> 및 훅, RPG Maker 데이터 및 글꼴, Unity <code>BepInEx</code>/<code>winhttp.dll</code>/<code>doorstop_config.ini</code>, Unreal <code>~mods</code>/<code>UE4SS</code>/프록시 DLL, Godot <code>_lexi_tl</code>/<code>override.cfg</code>, RPG Maker 2000/2003 파일)만 묶으며, 독립형 비-Steam 게임을 원하면 전체 포터블 아카이브로 내보낼 수도 있습니다.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">Lexi가 자동으로 생성하는 Steam 시작 옵션은 무엇인가요?</span></summary>
+              <p data-lang="ko">Lexi는 설치된 모드 로더와 엔진 로캘 요구 사항을 자동으로 검사합니다. BepInEx가 있는 Unity는 <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code>, UE4SS 프록시 DLL(<code>dwmapi.dll</code>, <code>xinput1_3.dll</code>, <code>version.dll</code>)이 있는 Unreal은 일치하는 <code>WINEDLLOVERRIDES="&lt;proxy&gt;=n,b" %command%</code>, WOLF RPG·KiriKiri·RPG Maker 2000/2003은 <code>LANG=ja_JP.UTF-8 %command%</code>가 자동 생성되어 <code>.zip</code> 안의 <code>STEAM_DECK_README.txt</code>에 기록됩니다.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">Steam Deck에서 Steam 게임 폴더는 어디에 저장되나요?</span></summary>
+              <p data-lang="ko">Steam Deck 데스크톱 모드에서 내장 스토리지의 Steam 게임은 <code>/home/deck/.local/share/Steam/steamapps/common/&lt;GameFolder&gt;/</code>에 있습니다(microSD 카드는 <code>/run/media/.../steamapps/common/</code>). Steam에서 톱니바퀴 아이콘을 눌러 <strong>관리 &rarr; 로컬 파일 탐색</strong>을 선택한 뒤 패치 <code>.zip</code>을 바로 압축 해제해도 됩니다.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">무료 Basic 등급으로도 번역한 게임을 Steam Deck으로 옮길 수 있나요?</span></summary>
+              <p data-lang="ko">예. 18개 엔진 전체 번역, 읽기 전용 Linux/SteamOS 사전 점검(대소문자 충돌, Windows 글꼴 경로, 대상 문자 글리프 검사, 권장 시작 옵션 계산), 표준 <code>.lexipatch</code> 내보내기는 Basic에서 평생 무료이며 USB, SD 카드 또는 Warpinator로 복사할 수 있습니다. Lexi Pro는 원클릭 Steam Deck / Proton Ready Pack(<code>.zip</code>), 자동 SIL OFL 글꼴 내장, <code>STEAM_DECK_README.txt</code>, 오프라인 일회성 로컬 Wi-Fi QR 전송을 추가합니다.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">Unity 또는 Unreal Live Bridge가 Steam Deck에서 새 대사를 실시간 번역하나요?</span></summary>
+              <p data-lang="ko">아니요. 실시간 <code>127.0.0.1</code> Live Bridge는 Windows에서 게임과 함께 Lexi가 실행 중이어야 합니다. Steam Deck으로 내보내기 전에 Windows PC에서 게임 대사를 수집하고 번역해 두면 Steam Deck에서 완전히 오프라인으로 플레이할 수 있습니다.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Lexi Game Translator 다운로드">
+          <div class="g-cta__box">
+            <h2><span data-lang="ko">번역한 PC 게임 라이브러리를 Steam Deck으로<em>.</em></span></h2>
+            <p data-lang="ko">Windows 10 및 11용 Lexi Game Translator를 다운로드하세요. Basic에서 18개 게임 엔진 번역과 Linux/SteamOS 사전 점검이 무료이며, Lexi Pro 또는 3일 무료 체험으로 원클릭 Steam Deck Ready Pack과 로컬 Wi-Fi QR 전송을 잠금 해제할 수 있습니다.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/ko/download/"><span data-lang="ko">Lexi Game Translator 다운로드</span></a>
+              <a class="btn btn--ghost" href="/ko/lexi-game-translator/"><span data-lang="ko">제품 개요</span></a>
+              <a class="btn btn--ghost" href="/ko/joiplay-android-translation-guide/"><span data-lang="ko">JoiPlay Android 가이드</span></a>
+              <a class="btn btn--ghost" href="/ko/supported-engines/"><span data-lang="ko">18개 엔진 전체 보기</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a></li>
+    <li><a href="/ko/godot-translation-guide/"><span data-lang="ko">Godot 가이드</span></a></li>
+    <li><a href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a></li>
+    <li><a href="/ko/tyrano-translation-guide/"><span data-lang="ko">TyranoBuilder 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></a></li>
+    <li><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드</span></a></li>
+    <li><a href="/ko/save-editor-guide/"><span data-lang="ko">세이브 편집기 가이드</span></a></li>
+    <li><a href="/ko/joiplay-android-translation-guide/"><span data-lang="ko">JoiPlay Android 가이드</span></a></li>
+    <li><a href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck / Linux 가이드</span></a></li>
+    <li><a href="/ko/renpy-unlock-gallery-guide/"><span data-lang="ko">Ren'Py 갤러리 &amp; 콘솔</span></a></li>
+    <li><a href="/ko/rpg-maker-cheat-menu-guide/"><span data-lang="ko">RPG Maker F10 도우미</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

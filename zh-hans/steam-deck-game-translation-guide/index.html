@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Deck 与 Linux (Proton) 游戏翻译指南 — Lexi</title>
+<meta name="description" content="在 Windows 用 Lexi 翻译游戏，运行 Linux 预检，并导出含 WINEDLLOVERRIDES 与 OFL 字体的 Steam Deck / Proton 就绪包。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Steam Deck 与 Linux (Proton) 游戏翻译指南 — Lexi">
+<meta property="og:description" content="运行免费 Linux/SteamOS 导出前检查，导出含自动 WINEDLLOVERRIDES、OFL 字体和局域网二维码传输的 Steam Deck / Proton 就绪包。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 的 Steam Deck 与 Proton .zip 打包及本地 Wi-Fi 二维码传输界面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Steam Deck 与 Linux (Proton) 游戏翻译指南 — Lexi">
+<meta name="twitter:description" content="在 Windows 翻译游戏并在 Steam Deck / Linux 游玩：大小写预检、OFL 字体、WINEDLLOVERRIDES 与本地 Wi-Fi 二维码传输。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Steam Deck 与 Linux (Proton) 游戏翻译指南",
+      "description": "如何在 Windows 上使用 Lexi Game Translator 翻译 PC 游戏、运行只读 Linux/SteamOS 预检，并导出含内置 OFL 字体、自动 WINEDLLOVERRIDES 与本地 Wi-Fi 二维码传输的 Steam Deck / Proton 就绪包。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-08",
+      "dateModified": "2026-12-08",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Steam Deck / Linux 指南",
+          "item": "https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator 能直接在 SteamOS / Linux 上运行吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。Lexi Game Translator 是原生 Windows 10/11 (64-bit) 桌面应用。请先在 Windows 电脑上完成翻译和验证，再将 Steam Deck / Proton 就绪包 (.zip) 或翻译补丁复制到 Steam Deck 桌面模式中游玩。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "哪些引擎支持 Steam Deck / Proton 就绪包？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Game Translator 支持的全部 18 款引擎均可使用。在默认的仅补丁模式下，Lexi 会按引擎打包所需文件：Ren'Py 的 game/tl/ 与钩子、RPG Maker 数据与字体、Unity 的 BepInEx/winhttp.dll/doorstop_config.ini、Unreal 的 ~mods/UE4SS/代理 DLL、Godot 的 _lexi_tl/override.cfg 以及 RPG Maker 2000/2003 文件；也可以导出完整便携包以作为非 Steam 游戏运行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi 会自动生成哪些 Steam 启动选项？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi 会自动检测已安装的 Mod 加载器与引擎区域需求：带 BepInEx 的 Unity 游戏生成 WINEDLLOVERRIDES=\"winhttp=n,b\" %command%；带 UE4SS 代理 DLL（dwmapi.dll、xinput1_3.dll 或 version.dll）的 Unreal 游戏生成对应覆盖项（如 WINEDLLOVERRIDES=\"dwmapi=n,b\" %command%）；WOLF RPG、KiriKiri 和 RPG Maker 2000/2003 生成 LANG=ja_JP.UTF-8 %command%。全部写入 .zip 内的 STEAM_DECK_README.txt。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam Deck 上的 Steam 游戏文件夹存放在哪里？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 Steam Deck 桌面模式中，内置存储的 Steam 游戏位于 /home/deck/.local/share/Steam/steamapps/common/[GameFolder]/（microSD 卡位于 /run/media/.../steamapps/common/）。也可以在 Steam 中点击齿轮图标，选择管理 -> 浏览本地文件，并将补丁 .zip 直接解压到该目录。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "免费 Basic 版可以把翻译好的游戏移到 Steam Deck 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。在 Basic 中翻译全部 18 款引擎、运行只读 Linux/SteamOS 预检（大小写冲突、Windows 字体路径、目标语言字形检查及推荐启动选项）以及导出标准 .lexipatch 压缩包均永久免费，您可通过 USB、SD 卡或 Warpinator 手动复制。Lexi Pro 增加一键 Steam Deck / Proton 就绪包 (.zip)、自动内置 SIL OFL 字体、STEAM_DECK_README.txt 与离线一次性本地 Wi-Fi 二维码传输。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Unity 或 Unreal 实时桥接能在 Steam Deck 上翻译新文本吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。127.0.0.1 实时桥接需要 Lexi 与游戏同时在 Windows 上运行。导出到 Steam Deck 前，请先在 Windows 电脑上采集并翻译文本，使翻译文件可在 Steam Deck 上完全离线运行。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，返回首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="主导航">
+      <a class="nav-home" href="/zh-hans/"><span aria-hidden="true">&larr;</span> <span data-lang="zh-hans">首页</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">应用</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/zh-hans/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/zh-hans/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="zh-hans">指南</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/zh-hans/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Ren'Py 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">RPG Maker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Unity 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">Unreal Engine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">WOLF RPG 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="zh-hans">Godot 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="zh-hans">KiriKiri 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="zh-hans">TyranoBuilder 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="zh-hans">GameMaker 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="zh-hans">Twine 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="zh-hans">全部 18 种引擎</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="zh-hans">实时 OCR 与图片工作室</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="zh-hans">免费 AI 与 Ollama 设置</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="zh-hans">存档编辑器与工具</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="zh-hans">Ren'Py 画廊与控制台</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="zh-hans">RPG Maker F10 助手</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="zh-hans">游戏字幕（Whisper）</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="zh-hans">JoiPlay Android 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/zh-hans/steam-deck-game-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="zh-hans">Steam Deck / Linux 指南</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="zh-hans">游戏翻译工具对比</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/zh-hans/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">21</span><span><span data-lang="zh-hans">日文游戏汉化</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/zh-hans/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">IDM 与下载管理器</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">M3U8、HLS 与 blob 视频</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">Real-Debrid 与网盘站点</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="zh-hans">yt-dlp 与 aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="zh-hans">断点续传与批量下载</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/zh-hans/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">Windows 语音输入</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/zh-hans/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="zh-hans">语音输入工具对比</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="zh-hans">所有应用</span></span>
+                <a class="dd__item" href="/zh-hans/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="zh-hans">安装帮助</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">支持我们</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="加入 Discord 社区">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="加入 Telegram 频道">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps 的 itch.io 页面">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="在 Patreon 上支持">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="zh-hans">设置</span></span>
+      <button type="button" class="dd__btn" aria-label="语言">
+        <span id="lang-cur">中文</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item" href="/steam-deck-game-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/steam-deck-game-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/steam-deck-game-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/steam-deck-game-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/steam-deck-game-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/steam-deck-game-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/steam-deck-game-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/steam-deck-game-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/steam-deck-game-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="主题色">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">Steam Deck / Linux 指南</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> <span lang="en">Steam Deck</span> &amp; <span lang="en">Linux (Proton)</span> <span>/</span> 就绪包</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">在 Steam Deck 与 Linux (Proton) 上畅玩已翻译的 PC 游戏<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans">先在 <strong>Windows 电脑</strong>上用 <strong>Lexi Game Translator</strong> 翻译游戏，运行免费只读 <strong>Linux / SteamOS 预检</strong>（排查大小写冲突、Windows 字体路径与缺失字形），再导出干净的 <strong>Steam Deck / Proton 就绪包 (<code>.zip</code>)</strong>，内置 SIL OFL 字体、自动计算的 <code>WINEDLLOVERRIDES</code> / <code>LANG</code> 启动选项和 <code>STEAM_DECK_README.txt</code>。</p>
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#workflow"><span data-lang="zh-hans">分步流程</span></a>
+            <a href="#preflight"><span data-lang="zh-hans">Linux 预检与字体</span></a>
+            <a href="#engines"><span data-lang="zh-hans">各引擎启动选项</span></a>
+            <a href="#transfer"><span data-lang="zh-hans">传输与 Proton 路径</span></a>
+            <a href="#basic-vs-pro"><span data-lang="zh-hans">Basic 与 Lexi Pro 对比</span></a>
+            <a href="#limits"><span data-lang="zh-hans">诚实说明局限</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="workflow">
+          <h2><span data-lang="zh-hans">第 1 部分 — 在 Windows 电脑翻译，再为 Steam Deck 导出</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans"><strong>重要前置说明：</strong>Lexi Game Translator 是 Windows 10/11 (64-bit) 桌面应用。您需先在 Windows 电脑上完成扫描、翻译和质量检查，再将翻译补丁（或完整便携包）传至 Steam Deck 完全离线游玩。需要先了解具体引擎的翻译步骤？请浏览<a href="/zh-hans/supported-engines/">全部 18 款支持引擎</a>。</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">在 Windows 上翻译并验证游戏</span></h3>
+              <p data-lang="zh-hans">将游戏文件夹拖入 <strong>Lexi Game Translator</strong>，使用免费机器翻译、离线 MTranServer CPU、本地 Ollama、自有 AI 密钥或可选 Lexi AI 额度完成翻译，并在 Windows 中启动游戏验证显示效果。对于封闭的 Unity (XUnity) 或 Unreal (UE4SS) 游戏，导出前请务必先在电脑上采集并翻译文本，因为实时 <code>127.0.0.1</code> 桥接仅在 Windows 运行 Lexi 时可用。</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Lexi Game Translator 主界面，显示已扫描并准备翻译与质检的游戏">
+                </a>
+                <figcaption>
+                  <span><span data-lang="zh-hans">先在 Windows 完成翻译与测试——已锁定的 SHA-256 备份会在打包前保护原始文件。</span></span>
+                  <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">运行免费的 Linux / SteamOS 导出前预检</span></h3>
+              <p data-lang="zh-hans">打开<strong>工具 &rarr; 手机与 Steam Deck</strong>，选择 <strong>Steam Deck / Proton</strong> 目标并运行只读<strong>平台导出前检查</strong>（Basic 永久免费）。在不改动任何游戏文件的前提下，Lexi 会检查 ext4 大小写冲突、字体路径、XUnity 配置中的 Windows 专属字体项、目标文字字形覆盖，并计算游戏所需的 Steam 启动选项。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">导出 Steam Deck / Proton 就绪包 (.zip)</span></h3>
+              <p data-lang="zh-hans">在 <strong>Lexi Pro</strong>（或 3 天免费 Pro 试用期间）中点击导出，即可在游戏目录旁原子写入 <code>&lt;game&gt;_steam_deck_&lt;lang&gt;.zip</code>。Steam Deck 导出默认采用<strong>仅翻译补丁模式</strong>，体积小且可直接解压覆盖已有 Steam 安装；也可切换为适用于非 Steam 游戏的<strong>完整便携压缩包</strong>。</p>
+              <p data-lang="zh-hans">Lexi 会自动排除内部目录（<code>.lexi_*</code>、<code>_rt_backup*</code>）、临时文件（<code>.tmp</code>、<code>.bak</code>、<code>.rtcache</code>、<code>.pyc</code>、<code>.pyo</code>）及符号链接；开启后会将兼容 Linux 的 <strong>SIL OFL 字体</strong>（含许可证文件）打包至对应引擎字体目录，并写入包含可直接粘贴的 Proton 与启动选项步骤的双语 <code>STEAM_DECK_README.txt</code>。</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/17_joiplay_qr.webp" data-lightbox>
+                  <img src="/img/guides/17_joiplay_qr.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Lexi Game Translator 便携 .zip 导出与离线一次性本地 Wi-Fi 二维码传输面板">
+                </a>
+                <figcaption>
+                  <span><span data-lang="zh-hans">工具 &rarr; 手机与 Steam Deck：干净的 .zip 打包，附带离线一次性本地 Wi-Fi 二维码与可复制局域网下载链接。</span></span>
+                  <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">在 Steam Deck 桌面模式解压并设置启动选项</span></h3>
+              <p data-lang="zh-hans">将 Steam Deck 切换至<strong>桌面模式</strong>，通过本地 Wi-Fi、USB-C 或 Warpinator 传入 <code>.zip</code> 并解压到游戏目录（合并文件夹以替换翻译文件）。如果 <code>STEAM_DECK_README.txt</code> 中列有 <code>WINEDLLOVERRIDES</code> 或 <code>LANG</code> 启动项，请打开 Steam &rarr; 右键游戏 &rarr; <strong>属性 &rarr; 通用 &rarr; 启动选项</strong>粘贴后切回游戏模式开玩。</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="preflight">
+          <h2><span data-lang="zh-hans">第 2 部分 — Linux / SteamOS 预检能提前发现哪些问题</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">Windows NTFS 不区分大小写且在 <code>C:\Windows\Fonts\</code> 下自带系统字体。SteamOS 使用 Linux <code>ext4</code>，<code>Font.ttf</code> 与 <code>font.ttf</code> 是两个不同文件，且不存在 Windows 字体路径。Lexi 预检会在您复制到 Deck 前排查以下四类隐性故障：</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">文件名大小写冲突</span></span>
+              <p data-lang="zh-hans">检测冲突文件名，以及 Ren'Py <code>gui.rpy</code> / <code>tl/</code> 字体引用和 RPG Maker <code>gamefont.css</code>、<code>System.json</code>、<code>plugins.js</code> 中的大小写不一致。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Windows 专属字体路径</span></span>
+              <p data-lang="zh-hans">标记 Ren'Py 脚本、RPG Maker CSS 以及 Unity XUnity <code>AutoTranslatorConfig.ini</code>（<code>OverrideFont</code> / <code>FallbackFontTextMeshPro</code>）中写死的 Windows 盘符路径（如 <code>C:\Windows\Fonts\...</code>）。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">目标文字与 OFL 字体</span></span>
+              <p data-lang="zh-hans">检查游戏的 <code>.ttf</code>/<code>.otf</code> 字体是否覆盖目标字母表（土耳其语/拉丁、西里尔、CJK、阿拉伯语、RTL 辅助文件 <code>lexi_rtl.rpy</code> 或乌尔都语提示），并在导出时向对应引擎目录内置 Linux 兼容 SIL OFL 字体。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="engines">
+          <h2><span data-lang="zh-hans">第 3 部分 — 各引擎补丁结构与 Proton 启动选项</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">Lexi 会自动识别游戏引擎，决定仅补丁 <code>.zip</code> 中包含哪些文件，以及向 <code>STEAM_DECK_README.txt</code> 写入哪些 Steam 启动选项：</p>
+          </div>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="zh-hans">Unity (Mono 与 IL2CPP)</span></dt>
+              <dd><span data-lang="zh-hans"><strong>打包内容：</strong><code>BepInEx/</code>、<code>winhttp.dll</code>、<code>doorstop_config.ini</code> 与位于 <code>BepInEx/font/</code> 的内置字体。<strong>Proton 启动选项：</strong><code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code>（让 Proton 加载 BepInEx Doorstop 钩子所必需）。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">Unreal Engine 4 &amp; 5</span></dt>
+              <dd><span data-lang="zh-hans"><strong>打包内容：</strong><code>~mods/</code> 补丁目录（<code>.pak</code> / IoStore / 字体补丁），以及已安装的 <code>UE4SS/</code> 和代理 DLL（<code>dwmapi.dll</code>、<code>xinput1_3.dll</code> 或 <code>version.dll</code>）。<strong>Proton 启动选项：</strong>开放式 <code>~mods</code> 补丁开箱即用；若存在 UE4SS 代理 DLL，Lexi 会自动添加 <code>WINEDLLOVERRIDES="&lt;proxy&gt;=n,b" %command%</code>（例如 <code>dwmapi=n,b</code>）。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">Ren'Py 与 Godot 3 / 4</span></dt>
+              <dd><span data-lang="zh-hans"><strong>打包内容：</strong>Ren'Py 打包 <code>game/tl/&lt;lang&gt;/</code>、<code>zzz_renpy_translator_*.rpy</code> 钩子和 <code>game/tl/&lt;lang&gt;/fonts/</code>；Godot 打包 <code>_lexi_tl/</code> 与 <code>override.cfg</code>（无需重打包 <code>.pck</code>）。<strong>Proton 启动选项：</strong>无需设置 &mdash; 原生兼容 Linux / SteamOS（Proton 可选）。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">RPG Maker (MV, MZ, VX Ace, VX, XP)</span></dt>
+              <dd><span data-lang="zh-hans"><strong>打包内容：</strong>已翻译的数据/脚本目录加 <code>www/fonts/</code> (MV)、<code>fonts/</code> (MZ) 或 <code>Fonts/</code> (VX Ace/VX/XP)。<strong>兼容性：</strong>MV/MZ 可原生运行于 Linux/NW.js 或通过 Proton 运行；VX Ace、VX 和 XP 可通过 <strong>Proton Experimental</strong> 直接运行，无需额外 DLL 覆盖。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">WOLF RPG、KiriKiri 与 RPG Maker 2000/2003</span></dt>
+              <dd><span data-lang="zh-hans"><strong>Proton 启动选项：</strong>Lexi 自动添加 <code>LANG=ja_JP.UTF-8 %command%</code>，让传统日文 Shift-JIS / CP932 文件名与游戏文本在 Proton Experimental 下正常初始化。RPG Maker 2000/2003 仅补丁模式会打包 <code>RPG_RT.ldb</code> 和 <code>Map*.lmu</code>。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">Twine、Tyrano、GameMaker、QSP 与 SRPG Studio</span></dt>
+              <dd><span data-lang="zh-hans">支持通过完整便携包（或标准 <code>.lexipatch</code> ZIP）导出。HTML/Twine 与 Tyrano 原生兼容 Linux / 浏览器；GameMaker、QSP 与 SRPG Studio 的 Windows 版本可通过 <strong>Proton Experimental</strong> 稳定运行。</span></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="g-block" id="transfer">
+          <h2><span data-lang="zh-hans">第 4 部分 — 传输到 Steam Deck 与查找 Proton 游戏目录</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">要在 Steam Deck 安装翻译补丁，请按 <strong>Steam 键 &rarr; 电源 &rarr; 切换至桌面</strong>。在桌面模式打开 Steam，右键游戏并点击<strong>管理 &rarr; 浏览本地文件</strong>。内置存储的 Steam 游戏位于：</p>
+          </div>
+          <pre class="g-code"><code>/home/deck/.local/share/Steam/steamapps/common/&lt;GameFolder&gt;/</code></pre>
+          <div class="g-prose">
+            <p data-lang="zh-hans">安装在 microSD 卡上的游戏位于 <code>/run/media/&lt;card&gt;/steamapps/common/&lt;GameFolder&gt;/</code>。您有三种便捷方式将 <code>.zip</code> 从 Windows 传到 Steam Deck：</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">1. 本地 Wi-Fi 二维码 / 局域网链接 (Pro)</span></span>
+              <p data-lang="zh-hans">在 Steam Deck 桌面模式浏览器中打开 Lexi 显示的临时局域网地址（同一 Wi-Fi）。纯 Python 离线服务：128 位一次性令牌，不上传云端，下载 1 次或 5 分钟后自动关闭。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">2. USB-C 闪存盘或 microSD 卡</span></span>
+              <p data-lang="zh-hans">Basic 与 Pro 均支持，适合数 GB 的完整便携包。将 <code>.zip</code> 复制到 USB-C 闪存盘，插入 Steam Deck 后用 Dolphin 文件管理器解压即可。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">3. Warpinator / Winpinator</span></span>
+              <p data-lang="zh-hans">在 Steam Deck Discover 商店安装 Warpinator 并在 Windows 安装 Winpinator，即可通过家庭 Wi-Fi 传输任意导出的 <code>.zip</code> 或 <code>.lexipatch</code> 压缩包。</p>
+            </div>
+          </div>
+          <div class="g-prose" style="margin-top:18px;">
+            <p data-lang="zh-hans"><strong>在 Steam Deck 使用标准智能补丁 (<code>.lexipatch</code>)：</strong>每个标准（非 <code>semantic_only</code>）<code>.lexipatch</code> 本质都是包含游戏相对路径文件与 <code>HOW_TO_INSTALL.txt</code> 的标准 ZIP 压缩包。若在免费 Basic 中导出了 <code>.lexipatch</code>，也可在桌面模式用 Ark 打开并解压覆盖游戏目录；专属 Steam Deck 就绪包则在此基础上自动完成 OFL 字体打包、启动选项说明和 Wi-Fi 二维码传输。</p>
+          </div>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="zh-hans">第 5 部分 — Steam Deck 场景下的 Basic（免费）与 Lexi Pro 对比</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">Basic 版免费包含</span></h3>
+              <p data-lang="zh-hans">在 Windows 电脑翻译全部 18 款引擎、只读 <strong>Linux / SteamOS 预检</strong>（大小写冲突、Windows 字体路径检测、字形校验及自动计算 Steam 启动选项）、自动 SHA-256 备份、标准 <code>.lexipatch</code> / <code>.zip</code> 导出，以及通过 USB-C、microSD 或 Warpinator 手动传输。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">Lexi Pro 解锁功能</span></h3>
+              <p data-lang="zh-hans">一键 <strong>Steam Deck / Proton 就绪包</strong>（按引擎精选的仅补丁包或完整便携 <code>.zip</code>、自动附带许可证的 Linux 兼容 SIL OFL 字体、含可直接粘贴 <code>WINEDLLOVERRIDES</code> / <code>LANG</code> 的双语 <code>STEAM_DECK_README.txt</code> 以及离线一次性局域网二维码传输）。同样支持 3 天免费 Pro 试用或<a href="/zh-hans/save-editor-guide/#invite-friends">邀请好友</a>奖励。也在 Android 游玩？查看我们的 <a href="/zh-hans/joiplay-android-translation-guide/">JoiPlay Android 指南</a>。</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="zh-hans">诚实限制与 Linux / Proton 注意事项</span></h2>
+          <p data-lang="zh-hans"><strong>翻译需要 Windows 电脑：</strong>Lexi Game Translator 目前没有原生 SteamOS/Linux 版本。翻译、质检编辑和打包均在 Windows 10/11 (64-bit) 上进行，产出的翻译文件再在 Steam Deck 上原生或通过 Proton 运行。</p>
+          <p data-lang="zh-hans"><strong>Deck 上无实时桥接：</strong>Unity XUnity 与 Unreal UE4SS 实时桥接（<code>127.0.0.1</code>）仅在 Windows 上与 Lexi 同开时翻译未见过的新文本。导出前请先在电脑上采集并翻译文本，以确保 Steam Deck 离线游玩。</p>
+          <p data-lang="zh-hans"><strong>反作弊与 Proton 细节：</strong>仅支持单机游戏 &mdash; 带 EasyAntiCheat 和 BattlEye 的游戏会阻止 Mod 加载器。部分带专有视频解码器或严格 DRM 的老 Windows 游戏可能仍需在 Steam 属性中切换 Proton Experimental 与 GE-Proton。乌尔都语翻译时，Lexi 会提醒内置 DejaVuSans 缺少 <code>ے</code> &mdash; 请改选 Noto Nastaliq 或 Noto Naskh 字体。</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="zh-hans">常见问题</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Game Translator 能直接在 SteamOS / Linux 上运行吗？</span></summary>
+              <p data-lang="zh-hans">不能。Lexi Game Translator 是原生 Windows 10/11 (64-bit) 桌面应用。请先在 Windows 电脑上完成翻译和验证，再将 Steam Deck / Proton 就绪包（<code>.zip</code>）或翻译补丁复制到 Steam Deck 桌面模式中游玩。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">哪些引擎支持 Steam Deck / Proton 就绪包？</span></summary>
+              <p data-lang="zh-hans">Lexi Game Translator 支持的全部 18 款引擎均可使用。在默认的仅补丁模式下，Lexi 会按引擎打包所需文件：Ren'Py <code>game/tl/</code> 与钩子、RPG Maker 数据与字体、Unity <code>BepInEx</code>/<code>winhttp.dll</code>/<code>doorstop_config.ini</code>、Unreal <code>~mods</code>/<code>UE4SS</code>/代理 DLL、Godot <code>_lexi_tl</code>/<code>override.cfg</code> 以及 RPG Maker 2000/2003 文件；也可以导出完整便携包以作为非 Steam 游戏运行。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi 会自动生成哪些 Steam 启动选项？</span></summary>
+              <p data-lang="zh-hans">Lexi 会自动检测已安装的 Mod 加载器与引擎区域需求：带 BepInEx 的 Unity 游戏生成 <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code>；带 UE4SS 代理 DLL（<code>dwmapi.dll</code>、<code>xinput1_3.dll</code> 或 <code>version.dll</code>）的 Unreal 游戏生成对应的 <code>WINEDLLOVERRIDES="&lt;proxy&gt;=n,b" %command%</code>；WOLF RPG、KiriKiri 和 RPG Maker 2000/2003 生成 <code>LANG=ja_JP.UTF-8 %command%</code>。全部写入 <code>.zip</code> 内的 <code>STEAM_DECK_README.txt</code>。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Steam Deck 上的 Steam 游戏文件夹存放在哪里？</span></summary>
+              <p data-lang="zh-hans">在 Steam Deck 桌面模式中，内置存储的 Steam 游戏位于 <code>/home/deck/.local/share/Steam/steamapps/common/&lt;GameFolder&gt;/</code>（microSD 卡位于 <code>/run/media/.../steamapps/common/</code>）。也可以在 Steam 中点击齿轮图标，选择<strong>管理 &rarr; 浏览本地文件</strong>，并将补丁 <code>.zip</code> 直接解压到该目录。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">免费 Basic 版可以把翻译好的游戏移到 Steam Deck 吗？</span></summary>
+              <p data-lang="zh-hans">可以。在 Basic 中翻译全部 18 款引擎、运行只读 Linux/SteamOS 预检（大小写冲突、Windows 字体路径、目标语言字形检查及推荐启动选项）以及导出标准 <code>.lexipatch</code> 压缩包均永久免费，您可通过 USB、SD 卡或 Warpinator 手动复制。Lexi Pro 增加一键 Steam Deck / Proton 就绪包（<code>.zip</code>）、自动内置 SIL OFL 字体、<code>STEAM_DECK_README.txt</code> 与离线一次性本地 Wi-Fi 二维码传输。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Unity 或 Unreal 实时桥接能在 Steam Deck 上翻译新文本吗？</span></summary>
+              <p data-lang="zh-hans">不能。<code>127.0.0.1</code> 实时桥接需要 Lexi 与游戏同时在 Windows 上运行。导出到 Steam Deck 前，请先在 Windows 电脑上采集并翻译文本，使翻译文件可在 Steam Deck 上完全离线运行。</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="下载 Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="zh-hans">把翻译好的 PC 游戏库带到 Steam Deck<em>。</em></span></h2>
+            <p data-lang="zh-hans">下载适用于 Windows 10 和 11 的 Lexi Game Translator——在 Basic 中免费翻译 18 款游戏引擎并运行 Linux/SteamOS 预检，使用 Lexi Pro 或 3 天免费试用即可解锁一键 Steam Deck 就绪包与本地 Wi-Fi 二维码传输。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/zh-hans/download/"><span data-lang="zh-hans">下载 Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/zh-hans/lexi-game-translator/"><span data-lang="zh-hans">产品概览</span></a>
+              <a class="btn btn--ghost" href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay Android 指南</span></a>
+              <a class="btn btn--ghost" href="/zh-hans/supported-engines/"><span data-lang="zh-hans">全部 18 种引擎</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a></li>
+    <li><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a></li>
+    <li><a href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal Engine 指南</span></a></li>
+    <li><a href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a></li>
+    <li><a href="/zh-hans/godot-translation-guide/"><span data-lang="zh-hans">Godot 指南</span></a></li>
+    <li><a href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a></li>
+    <li><a href="/zh-hans/tyrano-translation-guide/"><span data-lang="zh-hans">TyranoBuilder 指南</span></a></li>
+    <li><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">支持的引擎</span></a></li>
+    <li><a href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">实时 OCR 与图片工作室</span></a></li>
+    <li><a href="/zh-hans/ai-ollama-setup-guide/"><span data-lang="zh-hans">AI 与 Ollama 指南</span></a></li>
+    <li><a href="/zh-hans/save-editor-guide/"><span data-lang="zh-hans">存档编辑器指南</span></a></li>
+    <li><a href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay Android 指南</span></a></li>
+    <li><a href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck / Linux 指南</span></a></li>
+    <li><a href="/zh-hans/renpy-unlock-gallery-guide/"><span data-lang="zh-hans">Ren'Py 画廊与控制台</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-cheat-menu-guide/"><span data-lang="zh-hans">RPG Maker F10 助手</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

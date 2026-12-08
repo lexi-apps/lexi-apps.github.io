@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Deck &amp; Linux (Proton) Game Translation Guide — Lexi</title>
+<meta name="description" content="Translate games on Windows with Lexi, run the Linux preflight check, and export a Steam Deck / Proton Ready Pack with WINEDLLOVERRIDES and OFL fonts.">
+<link rel="canonical" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/steam-deck-game-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Steam Deck &amp; Linux (Proton) Game Translation Guide — Lexi">
+<meta property="og:description" content="Run a free Linux/SteamOS preflight check and export a Steam Deck / Proton Ready Pack with auto-computed WINEDLLOVERRIDES, OFL fonts, and LAN QR transfer.">
+<meta property="og:url" content="https://lexiapps.dev/steam-deck-game-translation-guide/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator Steam Deck and Proton .zip packaging and local Wi-Fi QR transfer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Steam Deck &amp; Linux (Proton) Game Translation Guide — Lexi">
+<meta name="twitter:description" content="Translate games on Windows and play on Steam Deck / Linux: case-sensitivity preflight, OFL fonts, WINEDLLOVERRIDES, and local Wi-Fi QR transfer.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="en">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Steam Deck & Linux (Proton) Game Translation Guide",
+      "description": "How to translate PC games on Windows with Lexi Game Translator, run the read-only Linux/SteamOS preflight check, and export a Steam Deck / Proton Ready Pack with bundled OFL fonts, auto-computed WINEDLLOVERRIDES, and local Wi-Fi QR transfer.",
+      "inLanguage": "en",
+      "url": "https://lexiapps.dev/steam-deck-game-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/steam-deck-game-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-08",
+      "dateModified": "2026-12-08",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Lexi Game Translator", "item": "https://lexiapps.dev/lexi-game-translator/" },
+        { "@type": "ListItem", "position": 3, "name": "Steam Deck / Linux guide", "item": "https://lexiapps.dev/steam-deck-game-translation-guide/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Does Lexi Game Translator run directly on SteamOS / Linux?", "acceptedAnswer": { "@type": "Answer", "text": "No. Lexi Game Translator is a native Windows 10/11 (64-bit) desktop app. You translate and verify your game on a Windows PC first, then copy the Steam Deck / Proton Ready Pack (.zip) or your translated patch onto Steam Deck in Desktop Mode." } },
+        { "@type": "Question", "name": "Which engines work with the Steam Deck / Proton Ready Pack?", "acceptedAnswer": { "@type": "Answer", "text": "All 18 engines supported by Lexi Game Translator. In default patch-only mode, Lexi packs engine-specific files: Ren'Py game/tl/ and hooks, RPG Maker data and fonts, Unity BepInEx/winhttp.dll/doorstop_config.ini, Unreal ~mods/UE4SS/proxy DLLs, Godot _lexi_tl/override.cfg, and RPG Maker 2000/2003 files, or exports a full portable archive when you prefer a standalone Non-Steam Game." } },
+        { "@type": "Question", "name": "Which Steam Launch Options does Lexi generate automatically?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi inspects installed mod loaders and engine locale needs automatically: Unity with BepInEx gets WINEDLLOVERRIDES=\"winhttp=n,b\" %command%; Unreal with a UE4SS proxy DLL (dwmapi.dll, xinput1_3.dll, or version.dll) gets the matching override (such as WINEDLLOVERRIDES=\"dwmapi=n,b\" %command%); WOLF RPG, KiriKiri, and RPG Maker 2000/2003 get LANG=ja_JP.UTF-8 %command%. Everything is written into STEAM_DECK_README.txt inside the .zip." } },
+        { "@type": "Question", "name": "Where are Steam game folders stored on Steam Deck?", "acceptedAnswer": { "@type": "Answer", "text": "In Steam Deck Desktop Mode, internal Steam games live under /home/deck/.local/share/Steam/steamapps/common/[GameFolder]/ (or on a microSD card under /run/media/.../steamapps/common/). You can also click the gear icon in Steam, choose Manage -> Browse local files, and extract the patch .zip straight into that folder." } },
+        { "@type": "Question", "name": "Can I move translated games to Steam Deck using the free Basic tier?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Translating all 18 engines, running the read-only Linux/SteamOS preflight audit (case-sensitivity collisions, Windows font paths, target-script glyph check, and recommended launch options), and exporting standard .lexipatch archives are free forever in Basic. You can copy the files over USB, SD card, or Warpinator. Lexi Pro adds one-click Steam Deck / Proton Ready Pack (.zip) with automatic SIL OFL font bundling, STEAM_DECK_README.txt, and offline one-shot local Wi-Fi QR transfer." } },
+        { "@type": "Question", "name": "Does Unity or Unreal Live Bridge translate new lines on Steam Deck?", "acceptedAnswer": { "@type": "Answer", "text": "No. The real-time 127.0.0.1 Live Bridge requires Lexi running alongside the game on Windows. Before exporting for Steam Deck, collect and translate your game's lines on Windows PC so the translated files run completely offline on Steam Deck." } }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="en">Skip to content</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Lexi Apps, back to home" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="en">Menu</span></span></button>
+  <div class="top__panel" id="menu">
+    <nav aria-label="Primary">
+      <a class="nav-home" href="/"><span aria-hidden="true">&larr;</span> <span data-lang="en">Home</span></a>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Apps</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box">
+            <a class="dd__item" href="/lexi-game-translator/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">01</span><span lang="en">LEXI GAME TRANSLATOR</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-download-manager/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">02</span><span lang="en">LEXI DOWNLOAD MANAGER</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="dd__item" href="/lexi-dictate/" target="_blank" rel="noopener" role="menuitem">
+              <span class="dd__item-left"><span class="dd__num">03</span><span lang="en">LEXIDICTATE</span></span>
+              <span class="dd__ext" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd">
+        <button type="button" class="dd__btn">
+          <span><span data-lang="en">Guides</span></span>
+          <i class="dd__caret" aria-hidden="true"></i>
+        </button>
+        <div class="dd__menu" role="menu">
+          <div class="dd__box dd__box--guides">
+            <div class="dd__group dd__group--gt" role="group" aria-labelledby="dd-g-gt">
+              <span class="dd__group-h" id="dd-g-gt"><span lang="en">Lexi Game Translator</span></span>
+              <a class="dd__item" href="/renpy-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Ren'Py guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/rpg-maker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">RPG Maker guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/unity-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Unity guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/unreal-engine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="en">Unreal Engine guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/wolf-rpg-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="en">WOLF RPG guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/godot-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">06</span><span><span data-lang="en">Godot guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/kirikiri-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">07</span><span><span data-lang="en">KiriKiri guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/tyrano-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">08</span><span><span data-lang="en">TyranoBuilder guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/gamemaker-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">09</span><span><span data-lang="en">GameMaker guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/twine-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">10</span><span><span data-lang="en">Twine guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/supported-engines/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">11</span><span><span data-lang="en">All 18 engines</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/live-ocr-image-studio-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">12</span><span><span data-lang="en">Live OCR &amp; Image Studio</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/ai-ollama-setup-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">13</span><span><span data-lang="en">Free AI &amp; Ollama setup</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/save-editor-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">14</span><span><span data-lang="en">Save Editor &amp; Tools</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/renpy-unlock-gallery-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">15</span><span><span data-lang="en">Ren'Py Gallery &amp; Console</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/rpg-maker-cheat-menu-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">16</span><span><span data-lang="en">RPG Maker F10 Helper</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/game-video-audio-subtitle-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">17</span><span><span data-lang="en">Game Subtitles (Whisper)</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/joiplay-android-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">18</span><span><span data-lang="en">JoiPlay Android guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item is-on" href="/steam-deck-game-translation-guide/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">19</span><span><span data-lang="en">Steam Deck / Linux guide</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/game-translator-comparison/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">20</span><span><span data-lang="en">Game translator comparison</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="dd__item" href="/translate-japanese-games-to-english/" role="menuitem">
+                <span class="dd__item-left"><span class="dd__num">21</span><span><span data-lang="en">Japanese games to English</span></span></span>
+                <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <div class="dd__col">
+              <div class="dd__group dd__group--dm" role="group" aria-labelledby="dd-g-dm">
+                <span class="dd__group-h" id="dd-g-dm"><span lang="en">Lexi Download Manager</span></span>
+                <a class="dd__item" href="/download-manager-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">IDM &amp; download managers</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/download-m3u8-blob-video-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">M3U8, HLS &amp; blob videos</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/debrid-download-manager-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Real-Debrid &amp; file hosts</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/yt-dlp-aria2-gui-windows/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">04</span><span><span data-lang="en">yt-dlp &amp; aria2 GUI</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/resume-failed-downloads-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">05</span><span><span data-lang="en">Resume &amp; batch downloads</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--di" role="group" aria-labelledby="dd-g-di">
+                <span class="dd__group-h" id="dd-g-di"><span lang="en">LexiDictate</span></span>
+                <a class="dd__item" href="/windows-voice-typing-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Windows voice typing</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/translate-anywhere-windows-guide/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">02</span><span><span data-lang="en">Translate anywhere (Alt+Q/W)</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="dd__item" href="/voice-dictation-comparison/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">03</span><span><span data-lang="en">Voice dictation comparison</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <div class="dd__group dd__group--all" role="group" aria-labelledby="dd-g-all">
+                <span class="dd__group-h" id="dd-g-all"><span data-lang="en">All apps</span></span>
+                <a class="dd__item" href="/install-help/" role="menuitem">
+                  <span class="dd__item-left"><span class="dd__num">01</span><span><span data-lang="en">Install help</span></span></span>
+                  <span class="dd__ext dd__ext--in" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="top__support">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Support</span></span>
+      <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" title="Join Discord Community">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        <span lang="en">Discord</span>
+      </a>
+      <a class="sup-btn sup-btn--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener" title="Join Telegram Channel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg>
+        <span lang="en">Telegram</span>
+      </a>
+      <a class="sup-btn sup-btn--itch" href="https://lexiapps.itch.io/" target="_blank" rel="noopener" title="Lexi Apps on itch.io">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.6 2.738 2.738 0 0 1-.463.6 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.795 2.738 2.738 0 0 1-.464-.6zm-2.4 4.5h-.003c.708 0 1.334 0 2.126.862.62-.065 1.27-.098 1.92-.097.65 0 1.3.032 1.92.098.793-.862 1.42-.862 2.127-.862h.003c.334 0 1.67 0 2.598 2.61l1 3.583c.74 2.663-.235 2.728-1.453 2.73-1.806-.066-2.806-1.378-2.806-2.692-1 .164-2.166.246-3.39.246-1.223 0-2.39-.082-3.39-.246 0 1.314-1 2.626-2.806 2.692-1.218-.002-2.193-.067-1.453-2.73l1-3.582c.93-2.612 2.265-2.612 2.6-2.612zM12 13.38v.003c-.002.002-1.906 1.75-2.248 2.372l1.245-.05v1.088c0 .05.5.03 1.003.006.5.023 1.003.043 1.003-.007v-1.087l1.245.05C13.906 15.13 12 13.383 12 13.383v-.002z"/></svg>
+        <span lang="en">itch.io</span>
+      </a>
+      <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener" title="Buy Me a Coffee">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+        <span lang="en">Buy Me a Coffee</span>
+      </a>
+      <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener" title="Support on Patreon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+        <span lang="en">Patreon</span>
+      </a>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <span class="top__label" aria-hidden="true"><span data-lang="en">Settings</span></span>
+      <button type="button" class="dd__btn" aria-label="Language">
+        <span id="lang-cur">EN</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <a class="dd__item is-on" href="/steam-deck-game-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/steam-deck-game-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/steam-deck-game-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/steam-deck-game-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/steam-deck-game-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/steam-deck-game-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/steam-deck-game-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/steam-deck-game-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/steam-deck-game-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd dd--compact dd--right">
+      <button type="button" class="dd__btn" aria-label="Accent color">
+        <i class="dd__swatch" aria-hidden="true"></i>
+        <span id="accent-name" lang="en">Ember</span>
+        <i class="dd__caret" aria-hidden="true"></i>
+      </button>
+      <div class="dd__menu" role="menu">
+        <div class="dd__box">
+          <button type="button" class="dd__item is-on" data-accent-choice="ember" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff5a36"></i><span lang="en">Ember</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="acid" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#c8ff2e"></i><span lang="en">Acid</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="amber" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ffb224"></i><span lang="en">Amber</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="ice" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#5ad8ff"></i><span lang="en">Ice</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="signal" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#ff2e4d"></i><span lang="en">Signal</span></span><i class="dd__check" aria-hidden="true"></i></button>
+          <button type="button" class="dd__item" data-accent-choice="mono" role="menuitem"><span class="dd__item-left"><i class="dd__dot" style="--c:#f2f5f7"></i><span lang="en">Mono</span></span><i class="dd__check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Breadcrumb">
+            <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="en">Steam Deck / Linux guide</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> <span lang="en">Steam Deck</span> &amp; <span lang="en">Linux (Proton)</span> <span>/</span> Ready Pack</span></p>
+          <h1 id="g-title"><span data-lang="en">Play translated PC games on Steam Deck &amp; Linux (Proton)<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en">Translate your game on a <strong>Windows PC</strong> with <strong>Lexi Game Translator</strong>, run the free read-only <strong>Linux / SteamOS preflight check</strong> (catching case-sensitivity collisions, Windows font paths, and missing glyphs), and export a clean <strong>Steam Deck / Proton Ready Pack (<code>.zip</code>)</strong> with bundled SIL OFL fonts, auto-computed <code>WINEDLLOVERRIDES</code> / <code>LANG</code> launch options, and <code>STEAM_DECK_README.txt</code>.</p>
+          <nav class="g-toc" aria-label="On this page">
+            <a href="#workflow"><span data-lang="en">Step-by-step workflow</span></a>
+            <a href="#preflight"><span data-lang="en">Linux preflight &amp; fonts</span></a>
+            <a href="#engines"><span data-lang="en">Launch options by engine</span></a>
+            <a href="#transfer"><span data-lang="en">Transfer &amp; Proton paths</span></a>
+            <a href="#basic-vs-pro"><span data-lang="en">Basic vs. Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="en">Honest limits</span></a>
+            <a href="#faq"><span data-lang="en">FAQ</span></a>
+          </nav>
+        </header>
+
+        <div class="g-block" id="workflow">
+          <h2><span data-lang="en">Part 1 — Translate on Windows PC, then export for Steam Deck</span></h2>
+          <div class="g-prose">
+            <p data-lang="en"><strong>Important note upfront:</strong> Lexi Game Translator is a Windows 10/11 (64-bit) desktop application. You run the scan, translation, and QA checks on your Windows PC first — then move the finished translation patch (or full portable archive) onto Steam Deck to play completely offline. Need engine-specific translation instructions first? Browse <a href="/supported-engines/">all 18 supported engines</a>.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="en">Translate and verify your game on Windows</span></h3>
+              <p data-lang="en">Drop your game folder onto <strong>Lexi Game Translator</strong>, translate with free machine engines, offline MTranServer CPU, local Ollama, your own AI key, or optional Lexi AI Credits, and verify the translated text in-game on Windows. For closed Unity (XUnity) or Unreal (UE4SS) games, make sure you collect and translate lines on PC before exporting, because the real-time <code>127.0.0.1</code> Live Bridge only runs while Lexi is open on Windows.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Lexi Game Translator overview screen with a scanned game ready for translation and quality checks">
+                </a>
+                <figcaption>
+                  <span><span data-lang="en">Translate and test on Windows first — locked SHA-256 backups protect your original files before packaging.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Run the free Linux / SteamOS Preflight Check</span></h3>
+              <p data-lang="en">Open <strong>Tools &rarr; Mobile &amp; Steam Deck</strong>, select the <strong>Steam Deck / Proton</strong> target, and run the read-only <strong>Platform Preflight Check</strong> (free forever in Basic). Without modifying any game file, Lexi audits ext4 case-sensitivity collisions, font paths, Windows-only font entries in XUnity configs, target-script glyph coverage, and computes the exact Steam Launch Options your game needs.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Export the Steam Deck / Proton Ready Pack (.zip)</span></h3>
+              <p data-lang="en">In <strong>Lexi Pro</strong> (or during the free 3-day Pro trial), click export to build <code>&lt;game&gt;_steam_deck_&lt;lang&gt;.zip</code> atomically next to your game folder. By default, Steam Deck export uses <strong>translation-patch-only mode</strong> so the archive stays small and extracts cleanly over an existing Steam install; you can also switch to a <strong>full portable archive</strong> for Non-Steam Games.</p>
+              <p data-lang="en">Lexi automatically excludes internal folders (<code>.lexi_*</code>, <code>_rt_backup*</code>), temporary files (<code>.tmp</code>, <code>.bak</code>, <code>.rtcache</code>, <code>.pyc</code>, <code>.pyo</code>), and symbolic links, bundles a compatible Linux-safe <strong>SIL OFL font</strong> (with its license file) into the engine&rsquo;s font directory when enabled, and writes a bilingual <code>STEAM_DECK_README.txt</code> with ready-to-paste Proton and Launch Options steps.</p>
+              <figure class="g-fig frame">
+                <a class="shot__link" href="/img/guides/17_joiplay_qr.webp" data-lightbox>
+                  <img src="/img/guides/17_joiplay_qr.webp" width="1360" height="850" loading="lazy" decoding="async" alt="Lexi Game Translator portable .zip export and offline one-shot local Wi-Fi QR transfer panel">
+                </a>
+                <figcaption>
+                  <span><span data-lang="en">Tools &rarr; Mobile &amp; Steam Deck: clean .zip packaging with an offline one-shot local Wi-Fi QR code and copyable LAN download link.</span></span>
+                  <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Extract on Steam Deck Desktop Mode &amp; set Launch Options</span></h3>
+              <p data-lang="en">Switch Steam Deck to <strong>Desktop Mode</strong>, transfer the <code>.zip</code> over local Wi-Fi, USB-C, or Warpinator, and extract it into your game folder (merging folders so translated files drop into place). If <code>STEAM_DECK_README.txt</code> lists a <code>WINEDLLOVERRIDES</code> or <code>LANG</code> line, open Steam &rarr; right-click the game &rarr; <strong>Properties &rarr; General &rarr; Launch Options</strong>, paste it in, and return to Gaming Mode to play.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="preflight">
+          <h2><span data-lang="en">Part 2 — What the Linux / SteamOS Preflight Check catches</span></h2>
+          <div class="g-prose">
+            <p data-lang="en">Windows NTFS is case-insensitive and ships built-in system fonts under <code>C:\Windows\Fonts\</code>. SteamOS runs Linux <code>ext4</code>, where <code>Font.ttf</code> and <code>font.ttf</code> are two different files and Windows font paths do not exist. Lexi&rsquo;s preflight audit checks four silent failure points before you copy anything to your Deck:</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">Case-sensitivity collisions</span></span>
+              <p data-lang="en">Detects colliding filenames and mismatched casing in Ren'Py <code>gui.rpy</code> / <code>tl/</code> font references and RPG Maker <code>gamefont.css</code>, <code>System.json</code>, and <code>plugins.js</code>.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">Windows-only font paths</span></span>
+              <p data-lang="en">Flags hardcoded Windows drive paths (like <code>C:\Windows\Fonts\...</code>) in Ren'Py scripts, RPG Maker CSS, and Unity XUnity <code>AutoTranslatorConfig.ini</code> (<code>OverrideFont</code> / <code>FallbackFontTextMeshPro</code>).</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">Target script &amp; OFL fonts</span></span>
+              <p data-lang="en">Checks whether the game&rsquo;s <code>.ttf</code>/<code>.otf</code> fonts cover your target alphabet (Turkish/Latin, Cyrillic, CJK, Arabic, RTL helper <code>lexi_rtl.rpy</code>, or Urdu warning) and bundles a Linux-safe SIL OFL font into the matching engine folder on export.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="engines">
+          <h2><span data-lang="en">Part 3 — Engine-by-engine patch layout &amp; Proton Launch Options</span></h2>
+          <div class="g-prose">
+            <p data-lang="en">Lexi detects your game&rsquo;s engine automatically and decides both what files go into the patch-only <code>.zip</code> and which Steam Launch Options to write into <code>STEAM_DECK_README.txt</code>:</p>
+          </div>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="en">Unity (Mono &amp; IL2CPP)</span></dt>
+              <dd><span data-lang="en"><strong>Packed:</strong> <code>BepInEx/</code>, <code>winhttp.dll</code>, <code>doorstop_config.ini</code>, and bundled font in <code>BepInEx/font/</code>. <strong>Proton Launch Options:</strong> <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> (required so Proton loads BepInEx&rsquo;s Doorstop hook).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Unreal Engine 4 &amp; 5</span></dt>
+              <dd><span data-lang="en"><strong>Packed:</strong> <code>~mods/</code> patch folders (<code>.pak</code> / IoStore / font patch), plus <code>UE4SS/</code> and proxy DLLs (<code>dwmapi.dll</code>, <code>xinput1_3.dll</code>, or <code>version.dll</code>) when installed. <strong>Proton Launch Options:</strong> Open <code>~mods</code> patches work out of the box; if a UE4SS proxy DLL is present, Lexi automatically adds <code>WINEDLLOVERRIDES="&lt;proxy&gt;=n,b" %command%</code> (for example <code>dwmapi=n,b</code>).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Ren'Py &amp; Godot 3 / 4</span></dt>
+              <dd><span data-lang="en"><strong>Packed:</strong> Ren'Py packs <code>game/tl/&lt;lang&gt;/</code>, <code>zzz_renpy_translator_*.rpy</code> hooks, and <code>game/tl/&lt;lang&gt;/fonts/</code>. Godot packs <code>_lexi_tl/</code> and <code>override.cfg</code> (no <code>.pck</code> repack needed). <strong>Proton Launch Options:</strong> None required &mdash; native Linux / SteamOS compatible (Proton optional).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">RPG Maker (MV, MZ, VX Ace, VX, XP)</span></dt>
+              <dd><span data-lang="en"><strong>Packed:</strong> Translated data/script folders plus <code>www/fonts/</code> (MV), <code>fonts/</code> (MZ), or <code>Fonts/</code> (VX Ace/VX/XP). <strong>Compatibility:</strong> MV/MZ can run natively on Linux/NW.js or under Proton; VX Ace, VX, and XP run via <strong>Proton Experimental</strong> with no extra DLL overrides.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">WOLF RPG, KiriKiri &amp; RPG Maker 2000/2003</span></dt>
+              <dd><span data-lang="en"><strong>Proton Launch Options:</strong> Lexi automatically adds <code>LANG=ja_JP.UTF-8 %command%</code> so Japanese Shift-JIS / CP932 legacy filenames and game text initialize cleanly under Proton Experimental. RPG Maker 2000/2003 patch-only packs <code>RPG_RT.ldb</code> and <code>Map*.lmu</code>.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="en">Twine, Tyrano, GameMaker, QSP &amp; SRPG Studio</span></dt>
+              <dd><span data-lang="en">Supported via full portable archive export (or standard <code>.lexipatch</code> ZIP). HTML/Twine and Tyrano are native Linux / browser compatible; GameMaker, QSP, and SRPG Studio Windows builds run cleanly through <strong>Proton Experimental</strong>.</span></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="g-block" id="transfer">
+          <h2><span data-lang="en">Part 4 — Transferring to Steam Deck &amp; finding Proton game folders</span></h2>
+          <div class="g-prose">
+            <p data-lang="en">To install a translation patch on Steam Deck, press the <strong>Steam button &rarr; Power &rarr; Switch to Desktop</strong>. Open Steam in Desktop Mode, right-click your game, and click <strong>Manage &rarr; Browse local files</strong>. Steam installs internal library games under:</p>
+          </div>
+          <pre class="g-code"><code>/home/deck/.local/share/Steam/steamapps/common/&lt;GameFolder&gt;/</code></pre>
+          <div class="g-prose">
+            <p data-lang="en">Games installed on a microSD card live under <code>/run/media/&lt;card&gt;/steamapps/common/&lt;GameFolder&gt;/</code>. You have three clean ways to move your <code>.zip</code> from Windows to Steam Deck:</p>
+          </div>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">1. Local Wi-Fi QR / LAN URL (Pro)</span></span>
+              <p data-lang="en">Open the temporary local URL shown by Lexi inside Steam Deck&rsquo;s Desktop Mode browser (same Wi-Fi network). Pure-Python offline server: 128-bit one-shot token, no cloud upload, auto-closes after 1 download or 5 minutes.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">2. USB-C drive or microSD</span></span>
+              <p data-lang="en">Works on both Basic and Pro and is fastest for multi-gigabyte full portable archives. Copy the <code>.zip</code> onto a USB-C drive, plug into Steam Deck, and extract in Dolphin file manager.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">3. Warpinator / Winpinator</span></span>
+              <p data-lang="en">Install Warpinator from the Steam Deck Discover store and Winpinator on Windows to send any exported <code>.zip</code> or <code>.lexipatch</code> archive over your home Wi-Fi network.</p>
+            </div>
+          </div>
+          <div class="g-prose" style="margin-top:18px;">
+            <p data-lang="en"><strong>Using a standard Smart Patch (<code>.lexipatch</code>) on Steam Deck:</strong> Every standard (non-<code>semantic_only</code>) <code>.lexipatch</code> file is a standard ZIP archive containing relative game files and <code>HOW_TO_INSTALL.txt</code>. If you exported a <code>.lexipatch</code> in free Basic, you can rename or open it with Ark in Desktop Mode and extract it over your game folder too — the dedicated Steam Deck Ready Pack simply automates the OFL font bundling, launch-option README, and Wi-Fi QR delivery on top.</p>
+          </div>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="en">Part 5 — Basic (Free) vs. Lexi Pro for Steam Deck</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Included free in Basic</span></h3>
+              <p data-lang="en">Full translation of all 18 engines on Windows PC, read-only <strong>Linux / SteamOS preflight check</strong> (case-sensitivity collisions, Windows font path detection, glyph check, and computed Steam Launch Options), automatic SHA-256 backups, standard <code>.lexipatch</code> / <code>.zip</code> export, and manual transfer via USB-C, microSD, or Warpinator.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Unlocked in Lexi Pro</span></h3>
+              <p data-lang="en">One-click <strong>Steam Deck / Proton Ready Pack</strong> (engine-aware patch-only or full portable <code>.zip</code>, automatic Linux-safe SIL OFL font bundling with license, bilingual <code>STEAM_DECK_README.txt</code> with ready-to-paste <code>WINEDLLOVERRIDES</code> / <code>LANG</code>, and offline one-shot LAN QR transfer). Also available via the free 3-day Pro trial or <a href="/save-editor-guide/#invite-friends">Invite Friends</a> rewards. Playing on Android too? See our <a href="/joiplay-android-translation-guide/">JoiPlay Android guide</a>.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="en">Honest limits &amp; Linux / Proton notes</span></h2>
+          <p data-lang="en"><strong>Windows PC required to translate:</strong> There is no native SteamOS/Linux build of Lexi Game Translator. Translation, QA editing, and packaging happen on Windows 10/11 (64-bit), and the resulting translated files play natively or under Proton on Steam Deck.</p>
+          <p data-lang="en"><strong>No live real-time bridge on Deck:</strong> Unity XUnity and Unreal UE4SS Live Bridge (<code>127.0.0.1</code>) only translates new unseen lines while Lexi is running alongside the game on Windows. Collect and translate your lines on PC before exporting so your Steam Deck copy works offline.</p>
+          <p data-lang="en"><strong>Anti-cheat &amp; Proton quirks:</strong> Single-player games only &mdash; EasyAntiCheat and BattlEye games block mod loaders. Some older Windows titles with proprietary media codecs or strict DRM may still require switching between Proton Experimental and GE-Proton in Steam Properties. For Urdu translations, Lexi warns that bundled DejaVuSans lacks <code>ے</code> &mdash; pick a Noto Nastaliq or Noto Naskh font.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="en">Frequently asked questions</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="en">Does Lexi Game Translator run directly on SteamOS / Linux?</span></summary>
+              <p data-lang="en">No. Lexi Game Translator is a native Windows 10/11 (64-bit) desktop app. You translate and verify your game on a Windows PC first, then copy the Steam Deck / Proton Ready Pack (<code>.zip</code>) or your translated patch onto Steam Deck in Desktop Mode.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Which engines work with the Steam Deck / Proton Ready Pack?</span></summary>
+              <p data-lang="en">All 18 engines supported by Lexi Game Translator. In default patch-only mode, Lexi packs engine-specific files: Ren'Py <code>game/tl/</code> and hooks, RPG Maker data and fonts, Unity <code>BepInEx</code>/<code>winhttp.dll</code>/<code>doorstop_config.ini</code>, Unreal <code>~mods</code>/<code>UE4SS</code>/proxy DLLs, Godot <code>_lexi_tl</code>/<code>override.cfg</code>, and RPG Maker 2000/2003 files, or exports a full portable archive when you prefer a standalone Non-Steam Game.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Which Steam Launch Options does Lexi generate automatically?</span></summary>
+              <p data-lang="en">Lexi inspects installed mod loaders and engine locale needs automatically: Unity with BepInEx gets <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code>; Unreal with a UE4SS proxy DLL (<code>dwmapi.dll</code>, <code>xinput1_3.dll</code>, or <code>version.dll</code>) gets the matching <code>WINEDLLOVERRIDES="&lt;proxy&gt;=n,b" %command%</code>; WOLF RPG, KiriKiri, and RPG Maker 2000/2003 get <code>LANG=ja_JP.UTF-8 %command%</code>. Everything is written into <code>STEAM_DECK_README.txt</code> inside the <code>.zip</code>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Where are Steam game folders stored on Steam Deck?</span></summary>
+              <p data-lang="en">In Steam Deck Desktop Mode, internal Steam games live under <code>/home/deck/.local/share/Steam/steamapps/common/&lt;GameFolder&gt;/</code> (or on a microSD card under <code>/run/media/.../steamapps/common/</code>). You can also click the gear icon in Steam, choose <strong>Manage &rarr; Browse local files</strong>, and extract the patch <code>.zip</code> straight into that folder.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Can I move translated games to Steam Deck using the free Basic tier?</span></summary>
+              <p data-lang="en">Yes. Translating all 18 engines, running the read-only Linux/SteamOS preflight audit (case-sensitivity collisions, Windows font paths, target-script glyph check, and recommended launch options), and exporting standard <code>.lexipatch</code> archives are free forever in Basic. You can copy the files over USB, SD card, or Warpinator. Lexi Pro adds one-click Steam Deck / Proton Ready Pack (<code>.zip</code>) with automatic SIL OFL font bundling, <code>STEAM_DECK_README.txt</code>, and offline one-shot local Wi-Fi QR transfer.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Does Unity or Unreal Live Bridge translate new lines on Steam Deck?</span></summary>
+              <p data-lang="en">No. The real-time <code>127.0.0.1</code> Live Bridge requires Lexi running alongside the game on Windows. Before exporting for Steam Deck, collect and translate your game&rsquo;s lines on Windows PC so the translated files run completely offline on Steam Deck.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Download Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="en">Take your translated PC library to Steam Deck<em>.</em></span></h2>
+            <p data-lang="en">Download Lexi Game Translator for Windows 10 and 11 — translate 18 game engines and run the Linux/SteamOS preflight check free in Basic, and unlock one-click Steam Deck Ready Packs + local Wi-Fi QR transfer with Lexi Pro or the 3-day free trial.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/download/"><span data-lang="en">Download Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/lexi-game-translator/"><span data-lang="en">Product overview</span></a>
+              <a class="btn btn--ghost" href="/joiplay-android-translation-guide/"><span data-lang="en">JoiPlay Android guide</span></a>
+              <a class="btn btn--ghost" href="/supported-engines/"><span data-lang="en">All 18 engines</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/"><span data-lang="en">Main Site</span></a></li>
+    <li><a href="/download/"><span data-lang="en">Download</span></a></li>
+    <li><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/install-help/"><span data-lang="en">Install help</span></a></li>
+    <li><a href="/renpy-translation-guide/"><span data-lang="en">Ren'Py guide</span></a></li>
+    <li><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></li>
+    <li><a href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a></li>
+    <li><a href="/unreal-engine-translation-guide/"><span data-lang="en">Unreal Engine guide</span></a></li>
+    <li><a href="/wolf-rpg-translation-guide/"><span data-lang="en">WOLF RPG guide</span></a></li>
+    <li><a href="/godot-translation-guide/"><span data-lang="en">Godot guide</span></a></li>
+    <li><a href="/kirikiri-translation-guide/"><span data-lang="en">KiriKiri guide</span></a></li>
+    <li><a href="/tyrano-translation-guide/"><span data-lang="en">TyranoBuilder guide</span></a></li>
+    <li><a href="/supported-engines/"><span data-lang="en">Supported engines</span></a></li>
+    <li><a href="/live-ocr-image-studio-guide/"><span data-lang="en">Live OCR &amp; Image Studio</span></a></li>
+    <li><a href="/ai-ollama-setup-guide/"><span data-lang="en">AI &amp; Ollama guide</span></a></li>
+    <li><a href="/save-editor-guide/"><span data-lang="en">Save Editor guide</span></a></li>
+    <li><a href="/joiplay-android-translation-guide/"><span data-lang="en">JoiPlay Android guide</span></a></li>
+    <li><a href="/steam-deck-game-translation-guide/"><span data-lang="en">Steam Deck / Linux guide</span></a></li>
+    <li><a href="/renpy-unlock-gallery-guide/"><span data-lang="en">Ren'Py Gallery &amp; Console</span></a></li>
+    <li><a href="/rpg-maker-cheat-menu-guide/"><span data-lang="en">RPG Maker F10 Helper</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.patreon.com/cw/LexiApps" rel="noopener" lang="en">Patreon</a></li>
+    <li><a href="mailto:lexiapps@protonmail.com" lang="en">lexiapps@protonmail.com</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="en">Close</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
