@@ -157,8 +157,40 @@ export function rewriteDownloadLinks() {
   return n;
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rewriteDownloadLinks);
-else rewriteDownloadLinks();
+// Privacy-first YouTube click-to-play facades: zero external requests until the visitor clicks Play.
+const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+export function setupYouTubeFacades() {
+  const nodes = Array.from(document.querySelectorAll('.yt-facade[data-yt-id]'));
+  for (const box of nodes) {
+    if (box.dataset.ytReady === '1') continue;
+    const id = String(box.getAttribute('data-yt-id') || '').trim();
+    if (!YT_ID_RE.test(id)) continue;
+    const btn = box.querySelector('.yt-facade__btn');
+    if (!btn) continue;
+    box.dataset.ytReady = '1';
+    btn.addEventListener('click', () => {
+      const startRaw = Number(box.getAttribute('data-yt-start') || 0);
+      const start = Number.isFinite(startRaw) && startRaw > 0 ? Math.floor(startRaw) : 0;
+      const params = new URLSearchParams({ autoplay: '1', rel: '0' });
+      if (start > 0) params.set('start', String(start));
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
+      iframe.title = btn.getAttribute('aria-label') || 'Lexi Game Translator video guide';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.allowFullscreen = true;
+      box.textContent = '';
+      box.appendChild(iframe);
+    }, { once: true });
+  }
+}
+
+const onDomReady = () => {
+  rewriteDownloadLinks();
+  setupYouTubeFacades();
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDomReady);
+else onDomReady();
 
 function setupLangLinks() {
   autoRedirectLang();
