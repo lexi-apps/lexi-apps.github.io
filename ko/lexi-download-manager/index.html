@@ -106,6 +106,62 @@
   }
 }
 </script>
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "정말 무료인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. Lexi Download Manager의 모든 기능은 무료이고, 광고도, 계정도, 유료 버전도 없어요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Windows에서 “Windows의 PC 보호” 메시지가 나와요. 어떻게 해야 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Lexi는 아직 코드 서명이 되어 있지 않아서, 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있어요. 추가 정보를 누른 다음 실행을 누르세요. 항상 공식 GitHub 릴리스 페이지에서 다운로드하세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "브라우저 확장 프로그램은 어떻게 추가하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Chrome Web Store(Chrome, Edge, Brave, Opera, Vivaldi) 또는 Firefox 부가 기능에서 한 번의 클릭으로 설치하거나, Lexi 안의 설정 -> 브라우저 확장 프로그램에서 스토어 버튼과 번들 로컬 파일을 열어 보세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "브라우저 확장 프로그램은 내 개인정보를 어떻게 다루나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "캡처한 모든 URL, 쿠키, 페이지 미디어 링크는 내 컴퓨터의 127.0.0.1:19847에 있는 Lexi 앱으로만 전송돼요. 외부 서버로는 아무것도 전송되지 않아요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "마그넷 링크를 클릭하면 다른 프로그램이 열려요.",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Lexi는 기존 토렌트 클라이언트를 자동으로 대체하지 않아요. 설정 -> 토렌트 -> 기본 토렌트 앱으로 설정을 열어 Windows 기본 앱에서 magnet과 .torrent를 지정하세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "릴리스에 있는 다른 파일들은 무엇인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "latest.yml과 .blockmap은 자동 업데이트 기능에 사용돼요. .tar.xz, .7z, 빌드 레시피, SHA256SUMS.txt 파일은 번들 오픈소스 도구(aria2, GMP, FFmpeg, 7-Zip)의 소스 아카이브예요."
+      }
+    }
+  ]
+}
+</script>
 <meta name="theme-color" content="#05070a">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lexi Apps">
@@ -161,8 +217,7 @@
     d.style.setProperty('--on-accent', A[k][1]);
     d.setAttribute('data-accent', k);
     window.__lexiAccents = A;
-    d.classList.add('js');
-    setTimeout(function () { d.classList.add('is-ready'); }, 7000);
+    d.classList.add('js', 'is-ready');
   })();
 </script>
 <script type="importmap">
@@ -171,17 +226,6 @@
 </head>
 <body>
 <a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
-
-<div class="loader" aria-hidden="true">
-  <div class="loader__box">
-    <svg class="mark mark--intro" viewBox="0 0 32 32">
-      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
-      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
-    </svg>
-    <div class="loader__label" lang="en"><span>Lexi Apps</span><span>Download Manager</span></div>
-    <div class="loader__bar"><i></i></div>
-  </div>
-</div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
@@ -469,462 +513,633 @@
   </div>
 </header>
 
-<div class="hud" aria-hidden="true">
-  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
-  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
-  <div class="hud__rail"><i id="hud-bar"></i></div>
-</div>
+<button type="button" class="hud-3d" id="btn-3d-inspect" aria-pressed="false" title="3D 글리프 크리스털 살펴보고 회전하기">
+  <i class="hud-3d__gem" aria-hidden="true"></i>
+  <span class="hud-3d__open">
+    <span data-lang="ko">3D 보기</span>
+  </span>
+  <span class="hud-3d__exit">
+    <span data-lang="ko">닫기 (Esc)</span>
+  </span>
+</button>
 
-<main id="top" tabindex="-1">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero__inner">
-      <p class="eyebrow r" style="--i:0">
-        <span data-lang="ko">LEXI APPS <span>/</span> DOWNLOAD MANAGER</span>
-      </p>
-      <h1 id="hero-title">
-        <span class="h1-kw"><span data-lang="ko">Windows용 무료 다운로드 매니저</span></span>
-        <span class="line"><span class="r" style="--i:1"><span data-lang="ko">다운로드를,</span></span></span>
-        <span class="line"><span class="r" style="--i:2"><span data-lang="ko">간단하게</span></span></span>
-        <span class="line"><span class="r" style="--i:3"><span data-lang="ko">빠르게<em>.</em></span></span></span>
-      </h1>
-      <p class="lede r" style="--i:4" data-lang="ko">Windows 10 &amp; 11(64비트)용 무료 다운로드 매니저예요. 멀티파트 가속, 3단계 플로팅 진행 창, 저장 대화상자(Save-As) 팝업 전혀 없음, 다중 대기열, 200개 이상 공식 미러에 걸친 25개 이상 내장 파일 호스트, 스마트 Debrid 라우팅, 구간 자르기를 지원하는 1,000개 이상 영상 사이트, 실시간 <em>HLS 스트림 캡처</em>, 토렌트, 선택형 Click'n'Load 2, 공식 Chrome 웹 스토어 &amp; Firefox 확장 프로그램까지. 광고 없음, 계정 불필요.</p>
-      <div class="cta r" style="--i:5;display:flex;flex-wrap:wrap;gap:14px;">
-        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
-          <span data-lang="ko">Windows용 다운로드</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-        <a class="btn" href="#dm-video">
-          <span data-lang="ko">40초 영상 보기</span>
-          <span aria-hidden="true">&darr;</span>
-        </a>
-        <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
-          <span data-lang="ko">새 소식</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-      </div>
-      <p class="dl-note r" style="--i:5" data-lang="ko">처음 실행할 때 Windows SmartScreen 경고가 나타날 수 있어요. 아직 코드 서명을 하지 않은 새 인디 앱에서는 흔한 일이에요. <a href="/ko/install-help/">이유와 안전하게 계속하는 방법&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-download-manager/privacy">개인정보 처리방침</a></p>
-    </div>
-    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
-      <span data-lang="ko">스크롤하여 코어로 들어가기</span>
-    </p>
-  </section>
+<p class="hud-3d-hint" aria-hidden="true">
+  <span data-lang="ko">드래그해서 크리스털 회전 &middot; Esc로 돌아가기</span>
+</p>
 
-  <section class="flight" aria-label="전환 효과">
-    <p class="flight__caption">
-      <span data-lang="ko">광고 없음 <span>—</span> 계정 불필요 <span>—</span> 로컬 전용</span>
-    </p>
-  </section>
+<main id="top" class="dm-main" tabindex="-1">
+  <!-- ============ 1. HERO ============ -->
+  <section class="dm-hero" aria-labelledby="hero-title">
+    <div class="dm-wrap dm-hero__grid">
+      <div class="dm-hero__copy">
+        <div class="dm-app-badge">
+          <img class="dm-app-badge__icon" src="/lexi-download-manager/assets/lexi-icon.png" width="128" height="128" alt="Lexi Download Manager 앱 아이콘">
+          <span data-lang="ko">Windows 10 &amp; 11 (64-bit) &middot; 무료</span>
+        </div>
 
-  <!-- ============ Packages (Installer & Official Browser Extensions) ============ -->
-  <section class="apps" id="apps" aria-labelledby="apps-title">
-    <header class="apps__head reveal">
-      <p class="eyebrow">
-        <span data-lang="ko">Windows 10 &amp; 11(64비트)</span>
-      </p>
-      <h2 id="apps-title">
-        <span data-lang="ko">데스크톱 앱 &amp; 확장 프로그램<em>.</em></span>
-      </h2>
-    </header>
+        <h1 id="hero-title" class="dm-hero__title">
+          <span data-lang="ko">대용량 파일과 영상을 처음부터 다시 받지 않고 다운로드하세요<em>.</em></span>
+        </h1>
 
-    <div class="apps__grid">
-      <article class="app reveal" aria-labelledby="app-1">
-        <div class="app__meta"><span>01</span><span><span data-lang="ko">Windows 설치 파일</span></span></div>
-        <h3 id="app-1">
-          <span data-lang="ko">데스크톱 설치 프로그램</span>
-        </h3>
-        <p class="app__lede" data-lang="ko">백그라운드 자동 업데이트, 마그넷 및 <code>.torrent</code> 연결, 시스템 트레이 자동 시작 옵션을 갖춘 표준 Windows 설치 방식이에요.</p>
-        <dl class="spec">
-          <div>
-            <dt><span data-lang="ko">패키지</span></dt>
-            <dd><code>Lexi Download Manager Setup (.exe)</code></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ko">시스템</span></dt>
-            <dd><span data-lang="ko">Windows 10 / 11 (64비트)</span></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ko">가격</span></dt>
-            <dd><span data-lang="ko">무료. 광고 없음, 계정 불필요.</span></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ko">업데이트</span></dt>
-            <dd><span data-lang="ko">백그라운드에서 자동으로.</span></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ko">인터페이스</span></dt>
-            <dd><span data-lang="ko">영어와 터키어.</span></dd>
-          </div>
-        </dl>
-        <div class="app__actions">
+        <p class="dm-hero__lede">
+          <span data-lang="ko">대용량 파일, 영상, 파일 호스트, 토렌트를 지원하는 무료 Windows 다운로드 매니저 — 병렬 분할과 즉각적인 이어받기.</span>
+        </p>
+
+        <div class="dm-hero__cta">
           <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
-            <span data-lang="ko">설치 파일 다운로드</span>
+            <span data-lang="ko">무료 다운로드</span>
             <span aria-hidden="true">&nearr;</span>
           </a>
-          <a class="more" href="#screens">
-            <span data-lang="ko">창 미리 보기</span>
+          <a class="more" href="#how-it-works">
+            <span data-lang="ko">작동 방식</span>
             <span aria-hidden="true">&darr;</span>
           </a>
-          <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
-            <span data-lang="ko">새 소식</span>
-            <span aria-hidden="true">&nearr;</span>
-          </a>
         </div>
-      </article>
 
-      <article class="app reveal" aria-labelledby="app-2">
-        <div class="app__meta"><span>02</span><span><span data-lang="ko">공식 스토어 &amp; 번들</span></span></div>
-        <h3 id="app-2">
-          <span data-lang="ko">브라우저 확장 프로그램</span>
-        </h3>
-        <p class="app__lede" data-lang="ko">Chrome 웹 스토어나 Firefox 부가 기능에서 한 번에 설치하세요. 오프라인 설치를 위해 로컬 확장 프로그램 파일도 설치 프로그램에 함께 들어 있어요.</p>
-        <dl class="spec">
-          <div>
-            <dt><span data-lang="ko">브라우저</span></dt>
-            <dd>Chrome, Edge, Brave, Opera, Vivaldi, Firefox</dd>
+        <p class="dm-hero__note">
+          <span data-lang="ko">광고·계정 없음 &middot; <a href="/ko/install-help/">SmartScreen 도움말</a> &middot; <a href="/lexi-download-manager/privacy">개인정보 보호</a></span>
+        </p>
+      </div>
+
+      <!-- Interactive App-Style Download Preview -->
+      <div class="dm-preview-wrap">
+        <div class="dm-win" id="dm-demo-win" role="region" aria-label="인터랙티브 다운로드 매니저 미리보기">
+          <div class="dm-win__bar">
+            <span class="dm-win__brand">
+              <img src="/lexi-download-manager/assets/lexi-icon.png" width="128" height="128" alt="" aria-hidden="true">
+              <span lang="en">Lexi Download Manager</span>
+            </span>
+            <span class="dm-win__state" id="dm-demo-state" data-state="active">
+              <span class="dm-win__dot" aria-hidden="true"></span>
+              <span id="dm-demo-state-text">
+                <span data-lang="ko">다운로드 중</span>
+              </span>
+            </span>
           </div>
-          <div>
-            <dt><span data-lang="ko">스토어</span></dt>
-            <dd><a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a> &middot; <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener"><span data-lang="ko">Firefox 부가 기능</span></a></dd>
+
+          <div class="dm-win__toolbar">
+            <button type="button" class="dm-win__btn dm-win__btn--primary" id="dm-demo-toggle">
+              <span data-lang="ko">일시정지</span>
+            </button>
+            <button type="button" class="dm-win__btn" id="dm-demo-drop">
+              <span data-lang="ko">연결 끊김 시뮬레이션</span>
+            </button>
+            <button type="button" class="dm-win__btn" id="dm-demo-limit" aria-pressed="false">
+              <span data-lang="ko">속도 제한: 끄기</span>
+            </button>
           </div>
-          <div>
-            <dt><span data-lang="ko">채널</span></dt>
-            <dd><code>127.0.0.1:19847</code> <span data-lang="ko">(로컬 루프백 전용)</span></dd>
+
+          <div class="dm-win__rows">
+            <div class="dm-task dm-task--active">
+              <div class="dm-task__top">
+                <span class="dm-task__name" lang="en">Ubuntu-Desktop-amd64.iso</span>
+                <span class="dm-task__meta dm-task__meta--live" id="dm-pct-1">58%</span>
+              </div>
+              <div class="dm-bar"><div class="dm-bar__fill" id="dm-fill-1"></div></div>
+              <div class="dm-segs" id="dm-segs-1" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="dm-task__foot">
+                <span id="dm-eta-1">3.31 / 5.7 GB &middot; 1m 14s</span>
+                <span><span lang="en">aria2c &middot; 16&times;</span> &middot; <strong id="dm-speed-1">32.4 MB/s</strong></span>
+              </div>
+            </div>
+
+            <div class="dm-task">
+              <div class="dm-task__top">
+                <span class="dm-task__name" lang="en">Alpine-Documentary-4K.mkv</span>
+                <span class="dm-task__meta dm-task__meta--live" id="dm-pct-2">34%</span>
+              </div>
+              <div class="dm-bar"><div class="dm-bar__fill" id="dm-fill-2" style="width:34%"></div></div>
+              <div class="dm-task__foot">
+                <span lang="en">yt-dlp &middot; 2160p MP4</span>
+                <span id="dm-speed-2">14.1 MB/s</span>
+              </div>
+            </div>
+
+            <div class="dm-task">
+              <div class="dm-task__top">
+                <span class="dm-task__name" lang="en">ModPack-Archive.zip</span>
+                <span class="dm-task__meta dm-task__meta--done">100%</span>
+              </div>
+              <div class="dm-bar"><div class="dm-bar__fill dm-bar__fill--done"></div></div>
+              <div class="dm-task__foot">
+                <span lang="en">1.4 GB &middot; SHA-256</span>
+                <span class="dm-task__meta--done">
+                  <span data-lang="ko">완료됨</span>
+                </span>
+              </div>
+            </div>
           </div>
-          <div>
-            <dt><span data-lang="ko">보안</span></dt>
-            <dd><span data-lang="ko">암호화된 쿠키, 프록시 &amp; 페어링 토큰.</span></dd>
+
+          <div class="dm-win__graph">
+            <div class="dm-win__graph-head">
+              <span>
+                <span data-lang="ko">전송 속도 (미리보기)</span>
+              </span>
+              <strong id="dm-total-speed">46.5 MB/s</strong>
+            </div>
+            <svg class="dm-spark" viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="dm-spark-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#60cdff" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#60cdff" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path id="dm-spark-area" d="M0,30 L320,16 L320,44 L0,44 Z" fill="url(#dm-spark-grad)"/>
+              <path id="dm-spark-line" d="M0,30 L320,16" fill="none" stroke="#60cdff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-          <div>
-            <dt><span data-lang="ko">원격 측정(텔레메트리)</span></dt>
-            <dd><span data-lang="ko">없음. 외부 서버를 쓰지 않아요.</span></dd>
-          </div>
-        </dl>
-        <div class="app__actions">
-          <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
-            <span>Chrome Web Store</span>
-            <span aria-hidden="true">&nearr;</span>
-          </a>
-          <a class="more" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
-            <span data-lang="ko">Firefox 부가 기능</span>
-            <span aria-hidden="true">&nearr;</span>
-          </a>
         </div>
-      </article>
+        <p class="dm-preview-caption">
+          <span data-lang="ko">인터랙티브 미리보기 — 위 버튼을 눌러 보세요. 실제 스크린샷은 아래에 있어요.</span>
+        </p>
+      </div>
     </div>
   </section>
 
-  <div class="deep">
-
-  <!-- ============ A. Screens & Workflow Deep Dive ============ -->
-  <section class="sec tr" id="screens" aria-labelledby="tr-title">
-    <div class="wrap">
-      <header class="sec__head reveal">
-        <p class="eyebrow">
-          <span data-lang="ko">01 <span>/</span> LEXI DOWNLOAD MANAGER <span>/</span> WINDOWS</span>
+  <!-- ============ 2. HOW IT WORKS + REQUIREMENTS & SUPPORTED ============ -->
+  <section class="dm-sec dm-sec--compact" id="how-it-works" aria-labelledby="how-title">
+    <div class="dm-wrap">
+      <header class="dm-sec__head">
+        <p class="dm-eyebrow">
+          <span data-lang="ko">01 <span aria-hidden="true">/</span> 작동 방식</span>
         </p>
-        <h2 id="tr-title">
-          <span data-lang="ko">캡처. 라우팅. 완료<em>.</em></span>
+        <h2 id="how-title">
+          <span data-lang="ko">링크에서 완성된 파일까지<em>.</em></span>
         </h2>
-        <p class="sec__lede" data-lang="ko">브라우저의 파일 하나부터 2,000개 링크 일괄 작업, 1080p 영상 스트림, 여러 파일 토렌트까지 — 세 단계로 모두 로컬에서 처리해요.</p>
       </header>
 
-      <h3 class="label" id="tr-how">
-        <span data-lang="ko">작동 방식</span>
-      </h3>
-      <ol class="steps" data-progress aria-labelledby="tr-how">
-        <li class="step">
-          <span class="step__n" aria-hidden="true">01</span>
-          <h4>
-            <span data-lang="ko">가로채기 또는 가져오기</span>
-          </h4>
-          <p data-lang="ko">브라우저 다운로드, 페이지 링크 일괄 수집(<code>Alt+Shift+G</code>), 재생 중인 HLS 스트림, 마그넷 링크, 클립보드 URL이 세션 쿠키 그대로 Lexi로 바로 전달돼요.</p>
+      <ol class="dm-flow" aria-label="다운로드 작업 단계">
+        <li class="dm-flow__step is-active">
+          <div class="dm-flow__top">
+            <span class="dm-flow__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 0 18"/><path d="M12 3a13 13 0 0 0 0 18"/></svg>
+            </span>
+            <span class="dm-flow__num">01</span>
+          </div>
+          <h3>
+            <span data-lang="ko">브라우저 또는 링크</span>
+          </h3>
+          <p>
+            <span data-lang="ko">파일을 클릭하거나, URL을 붙여넣거나, 영상을 여세요.</span>
+          </p>
+          <span class="dm-flow__arrow" aria-hidden="true">&rarr;</span>
         </li>
-        <li class="step">
-          <span class="step__n" aria-hidden="true">02</span>
-          <h4>
-            <span data-lang="ko">경로 지정 또는 형식 선택</span>
-          </h4>
-          <p data-lang="ko">자동 분류 규칙이 파일을 정리하게 하거나, 남은 디스크 공간이 실시간으로 표시되는 선택형 &ldquo;다른 이름으로 저장&rdquo; 창을 열거나, 영상 해상도·오디오 트랙·자막을 고르세요.</p>
+
+        <li class="dm-flow__step">
+          <div class="dm-flow__top">
+            <span class="dm-flow__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+            </span>
+            <span class="dm-flow__num">02</span>
+          </div>
+          <h3>
+            <span data-lang="ko">Lexi가 자동 감지</span>
+          </h3>
+          <p>
+            <span data-lang="ko"><code>127.0.0.1:19847</code>을 통해 링크와 쿠키를 로컬로 전송해요.</span>
+          </p>
+          <span class="dm-flow__arrow" aria-hidden="true">&rarr;</span>
         </li>
-        <li class="step">
-          <span class="step__n" aria-hidden="true">03</span>
-          <h4>
-            <span data-lang="ko">가속 &amp; 검증</span>
-          </h4>
-          <p data-lang="ko">파일이 병렬 조각으로 나뉘고 실시간 속도 그래프와 조각 막대가 표시돼요. 일시정지, 재개, 만료된 링크 갱신, 체크섬 검증, Windows Defender 검사까지 할 수 있어요.</p>
+
+        <li class="dm-flow__step">
+          <div class="dm-flow__top">
+            <span class="dm-flow__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h12"/><path d="M4 18h16"/><path d="m18 9 3 3-3 3"/></svg>
+            </span>
+            <span class="dm-flow__num">03</span>
+          </div>
+          <h3>
+            <span data-lang="ko">병렬 분할 다운로드</span>
+          </h3>
+          <p>
+            <span data-lang="ko"><code>aria2c</code>로 서버당 최대 16개 병렬 연결을 지원해요.</span>
+          </p>
+          <span class="dm-flow__arrow" aria-hidden="true">&rarr;</span>
+        </li>
+
+        <li class="dm-flow__step">
+          <div class="dm-flow__top">
+            <span class="dm-flow__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+            </span>
+            <span class="dm-flow__num">04</span>
+          </div>
+          <h3>
+            <span data-lang="ko">끊겨도 이어받기</span>
+          </h3>
+          <p>
+            <span data-lang="ko">자동 이어받기와 만료 링크 새로고침을 지원해요.</span>
+          </p>
+          <span class="dm-flow__arrow" aria-hidden="true">&rarr;</span>
+        </li>
+
+        <li class="dm-flow__step">
+          <div class="dm-flow__top">
+            <span class="dm-flow__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+            </span>
+            <span class="dm-flow__num">05</span>
+          </div>
+          <h3>
+            <span data-lang="ko">파일 준비 완료</span>
+          </h3>
+          <p>
+            <span data-lang="ko">SHA-256 검증, 7-Zip 압축 해제, Defender 검사.</span>
+          </p>
         </li>
       </ol>
 
-      <h3 class="label" id="dm-video">
-        <span data-lang="ko">실제 모습 보기</span>
-      </h3>
-      <figure class="promo reveal">
-        <video muted loop playsinline preload="metadata" poster="/img/dm/cards/card-hero.webp" width="1920" height="1080" aria-label="Lexi Download Manager 소개 영상">
-          <source src="/img/video/lexi_dm_promo_1080.mp4" type="video/mp4">
-        </video>
-        <figcaption>
-          <span data-lang="ko">제품 소개 — 저장 대화상자 없는 3단계 플로팅 창, 공식 스토어 &amp; 번들 확장 프로그램, 4K 구간 자르기, Debrid, 엔드투엔드 SOCKS5 &amp; Tor.</span>
-        </figcaption>
-      </figure>
-
-      <h3 class="label" id="dm-cards">
-        <span data-lang="ko">기능 쇼케이스 — 카드를 클릭하면 확대돼요</span>
-      </h3>
-      <div class="cards reveal" role="group" aria-label="Lexi Download Manager 기능 카드">
-        <a class="card card--wide" href="/img/dm/cards/card-hero.webp" data-lightbox><img src="/img/dm/cards/card-hero.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Lexi Download Manager — Windows용 무료 멀티파트 다운로드 매니저"></a>
-        <a class="card card--wide" href="/img/dm/cards/card-dialog.webp" data-lightbox><img src="/img/dm/cards/card-dialog.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="브라우저 저장 대화상자(Save-As) 팝업 없음, 실시간 SVG 속도 그래프와 16개 병렬 세그먼트를 갖춘 IDM 스타일 3단계 플로팅 다운로드 창"></a>
-        <a class="card" href="/img/dm/cards/card-extensions.webp" data-lightbox><img src="/img/dm/cards/card-extensions.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="일괄 링크 수집기가 포함된 Chrome, Edge, Brave, Opera, Vivaldi, Firefox, Tor 번들 확장 프로그램"></a>
-        <a class="card" href="/img/dm/cards/card-video.webp" data-lightbox><img src="/img/dm/cards/card-video.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="1,000개 이상 영상 사이트, 4K 화질 선택, MP3 오디오 추출, 구간 자르기, SponsorBlock"></a>
-        <a class="card" href="/img/dm/cards/card-hosts.webp" data-lightbox><img src="/img/dm/cards/card-hosts.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="Debrid 서비스(Real-Debrid, AllDebrid, TorBox), Mega, Gofile, Pixeldrain, Buzzheavier, Krakenfiles, 1Fichier, BitTorrent 대기열"></a>
-        <a class="card" href="/img/dm/cards/card-security.webp" data-lightbox><img src="/img/dm/cards/card-security.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="신규: 엔드투엔드 SOCKS5/SOCKS5h 및 Tor 프록시, DPAPI 암호화 보관함, SHA-256 체크섬, Windows Defender, Zip-Slip 방어"></a>
-      </div>
-
-      <h3 class="label" id="tr-screens">
-        <span data-lang="ko">화면별로 보는 앱 — 이미지를 클릭하면 확대돼요</span>
-      </h3>
-      <div class="viewer reveal" data-viewer>
-        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
-          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true">
-            <span>01</span>
-            <b data-lang="ko" style="font-weight:inherit">메인 창</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1">
-            <span>02</span>
-            <b data-lang="ko" style="font-weight:inherit">저장 확인</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1">
-            <span>03</span>
-            <b data-lang="ko" style="font-weight:inherit">실시간 진행 상황</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1">
-            <span>04</span>
-            <b data-lang="ko" style="font-weight:inherit">완료됨</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1">
-            <span>05</span>
-            <b data-lang="ko" style="font-weight:inherit">확장 프로그램 팝업</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-6" aria-controls="shot-6" aria-selected="false" tabindex="-1">
-            <span>06</span>
-            <b data-lang="ko" style="font-weight:inherit">링크 수집기</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-7" aria-controls="shot-7" aria-selected="false" tabindex="-1">
-            <span>07</span>
-            <b data-lang="ko" style="font-weight:inherit">영상 &amp; 구간 자르기</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-8" aria-controls="shot-8" aria-selected="false" tabindex="-1">
-            <span>08</span>
-            <b data-lang="ko" style="font-weight:inherit">설정</b>
-          </button>
+      <div class="dm-info-grid">
+        <div class="dm-card">
+          <h3 class="dm-card__title">
+            <span data-lang="ko">시스템 요구 사항</span>
+          </h3>
+          <ul class="dm-list">
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">운영체제:</span></strong> <span data-lang="ko">Windows 10 / 11 (64비트)</span></span>
+            </li>
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">설치:</span></strong> <span data-lang="ko"><code>.exe</code> 설치 파일 — <code>aria2c</code>, <code>yt-dlp</code>, <code>FFmpeg</code>, <code>7-Zip</code> 포함</span></span>
+            </li>
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">UI:</span></strong> <span data-lang="ko">영어 &amp; 튀르키예어 &middot; 무료, 광고 없음</span></span>
+            </li>
+          </ul>
         </div>
-        <div class="viewer__frame frame">
-          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
-          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/main.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/main.png" width="1264" height="761" decoding="async" alt="다운로드 대기열, 카테고리 사이드바, 실시간 속도 그래프, 조각 막대가 있는 Lexi Download Manager 메인 창."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 01 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">메인 창 — 다운로드 대기열, 상태 &amp; 카테고리 사이드바, 실시간 속도 그래프, 조각별 진행 막대.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage1.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage1.png" width="560" height="500" loading="lazy" decoding="async" alt="Lexi Download Manager 3단계 플로팅 다운로드 창 — 1단계: 남은 디스크 공간과 최근 폴더 칩이 표시되는 저장 확인."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 02 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">플로팅 창(1단계) — 브라우저 저장 대화상자(Save-As) 팝업 없음. 실시간 남은 디스크 공간, 최근 폴더, 대기열 선택, 브라우저 핸드백을 제공해요.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage2.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage2.png" width="560" height="500" loading="lazy" decoding="async" alt="Lexi Download Manager 3단계 플로팅 다운로드 창 — 2단계: SVG 전송 속도 그래프와 세그먼트 막대가 있는 실시간 멀티파트 진행 상황."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 03 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">플로팅 창(2단계) — 실시간 멀티파트 전송 속도 그래프, 병렬 세그먼트 막대, 창 안에서 바로 설정하는 속도 제한.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/dialog-stage3.png" data-lightbox><img class="shot__img--compact" src="/lexi-download-manager/assets/screenshots/dialog-stage3.png" width="560" height="500" loading="lazy" decoding="async" alt="Lexi Download Manager 3단계 플로팅 다운로드 창 — 3단계: 한 번 클릭으로 파일 열기와 폴더 열기가 가능한 완료 요약."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 04 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">플로팅 창(3단계) — SHA-256 &amp; Defender 검사 결과가 담긴 깔끔한 완료 요약과 한 번 클릭으로 파일 열기 / 폴더 열기.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/extension-popup.webp" data-lightbox><img src="/lexi-download-manager/assets/screenshots/extension-popup.webp" width="1280" height="800" loading="lazy" decoding="async" alt="HLS 스트림 감지와 사이트별 전환 기능이 있는 Lexi Download Manager 번들 브라우저 확장 프로그램 팝업."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 05 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">번들 브라우저 확장 프로그램 — 실시간 연결 표시, 재생 중인 HLS 스트림 캡처, 사이트별 가로채기 전환.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-6" role="tabpanel" aria-labelledby="shot-tab-6">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/link-grabber.webp" data-lightbox><img src="/lexi-download-manager/assets/screenshots/link-grabber.webp" width="1280" height="800" loading="lazy" decoding="async" alt="페이지 링크를 수집하고 필터링하는 Lexi Download Manager 일괄 링크 수집기."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 06 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">일괄 링크 수집기(Alt+Shift+G) — 확장자나 패턴으로 페이지 링크를 걸러 최대 2,000개까지 한 번에 대기열에 추가해요.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-7" role="tabpanel" aria-labelledby="shot-tab-7">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/video-format.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/video-format.png" width="1200" height="800" loading="lazy" decoding="async" alt="구간 자르기와 자막을 지원하는 Lexi Download Manager 영상 형식 선택 창."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 07 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">영상 화질 &amp; 구간 자르기 — 4K/1080p/MP3를 고르고, 시작–종료 구간 타임스탬프, 자막, SponsorBlock을 설정할 수 있어요.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-8" role="tabpanel" aria-labelledby="shot-tab-8">
-            <a class="shot__link" href="/lexi-download-manager/assets/screenshots/settings.png" data-lightbox><img src="/lexi-download-manager/assets/screenshots/settings.png" width="1200" height="800" loading="lazy" decoding="async" alt="영어/터키어 동시 실시간 검색을 지원하는 탭형 Lexi Download Manager 설정 창."></a>
-            <figcaption>
-              <span><span data-lang="ko">그림 08 / 08</span></span>
-              <b data-lang="ko" style="font-weight:inherit">탭형 설정 — 영어/터키어 실시간 검색, 다운로드 규칙, Debrid 키, 토렌트 시딩, 엔드투엔드 SOCKS5/Tor, 확장 프로그램 페어링.</b>
-            </figcaption>
-          </figure>
+
+        <div class="dm-card">
+          <h3 class="dm-card__title">
+            <span data-lang="ko">지원 소스</span>
+          </h3>
+          <ul class="dm-list">
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">브라우저:</span></strong> <span data-lang="ko">Chrome, Edge, Brave, Opera, Vivaldi (112+), Firefox (140+)</span></span>
+            </li>
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">영상:</span></strong> <span data-lang="ko">YouTube 및 <code>yt-dlp</code> 사이트, VOD HLS / DASH</span></span>
+            </li>
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">호스트 &amp; Debrid:</span></strong> <span data-lang="ko">25+ 호스트(MEGA, Gofile, Pixeldrain…) + Real-Debrid, AllDebrid, TorBox</span></span>
+            </li>
+            <li>
+              <span class="dm-list__dot" aria-hidden="true"></span>
+              <span><strong><span data-lang="ko">토렌트:</span></strong> <span data-lang="ko">마그넷 링크 &amp; <code>.torrent</code> 파일 선택기</span></span>
+            </li>
+          </ul>
         </div>
       </div>
 
-      <h3 class="label" id="inside">
-        <span data-lang="ko">구성 요소</span>
-      </h3>
-      <dl class="index reveal" aria-labelledby="inside">
-        <div>
-          <dt><span data-lang="ko">멀티파트 &amp; 대기열</span></dt>
-          <dd>
-            <span data-lang="ko"><code>aria2c</code>로 각 파일을 병렬 세그먼트로 나눠요. 서로 독립된 다중 다운로드 대기열, 칩으로 조합하는 상태/카테고리/대기열 필터, 드래그 앤 드롭 우선순위, 실시간 속도 SVG 그래프, 조각 비트필드 막대, 크기 조절 가능한 상세 패널과 다중 선택 요약, 일괄 속도 제한, <code>.txt</code> 링크 내보내기를 지원해요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">영상 사이트</span></dt>
-          <dd>
-            <span data-lang="ko">YouTube를 비롯한 수백 개 사이트에서 화질 프로필, 영상 구간 자르기(<code>start–end</code> 타임스탬프), 안전한 썸네일 미리보기, SponsorBlock 챕터 건너뛰기, 메타데이터 삽입, 재생목록 선택, 오디오 전용(<code>m4a</code> / <code>opus</code>), 자막과 함께 다운로드해요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">HLS, 시리즈 &amp; 자막</span></dt>
-          <dd>
-            <span data-lang="ko">VOD HLS 스트림을 캡처하고 HTTP 403/Origin 오류에 3단계로 자동 대응해요. 여러 화가 있는 시리즈 페이지를 스캔해(에피소드 URL이 순서대로 이어지면 페이지별 스캔은 건너뜀) 정리된 폴더로 일괄 다운로드하고, <code>.vtt</code>/<code>.srt</code>/<code>blob:</code> 자막을 캡처하며(<code>.srt</code> 사이드카 저장 또는 무손실 FFmpeg 소프트 자막 삽입), 원하면 완료된 에피소드를 시간이 조정된 자막과 함께 무손실로 하나의 파일로 합쳐요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">토렌트</span></dt>
-          <dd>
-            <span data-lang="ko">마그넷 링크와 로컬 <code>.torrent</code> 파일을 지원하며, 여러 파일 중 선택 다운로드, 실시간 전체 업로드 속도 제한(<code>KB/s</code>), 다운로드 후 시딩 제한 설정이 가능해요. 사용하지 않는 <code>.torrent</code> 사본은 자동으로 정리돼요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">호스트 &amp; Debrid</span></dt>
-          <dd>
-            <span data-lang="ko">Real-Debrid, AllDebrid, TorBox를 위한 스마트 3모드 라우팅(쓰기 전용 암호화 API 키), 호스트별 연결 &amp; 동시 작업 제한, 수명이 짧은 토큰의 자동 갱신을 지원해요. 200개 이상 공식 미러에 걸친 25개 이상의 파일 호스트용 기본 리졸버도 있어요 — Pixeldrain(미러 7개, 목록 &amp; 폴더), Buzzheavier/Bzzhr, 1Fichier(미러 13개 &amp; 비밀번호), MediaFire(폴더), Krakenfiles, Mega(파일 &amp; 폴더), Gofile(비밀번호 &amp; 폴더), Google Drive(파일 &amp; 폴더), Yandex Disk, Dropbox, Koofr, SwissTransfer, Workupload, Mail.ru Cloud, Cyberfile, Bunkr, Ranoz.gg, Rootz.so, Mixdrop, Catbox, FileDitch, Upload.ee, GameBanana, ShareMods, ModsFire, UploadHaven, OneDrive가 포함돼요. 그리고 CAPTCHA가 걸린 Debrid/확장 프로그램 호스트 32곳은 한 번 클릭으로 &ldquo;브라우저에서 열기&rdquo;로 넘겨주며, 선택형 Click'n'Load 2(Filecrypt) 지원도 있어요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">확장 프로그램</span></dt>
-          <dd>
-            <span data-lang="ko"><a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome 웹 스토어</a>(Chrome, Edge, Brave, Opera, Vivaldi)와 <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox 부가 기능</a>의 공식 원클릭 확장 프로그램이에요. 오프라인 설치용 로컬 파일도 설치 프로그램에 함께 들어 있어요. 지원하는 200개 이상 호스트 도메인과 모두 동기화되고, Lexi가 켜져 있으면 브라우저 기본 저장 대화상자(Save-As) 팝업이 나타나지 않으며, 15분 브라우저 핸드백 브리지, 한 번 클릭 &ldquo;브라우저에서 열기&rdquo; CAPTCHA 캡처, 선택형 Click'n'Load 2(<code>127.0.0.1:9666</code>, 기본값은 꺼짐이며 확인 창이 나와요), 일괄 링크 수집기(<code>Alt+Shift+G</code>, 최대 2,000개 링크), 사이트별 전환, <code>Alt</code> 클릭 우회, 만료된 링크 갱신까지 갖췄어요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">대화 상자 &amp; 드롭 존</span></dt>
-          <dd>
-            <span data-lang="ko">세련된 3단계 플로팅 다운로드 창(남은 디스크 공간과 최근 폴더 칩이 보이는 확인 창 → SVG 속도 그래프, 세그먼트 막대, 창 안 속도 제한이 있는 실시간 진행 → 완료 요약)과 URL 및 <code>.torrent</code> 파일을 끌어다 놓을 수 있는 항상 위 플로팅 드롭 존 위젯, 영어/터키어 동시 설정 검색창을 함께 제공해요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">자동화</span></dt>
-          <dd>
-            <span data-lang="ko">사용자 지정 다운로드 규칙(확장자, 도메인, URL 패턴 → 대상 폴더, 속도 제한, 이름 템플릿, 후속 동작), 사용자 지정 카테고리, RSS/Atom 피드, 감시 폴더를 지원해요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">개인정보</span></dt>
-          <dd>
-            <span data-lang="ko">계정 없음, 광고 없음, 추적 없음. 저장된 쿠키, HTTP 인증, 프록시 자격 증명, 사이트 계정, 확장 프로그램 페어링 토큰(<code>X-Lexi-Token</code>)은 내 PC에서 암호화돼요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">Tor &amp; 프록시</span></dt>
-          <dd>
-            <span data-lang="ko">전체 또는 다운로드별로 HTTP, HTTPS, SOCKS5/SOCKS5h 프록시를 엔드투엔드로 지원해요(직접 연결, Debrid, 파일 호스트, MEGA, HLS, yt-dlp 모두 해당). 내장 Tor 라우팅도 있어요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">백업</span></dt>
-          <dd>
-            <span data-lang="ko">매일 데이터베이스를 자동 백업하고(자동 7개, 수동 20개), 설정을 안전하게 내보내고 가져올 수 있어요.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">무결성</span></dt>
-          <dd>
-            <span data-lang="ko">예상 체크섬(SHA-256 / MD5) 검증, 미러 URL 대체, 중복 다운로드 경고, Windows Defender 자동 검사를 지원해요.</span>
-          </dd>
-        </div>
-      </dl>
-
-      <h3 class="label" id="sysreq">
-        <span data-lang="ko">시스템 요구 사항</span>
-      </h3>
-      <dl class="index reveal" aria-labelledby="sysreq">
-        <div>
-          <dt><span data-lang="ko">운영 체제</span></dt>
-          <dd><span data-lang="ko">Windows 10 또는 11, 64비트.</span></dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">브라우저 확장 프로그램</span></dt>
-          <dd><span data-lang="ko">선택 사항이에요. Chrome 및 기타 Chromium 브라우저 112 이상, Firefox 140 이상.</span></dd>
-        </div>
-        <div>
-          <dt><span data-lang="ko">보조 도구</span></dt>
-          <dd><span data-lang="ko"><code>aria2c</code>, <code>yt-dlp</code> 같은 다운로드 엔진은 설치 프로그램에 포함돼 있어서 따로 설치할 필요가 없어요.</span></dd>
-        </div>
-      </dl>
-
-      <p class="sec__cta reveal" style="display:flex;flex-wrap:wrap;gap:14px;">
-        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
-          <span data-lang="ko">GitHub에서 다운로드</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-        <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
-          <span>Chrome Web Store</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-        <a class="btn" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
-          <span data-lang="ko">Firefox 부가 기능</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-      </p>
+      <!-- Recognized Source & Browser Badges (Custom name badges with abstract geometric icons; no copied brand logos) -->
+      <div class="dm-badges" role="list" aria-label="지원 플랫폼, 브라우저 및 형식">
+        <span class="dm-badge" role="listitem" style="--b:#60cdff">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="0.8"/><rect x="9" y="2" width="5" height="5" rx="0.8"/><rect x="2" y="9" width="5" height="5" rx="0.8"/><rect x="9" y="9" width="5" height="5" rx="0.8"/></svg>
+          <span lang="en">Windows 10/11 64-bit</span>
+        </span>
+        <span class="dm-badge" role="listitem" style="--b:#5aa7ff"><span class="dm-badge__dot" aria-hidden="true"></span><span lang="en">Chrome</span></span>
+        <span class="dm-badge" role="listitem" style="--b:#38c6d4"><span class="dm-badge__dot" aria-hidden="true"></span><span lang="en">Edge</span></span>
+        <span class="dm-badge" role="listitem" style="--b:#ff8c42"><span class="dm-badge__dot" aria-hidden="true"></span><span lang="en">Firefox</span></span>
+        <span class="dm-badge" role="listitem" style="--b:#ff683b"><span class="dm-badge__dot" aria-hidden="true"></span><span lang="en">Brave</span></span>
+        <span class="dm-badge" role="listitem" style="--b:#ff4f64"><span class="dm-badge__dot" aria-hidden="true"></span><span lang="en">Opera</span></span>
+        <span class="dm-badge" role="listitem" style="--b:#ef5b5b"><span class="dm-badge__dot" aria-hidden="true"></span><span lang="en">Vivaldi</span></span>
+        <span class="dm-badge" role="listitem" style="--b:#ff5c77">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polygon points="5,3.5 13,8 5,12.5"/></svg>
+          <span data-lang="ko">영상 &amp; VOD HLS</span>
+        </span>
+        <span class="dm-badge" role="listitem" style="--b:#6ccb5f">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4.5 12h7.2a2.8 2.8 0 0 0 .3-5.6A4 4 0 0 0 4.3 5.7 2.8 2.8 0 0 0 4.5 12Z"/></svg>
+          <span data-lang="ko">25+ 파일 호스트</span>
+        </span>
+        <span class="dm-badge" role="listitem" style="--b:#f5c542">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="5.5" cy="8" r="2.5"/><path d="M8 8h6M12 8v2.2M14 8v1.6"/></svg>
+          <span lang="en">Real-Debrid / AllDebrid / TorBox</span>
+        </span>
+        <span class="dm-badge" role="listitem" style="--b:#a78bfa">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4.5 3v5a3.5 3.5 0 0 0 7 0V3"/><path d="M3.5 5.5h2M10.5 5.5h2"/></svg>
+          <span lang="en">BitTorrent &amp; Magnet</span>
+        </span>
+      </div>
     </div>
   </section>
 
-  <!-- ============ B. Support & Contact ============ -->
-  <section class="sec plans" id="support" aria-labelledby="support-title">
-    <div class="wrap">
-      <header class="sec__head reveal">
-        <p class="eyebrow">
-          <span data-lang="ko">02 <span>/</span> 후원 &amp; 문의</span>
+  <!-- ============ 3. REAL SCREENSHOTS ONE BY ONE ============ -->
+  <section class="dm-sec" id="screens" aria-labelledby="screens-title">
+    <div class="dm-wrap">
+      <header class="dm-sec__head">
+        <p class="dm-eyebrow">
+          <span data-lang="ko">02 <span aria-hidden="true">/</span> 실제 화면</span>
+        </p>
+        <h2 id="screens-title">
+          <span data-lang="ko">앱 화면을 단계별로 살펴보세요<em>.</em></span>
+        </h2>
+        <p class="dm-sec__lede">
+          <span data-lang="ko">실제 Windows 스크린샷 — 이미지를 클릭하면 확대돼요.</span>
+        </p>
+      </header>
+
+      <div class="dm-show" id="dm-show">
+        <div class="dm-show__tabs" role="tablist" aria-labelledby="screens-title" aria-orientation="vertical">
+          <button type="button" class="dm-show__tab is-on" role="tab" id="dm-show-tab-1" aria-controls="dm-show-panel-1" aria-selected="true">
+            <span class="dm-show__num">01 / 06</span>
+            <span class="dm-show__title"><span data-lang="ko">메인 창</span></span>
+            <span class="dm-show__desc"><span class="dm-show__desc-in">
+              <span data-lang="ko">대기열, 카테고리, 파일 상세 정보를 한 화면에서 관리해요.</span>
+            </span></span>
+            <span class="dm-show__bar" aria-hidden="true"><i></i></span>
+          </button>
+          <button type="button" class="dm-show__tab" role="tab" id="dm-show-tab-2" aria-controls="dm-show-panel-2" aria-selected="false">
+            <span class="dm-show__num">02 / 06</span>
+            <span class="dm-show__title"><span data-lang="ko">저장 확인</span></span>
+            <span class="dm-show__desc"><span class="dm-show__desc-in">
+              <span data-lang="ko">브라우저 저장 팝업 없이 남은 디스크 공간과 빠른 폴더를 보여줘요.</span>
+            </span></span>
+            <span class="dm-show__bar" aria-hidden="true"><i></i></span>
+          </button>
+          <button type="button" class="dm-show__tab" role="tab" id="dm-show-tab-3" aria-controls="dm-show-panel-3" aria-selected="false">
+            <span class="dm-show__num">03 / 06</span>
+            <span class="dm-show__title"><span data-lang="ko">실시간 진행 현황</span></span>
+            <span class="dm-show__desc"><span class="dm-show__desc-in">
+              <span data-lang="ko">실시간 전송 차트, 남은 시간, 인라인 속도 제한.</span>
+            </span></span>
+            <span class="dm-show__bar" aria-hidden="true"><i></i></span>
+          </button>
+          <button type="button" class="dm-show__tab" role="tab" id="dm-show-tab-4" aria-controls="dm-show-panel-4" aria-selected="false">
+            <span class="dm-show__num">04 / 06</span>
+            <span class="dm-show__title"><span data-lang="ko">새로고침 &amp; 속도 제한</span></span>
+            <span class="dm-show__desc"><span class="dm-show__desc-in">
+              <span data-lang="ko">만료된 링크를 한 번에 새로고침하고 전체 속도를 언제든 제한하세요.</span>
+            </span></span>
+            <span class="dm-show__bar" aria-hidden="true"><i></i></span>
+          </button>
+          <button type="button" class="dm-show__tab" role="tab" id="dm-show-tab-5" aria-controls="dm-show-panel-5" aria-selected="false">
+            <span class="dm-show__num">05 / 06</span>
+            <span class="dm-show__title"><span data-lang="ko">영상 화질 선택기</span></span>
+            <span class="dm-show__desc"><span class="dm-show__desc-in">
+              <span data-lang="ko">다운로드 전에 4K, 1080p, 코덱 또는 오디오를 선택하세요.</span>
+            </span></span>
+            <span class="dm-show__bar" aria-hidden="true"><i></i></span>
+          </button>
+          <button type="button" class="dm-show__tab" role="tab" id="dm-show-tab-6" aria-controls="dm-show-panel-6" aria-selected="false">
+            <span class="dm-show__num">06 / 06</span>
+            <span class="dm-show__title"><span data-lang="ko">Debrid &amp; 계정</span></span>
+            <span class="dm-show__desc"><span class="dm-show__desc-in">
+              <span data-lang="ko">Real-Debrid, AllDebrid 또는 TorBox용 암호화된 API 키를 추가하세요.</span>
+            </span></span>
+            <span class="dm-show__bar" aria-hidden="true"><i></i></span>
+          </button>
+        </div>
+
+        <div class="dm-show__stage">
+          <div class="dm-show__chrome" aria-hidden="true">
+            <span class="dm-show__brand">
+              <img src="/lexi-download-manager/assets/lexi-icon.png" width="128" height="128" alt="">
+              <span lang="en">Lexi Download Manager</span>
+            </span>
+            <span class="dm-show__count"><b>01</b> / 06</span>
+            <span class="dm-show__ctrls">
+              <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="M1.5 5h7"/></svg>
+              <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="7" height="7" rx="1"/></svg>
+              <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 2l6 6M8 2l-6 6"/></svg>
+            </span>
+          </div>
+          <div class="dm-show__screen">
+            <figure class="dm-show__panel is-on" role="tabpanel" id="dm-show-panel-1" aria-labelledby="dm-show-tab-1">
+              <a class="dm-show__link" href="/lexi-download-manager/assets/screenshots/main.webp" data-lightbox>
+                <img src="/lexi-download-manager/assets/screenshots/main.webp" width="1200" height="760" loading="lazy" decoding="async" alt="다운로드 대기열, 사이드바 필터, 상세 패널이 표시된 Lexi Download Manager 메인 창.">
+              </a>
+            </figure>
+            <figure class="dm-show__panel dm-show__panel--compact" role="tabpanel" id="dm-show-panel-2" aria-labelledby="dm-show-tab-2">
+              <a class="dm-show__link" href="/lexi-download-manager/assets/screenshots/dialog-stage1.webp" data-lightbox>
+                <img src="/lexi-download-manager/assets/screenshots/dialog-stage1.webp" width="560" height="500" loading="lazy" decoding="async" alt="파일 이름, 남은 디스크 공간, 다운로드 시작 버튼이 표시된 Lexi 플로팅 다운로드 대화상자 1단계.">
+              </a>
+            </figure>
+            <figure class="dm-show__panel dm-show__panel--compact" role="tabpanel" id="dm-show-panel-3" aria-labelledby="dm-show-tab-3">
+              <a class="dm-show__link" href="/lexi-download-manager/assets/screenshots/dialog-stage2.webp" data-lightbox>
+                <img src="/lexi-download-manager/assets/screenshots/dialog-stage2.webp" width="560" height="500" loading="lazy" decoding="async" alt="실시간 전송 속도 차트, 남은 시간, 인라인 속도 제한이 표시된 Lexi 플로팅 다운로드 대화상자 2단계.">
+              </a>
+            </figure>
+            <figure class="dm-show__panel" role="tabpanel" id="dm-show-panel-4" aria-labelledby="dm-show-tab-4">
+              <a class="dm-show__link" href="/img/dm/guides/guide-resume-refresh-snail.webp" data-lightbox>
+                <img src="/img/dm/guides/guide-resume-refresh-snail.webp" width="1280" height="800" loading="lazy" decoding="async" alt="실패한 작업의 인라인 링크 새로고침 버튼과 상태 표시줄 속도 제한 팝오버가 표시된 Lexi 메인 창.">
+              </a>
+            </figure>
+            <figure class="dm-show__panel" role="tabpanel" id="dm-show-panel-5" aria-labelledby="dm-show-tab-5">
+              <a class="dm-show__link" href="/lexi-download-manager/assets/screenshots/video-format.webp" data-lightbox>
+                <img src="/lexi-download-manager/assets/screenshots/video-format.webp" width="1264" height="761" loading="lazy" decoding="async" alt="2160p, 1440p, 1080p 스트림 목록이 표시된 Lexi 영상 형식 선택기.">
+              </a>
+            </figure>
+            <figure class="dm-show__panel" role="tabpanel" id="dm-show-panel-6" aria-labelledby="dm-show-tab-6">
+              <a class="dm-show__link" href="/img/dm/guides/guide-debrid-settings.webp" data-lightbox>
+                <img src="/img/dm/guides/guide-debrid-settings.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Real-Debrid, AllDebrid, TorBox 우선순위 설정이 표시된 Lexi 설정 계정 탭.">
+              </a>
+            </figure>
+            <span class="dm-show__zoom" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4L14 14M7 5v4M5 7h4"/></svg>
+              <span class="dm-show__zoom-txt"><span data-lang="ko">클릭하면 확대돼요</span></span>
+            </span>
+          </div>
+        </div>
+
+        <p class="dm-show__cap"></p>
+      </div>
+
+      <details class="dm-video-box" id="dm-video-details">
+        <summary id="dm-video">
+          <span data-lang="ko">40초 소개 영상 보기</span>
+        </summary>
+        <div class="dm-video-box__body">
+          <video muted loop playsinline controls preload="none" poster="/lexi-download-manager/assets/screenshots/main.webp" width="1920" height="1080" aria-label="Lexi Download Manager 소개 영상">
+            <source src="/img/video/lexi_dm_promo_1080.mp4" type="video/mp4">
+          </video>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ 4. PACKAGES (#apps) + TECHNICAL DETAILS (#inside) + GUIDES ============ -->
+  <section class="dm-sec" id="apps" aria-labelledby="apps-title">
+    <div class="dm-wrap">
+      <header class="dm-sec__head">
+        <p class="dm-eyebrow">
+          <span data-lang="ko">03 <span aria-hidden="true">/</span> 다운로드 &amp; 확장 프로그램</span>
+        </p>
+        <h2 id="apps-title">
+          <span data-lang="ko">데스크톱 앱 &amp; 브라우저 확장 프로그램<em>.</em></span>
+        </h2>
+      </header>
+
+      <div class="dm-pkg-grid">
+        <article class="dm-pkg dm-pkg--primary" aria-labelledby="pkg-1">
+          <div class="dm-pkg__meta">
+            <span>01</span>
+            <span data-lang="ko">Windows 10 &amp; 11(64비트)</span>
+          </div>
+          <h3 id="pkg-1">
+            <span data-lang="ko">데스크톱 설치 프로그램 (.exe)</span>
+          </h3>
+          <p class="dm-pkg__lede">
+            <span data-lang="ko">백그라운드 업데이트와 번들 엔진이 포함된 Windows 설치 파일이에요.</span>
+          </p>
+          <div class="dm-pkg__actions">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
+              <span data-lang="ko">무료 다운로드</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
+              <span data-lang="ko">새 소식</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="dm-pkg" aria-labelledby="pkg-2">
+          <div class="dm-pkg__meta">
+            <span>02</span>
+            <span data-lang="ko">공식 스토어 &amp; 번들</span>
+          </div>
+          <h3 id="pkg-2">
+            <span data-lang="ko">브라우저 확장 프로그램</span>
+          </h3>
+          <p class="dm-pkg__lede">
+            <span data-lang="ko">스토어 원클릭 설치 또는 번들 로컬 파일 제공, 로컬 <code>127.0.0.1:19847</code>에서만 통신해요.</span>
+          </p>
+          <div class="dm-pkg__actions">
+            <a class="btn" href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
+              <span lang="en">Chrome Web Store</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a class="more" href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">
+              <span data-lang="ko">Firefox 부가 기능</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <!-- Technical Details Collapsed by Default (preserves SEO depth while cutting visible text) -->
+      <div class="dm-details-list" id="inside">
+        <details class="dm-details">
+          <summary>
+            <span data-lang="ko">멀티파트, 대기열 &amp; 규칙</span>
+          </summary>
+          <div class="dm-details__body">
+            <p>
+              <span data-lang="ko">HTTP/HTTPS 다운로드를 병렬 연결(<code>aria2c</code>로 서버당 최대 16개)로 분할하며, 여러 사용자 지정 대기열, 드래그 앤 드롭 우선순위, 상태 표시줄 속도 제한 프리셋, 속도 프로필, 미러 폴백, <code>.txt</code> 링크 내보내기를 지원해요.</span>
+            </p>
+            <p>
+              <span data-lang="ko">내장 규칙 테스터로 확장자·도메인·URL 패턴별 사용자 지정 규칙을 만들고, RSS/Atom 피드를 구독하거나, <code>.torrent</code> 및 <code>.txt</code> 링크 목록을 감시 폴더에 넣어 자동으로 대기열에 추가하세요.</span>
+            </p>
+          </div>
+        </details>
+
+        <details class="dm-details">
+          <summary>
+            <span data-lang="ko">영상, VOD HLS &amp; 시리즈 병합</span>
+          </summary>
+          <div class="dm-details__body">
+            <p>
+              <span data-lang="ko">번들 <code>yt-dlp</code>와 <code>FFmpeg</code> 기반으로 영상 해상도, 오디오 전용(<code>m4a</code> / <code>opus</code>), 재생목록, 자막, SponsorBlock 챕터 건너뛰기, 시작–종료 클립 시간 지정을 선택할 수 있어요.</span>
+            </p>
+            <p>
+              <span data-lang="ko">브라우저 확장 프로그램은 VOD HLS 및 VOD MPEG-DASH 스트림을 감지하고, <code>.vtt</code>/<code>.srt</code> 자막을 캡처하며, 여러 에피소드가 있는 시리즈 페이지를 스캔해 완료된 에피소드를 FFmpeg로 무손실 병합할 수 있게 해줘요. 종료 표시가 없는 라이브 HLS/DASH 스트림은 HLS 엔진에서 지원하지 않아요.</span>
+            </p>
+          </div>
+        </details>
+
+        <details class="dm-details">
+          <summary>
+            <span data-lang="ko">파일 호스트, Debrid &amp; 토렌트</span>
+          </summary>
+          <div class="dm-details__body">
+            <p>
+              <span data-lang="ko">MEGA(파일 &amp; 폴더), Gofile(비밀번호 &amp; 폴더), Pixeldrain, Buzzheavier, 1Fichier, MediaFire, Krakenfiles, Google Drive, Yandex Disk, Dropbox, Koofr, SwissTransfer, Workupload, Mail.ru Cloud, Cyberfile, Bunkr, Ranoz, Rootz, Mixdrop, Catbox, FileDitch, Upload.ee, GameBanana, ShareMods, ModsFire, UploadHaven, OneDrive용 내장 리졸버를 기본 제공해요.</span>
+            </p>
+            <p>
+              <span data-lang="ko">Real-Debrid, AllDebrid 또는 TorBox용 쓰기 전용 암호화 API 키를 등록하고 공급자 우선순위를 설정할 수 있어요. 선택적 Click'n'Load 2(<code>127.0.0.1:9666</code>, 기본 비활성화 및 확인 창 표시), 일괄 링크 수집기(<code>Alt+Shift+G</code>, 최대 2,000개 링크), 선택적 파일 선택 및 업로드/시드 제한이 포함된 BitTorrent 마그넷 / <code>.torrent</code> 다운로드도 지원해요.</span>
+            </p>
+          </div>
+        </details>
+
+        <details class="dm-details">
+          <summary>
+            <span data-lang="ko">개인정보 보호, 프록시 &amp; 업데이트</span>
+          </summary>
+          <div class="dm-details__body">
+            <p>
+              <span data-lang="ko">저장된 쿠키, HTTP 로그인, 프록시 비밀번호, 사이트 계정, Debrid 키, 확장 프로그램 페어링 토큰(<code>X-Lexi-Token</code>)은 Windows DPAPI를 통해 로컬에 암호화되어 저장돼요. SHA-256/MD5 체크섬 검증, 선택적 Windows Defender 검사, 일일 데이터베이스 백업(자동 7개, 수동 20개)을 지원해요.</span>
+            </p>
+            <p>
+              <span data-lang="ko">전역 또는 다운로드별 HTTP/HTTPS 및 SOCKS5/SOCKS5h 프록시를 지원하며(<code>aria2c</code>가 SOCKS를 지원하지 않기 때문에 SOCKS5 HTTP 다운로드는 네이티브 엔진으로 라우팅돼요), 로컬에서 실행 중인 Tor SOCKS 포트(<code>127.0.0.1:9150</code> / <code>9050</code>)를 통한 선택적 라우팅도 가능해요. Lexi, <code>yt-dlp</code>, <code>aria2c</code>는 GitHub 릴리스에서 자동으로 업데이트되고, 맞춤형 LGPL <code>FFmpeg</code>와 <code>7-Zip</code>은 앱 릴리스와 함께 업데이트돼요.</span>
+            </p>
+          </div>
+        </details>
+      </div>
+
+      <div class="dm-guides">
+        <p class="dm-guides__label">
+          <span data-lang="ko">가이드 및 비교</span>
+        </p>
+        <div class="dm-guides__grid">
+          <a class="dm-guide-link" href="/ko/download-manager-comparison/">
+            <span><span data-lang="ko">IDM 및 다운로드 관리자</span></span>
+            <span class="dm-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="dm-guide-link" href="/ko/debrid-download-manager-guide/">
+            <span><span data-lang="ko">Real-Debrid &amp; 파일 호스트</span></span>
+            <span class="dm-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="dm-guide-link" href="/ko/download-m3u8-blob-video-guide/">
+            <span><span data-lang="ko">M3U8, HLS &amp; blob 동영상</span></span>
+            <span class="dm-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="dm-guide-link" href="/ko/resume-failed-downloads-guide/">
+            <span><span data-lang="ko">이어받기 &amp; 일괄 다운로드</span></span>
+            <span class="dm-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="dm-guide-link" href="/ko/yt-dlp-aria2-gui-windows/">
+            <span><span data-lang="ko">yt-dlp &amp; aria2 GUI</span></span>
+            <span class="dm-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. SUPPORT (#support) ============ -->
+  <section class="dm-sec dm-sec--compact" id="support" aria-labelledby="support-title">
+    <div class="dm-wrap">
+      <header class="dm-sec__head">
+        <p class="dm-eyebrow">
+          <span data-lang="ko">04 <span aria-hidden="true">/</span> 후원 &amp; 문의</span>
         </p>
         <h2 id="support-title">
           <span data-lang="ko">여러분이 응원하는 무료 소프트웨어<em>.</em></span>
         </h2>
       </header>
 
-      <div class="plans__foot reveal" style="margin-top:0">
-        <ul class="notes">
-          <li>
-            <span data-lang="ko">Lexi Download Manager는 완전히 무료예요. 광고도, 추적도, 계정도, 유료 기능도 없어요.</span>
-          </li>
-          <li>
-            <span data-lang="ko">Lexi가 시간을 아껴 줬다면 Buy Me a Coffee나 Patreon으로 지속적인 개발과 Windows 코드 서명 인증서 비용을 후원할 수 있어요.</span>
-          </li>
-          <li>
-            <span data-lang="ko">버그 신고와 문의: <code>lexiapps@protonmail.com</code> — 또는 앱 안의 <strong>설정 → 정보 → 문제 신고</strong>를 이용하세요.</span>
-          </li>
-          <li>
-            <span data-lang="ko">각 릴리스에는 번들 도구(aria2, GMP, FFmpeg, 7-Zip)의 전체 오픈소스 코드 아카이브와 <code>SHA256SUMS.txt</code>가 함께 게시돼요.</span>
-          </li>
-        </ul>
-        <div class="plans__actions">
+      <div class="dm-support">
+        <p>
+          <span data-lang="ko">무료, 광고 없음, 유료 플랜 없음. 개발과 코드 서명 비용을 후원하거나 <code>lexiapps@protonmail.com</code>으로 메일을 보내세요.</span>
+        </p>
+        <div class="dm-support__actions">
           <a class="btn btn--solid" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener">
             <span lang="en">Buy Me a Coffee</span>
             <span aria-hidden="true">&nearr;</span>
           </a>
           <a class="btn" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">
             <span data-lang="ko">Patreon에서 후원하기</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a class="btn" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener">
+            <span lang="en">Discord</span>
             <span aria-hidden="true">&nearr;</span>
           </a>
           <a class="btn" href="mailto:lexiapps@protonmail.com">
@@ -936,78 +1151,94 @@
     </div>
   </section>
 
-  <!-- ============ C. FAQ ============ -->
-  <section class="sec faq" id="faq" aria-labelledby="faq-title">
-    <div class="wrap faq__grid">
-      <header class="sec__head reveal">
-        <p class="eyebrow">
-          <span data-lang="ko">FAQ <span>/</span> LEXI DOWNLOAD MANAGER</span>
+  <!-- ============ 6. FAQ (#faq) ============ -->
+  <section class="dm-sec" id="faq" aria-labelledby="faq-title">
+    <div class="dm-wrap dm-faq-grid">
+      <header class="dm-sec__head">
+        <p class="dm-eyebrow">
+          <span data-lang="ko">FAQ <span aria-hidden="true">/</span> LEXI DOWNLOAD MANAGER</span>
         </p>
         <h2 id="faq-title">
           <span data-lang="ko">짧은 답변<em>.</em></span>
         </h2>
       </header>
-      <div class="faq__list reveal">
-        <details>
+
+      <div class="dm-faq-list">
+        <details class="dm-details">
           <summary>
             <span data-lang="ko">정말 무료인가요?</span>
           </summary>
-          <p data-lang="ko">네. Lexi Download Manager의 모든 기능은 무료이고, 광고도, 계정도, 유료 버전도 없어요.</p>
+          <div class="dm-details__body">
+            <p data-lang="ko">네. Lexi Download Manager의 모든 기능은 무료이고, 광고도, 계정도, 유료 버전도 없어요.</p>
+          </div>
         </details>
-        <details>
+
+        <details class="dm-details">
           <summary>
             <span data-lang="ko">Windows에서 &ldquo;Windows의 PC 보호&rdquo; 화면이 떠요. 어떻게 해야 하나요?</span>
           </summary>
-          <p data-lang="ko">Lexi는 아직 코드 서명이 되어 있지 않아서, 설치 프로그램을 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있어요. <strong>추가 정보</strong>를 누른 다음 <strong>실행</strong>을 누르세요. Lexi는 항상 <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">공식 GitHub 릴리스 페이지</a>에서 받으세요. <a href="/ko/install-help/">단계별 안내</a>.</p>
+          <div class="dm-details__body">
+            <p data-lang="ko">Lexi는 아직 코드 서명이 되어 있지 않아서, 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있어요. <strong>추가 정보</strong>를 누른 다음 <strong>실행</strong>을 누르세요. 항상 <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">공식 GitHub 릴리스 페이지</a>에서 다운로드하세요. <a href="/ko/install-help/">단계별 안내</a>.</p>
+          </div>
         </details>
-        <details>
+
+        <details class="dm-details">
           <summary>
             <span data-lang="ko">브라우저 확장 프로그램은 어떻게 추가하나요?</span>
           </summary>
-          <p data-lang="ko"><a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome 웹 스토어</a>(Chrome, Edge, Brave, Opera, Vivaldi) 또는 <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox 부가 기능</a>에서 한 번에 설치하세요. 또는 Lexi 안의 <strong>설정 → 브라우저 확장 프로그램</strong>에서 스토어 바로가기 버튼과 번들 로컬 파일을 모두 열 수 있어요.</p>
+          <div class="dm-details__body">
+            <p data-lang="ko"><a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">Chrome Web Store</a>(Chrome, Edge, Brave, Opera, Vivaldi) 또는 <a href="https://addons.mozilla.org/firefox/addon/lexi-download-manager/" target="_blank" rel="noopener">Firefox 부가 기능</a>에서 한 번의 클릭으로 설치하거나, Lexi 안의 <strong>설정 → 브라우저 확장 프로그램</strong>에서 스토어 버튼과 번들 로컬 파일을 열어 보세요.</p>
+          </div>
         </details>
-        <details>
+
+        <details class="dm-details">
           <summary>
             <span data-lang="ko">브라우저 확장 프로그램은 내 개인정보를 어떻게 다루나요?</span>
           </summary>
-          <p data-lang="ko">캡처한 모든 URL, 쿠키, 페이지 미디어 링크는 내 컴퓨터의 <code>127.0.0.1:19847</code>에 있는 Lexi 앱으로만 전송돼요. 외부 서버로는 아무것도 전송되지 않아요. <a href="/lexi-download-manager/privacy">개인정보 처리방침</a>을 확인해 보세요.</p>
+          <div class="dm-details__body">
+            <p data-lang="ko">캡처한 모든 URL, 쿠키, 페이지 미디어 링크는 내 컴퓨터의 <code>127.0.0.1:19847</code>에 있는 Lexi 앱으로만 전송돼요. 외부 서버로는 아무것도 전송되지 않아요. <a href="/lexi-download-manager/privacy">개인정보 처리방침</a>을 확인해 보세요.</p>
+          </div>
         </details>
-        <details>
+
+        <details class="dm-details">
           <summary>
             <span data-lang="ko">마그넷 링크를 클릭하면 다른 프로그램이 열려요.</span>
           </summary>
-          <p data-lang="ko">Lexi는 기존 토렌트 클라이언트를 스스로 대체하지 않아요. <strong>설정 → 토렌트 → 기본 토렌트 앱으로 설정</strong>으로 이동한 뒤, Windows 기본 앱에서 <code>magnet</code>과 <code>.torrent</code>에 Lexi를 선택하세요.</p>
+          <div class="dm-details__body">
+            <p data-lang="ko">Lexi는 기존 토렌트 클라이언트를 자동으로 대체하지 않아요. <strong>설정 → 토렌트 → 기본 토렌트 앱으로 설정</strong>을 열어 Windows 기본 앱에서 <code>magnet</code>과 <code>.torrent</code>를 지정하세요.</p>
+          </div>
         </details>
-        <details>
+
+        <details class="dm-details">
           <summary>
             <span data-lang="ko">릴리스에 있는 다른 파일들은 무엇인가요?</span>
           </summary>
-          <p data-lang="ko"><code>latest.yml</code>과 <code>.blockmap</code>은 자동 업데이트 프로그램이 사용해요. <code>*.tar.xz</code>, <code>*.7z</code>, <code>lexi-ffmpeg-*-build-recipe.zip</code>, <code>SHA256SUMS.txt</code>는 번들된 오픈소스 도구(aria2, GMP, FFmpeg, 7-Zip)의 소스 코드 아카이브로, 해당 라이선스를 준수하기 위해 게시돼요.</p>
+          <div class="dm-details__body">
+            <p data-lang="ko"><code>latest.yml</code>과 <code>.blockmap</code>은 자동 업데이트 기능에 사용돼요. <code>.tar.xz</code>, <code>.7z</code>, 빌드 레시피, <code>SHA256SUMS.txt</code> 파일은 번들 오픈소스 도구(aria2, GMP, FFmpeg, 7-Zip)의 소스 아카이브예요.</p>
+          </div>
         </details>
       </div>
     </div>
   </section>
-
-  </div>
 </main>
 
-<!-- ============ D. Final call + footer ============ -->
+<!-- ============ FINAL CALL + SHARED FOOTER ============ -->
 <footer class="final" id="get" aria-labelledby="final-title">
   <div class="final__inner">
-    <p class="eyebrow reveal">
+    <p class="eyebrow">
       <span data-lang="ko">LEXI APPS <span>/</span> DOWNLOAD MANAGER</span>
     </p>
-    <h2 id="final-title" class="reveal">
+    <h2 id="final-title">
       <span data-lang="ko">지금 다운로드<em>.</em></span>
     </h2>
-    <ul class="final__list reveal">
+    <ul class="final__list">
       <li>
         <a href="https://github.com/lexi-apps/lexi-download-manager/releases/latest" rel="noopener">
           <span class="final__n">01</span>
           <span class="final__name">
             <span data-lang="ko">LEXI 설치 프로그램</span>
           </span>
-          <span class="final__meta"><span data-lang="ko">Lexi Download Manager 설치 프로그램 (.exe) &middot; Windows 10/11 64비트 &middot; 무료</span></span>
+          <span class="final__meta"><span data-lang="ko">Windows 10/11 64-bit &middot; 무료</span></span>
           <span class="final__go">
             <span data-lang="ko">다운로드</span>
             <span aria-hidden="true">&nearr;</span>
@@ -1017,10 +1248,8 @@
       <li>
         <a href="https://chromewebstore.google.com/detail/lexi-download-manager/kddhaiacbpnikofoopikaapaehfaklln" target="_blank" rel="noopener">
           <span class="final__n">02</span>
-          <span class="final__name">
-            <span data-lang="ko">CHROME 웹 스토어</span>
-          </span>
-          <span class="final__meta"><span data-lang="ko">Chrome, Edge, Brave, Opera, Vivaldi &middot; 원클릭 설치</span></span>
+          <span class="final__name" lang="en">CHROME WEB STORE</span>
+          <span class="final__meta"><span data-lang="ko">Chrome, Edge, Brave, Opera &amp; Vivaldi</span></span>
           <span class="final__go">
             <span data-lang="ko">설치</span>
             <span aria-hidden="true">&nearr;</span>
@@ -1033,53 +1262,14 @@
           <span class="final__name">
             <span data-lang="ko">FIREFOX 부가 기능</span>
           </span>
-          <span class="final__meta"><span data-lang="ko">공식 Mozilla AMO 등록 페이지 &middot; 원클릭 설치</span></span>
+          <span class="final__meta"><span data-lang="ko">공식 Mozilla AMO 등록 페이지</span></span>
           <span class="final__go">
             <span data-lang="ko">설치</span>
             <span aria-hidden="true">&nearr;</span>
           </span>
         </a>
       </li>
-      <li>
-        <a href="/ko/">
-          <span class="final__n">04</span>
-          <span class="final__name" lang="en">LEXI APPS</span>
-          <span class="final__meta">
-            <span data-lang="ko">모든 도구 &middot; Game Translator, Download Manager &amp; LexiDictate</span>
-          </span>
-          <span class="final__go">
-            <span data-lang="ko">메인 사이트</span>
-            <span aria-hidden="true">&nearr;</span>
-          </span>
-        </a>
-      </li>
     </ul>
-    <p class="sec__cta reveal" style="margin-top:24px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;">
-      <a class="more" href="/ko/download-manager-comparison/">
-        <span data-lang="ko">IDM, FDM, XDM, JDownloader 2와 비교</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
-      <a class="more" href="/ko/download-m3u8-blob-video-guide/">
-        <span data-lang="ko">M3U8, HLS &amp; blob 동영상 가이드</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
-      <a class="more" href="/ko/debrid-download-manager-guide/">
-        <span data-lang="ko">Real-Debrid &amp; 파일 호스트 가이드</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
-      <a class="more" href="/ko/yt-dlp-aria2-gui-windows/">
-        <span data-lang="ko">yt-dlp &amp; aria2 GUI 가이드</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
-      <a class="more" href="/ko/resume-failed-downloads-guide/">
-        <span data-lang="ko">이어받기 &amp; 일괄 다운로드 가이드</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
-      <a class="more" href="https://github.com/lexi-apps/lexi-download-manager/releases" target="_blank" rel="noopener">
-        <span data-lang="ko">새 소식</span>
-        <span aria-hidden="true">&nearr;</span>
-      </a>
-    </p>
   </div>
   <div class="foot">
     <a class="brand" href="#top" aria-label="Lexi Download Manager, 맨 위로" lang="en">
@@ -1108,9 +1298,17 @@
 </footer>
 
 <div hidden>
-<span data-msg="close"><span data-lang="ko">닫기</span></span>
+  <span data-msg="close"><span data-lang="ko">닫기</span></span>
+  <span data-msg="demo-downloading"><span data-lang="ko">다운로드 중</span></span>
+  <span data-msg="demo-paused"><span data-lang="ko">일시정지됨</span></span>
+  <span data-msg="demo-reconnecting"><span data-lang="ko">다시 연결 중…</span></span>
+  <span data-msg="demo-done"><span data-lang="ko">완료됨</span></span>
+  <span data-msg="demo-pause"><span data-lang="ko">일시정지</span></span>
+  <span data-msg="demo-resume"><span data-lang="ko">이어받기</span></span>
+  <span data-msg="demo-restart"><span data-lang="ko">다시 시작</span></span>
+  <span data-msg="demo-limit-off"><span data-lang="ko">속도 제한: 끄기</span></span>
+  <span data-msg="demo-limit-on"><span data-lang="ko">속도 제한: 2 MB/s</span></span>
 </div>
 <script type="module" src="/lexi-download-manager/page.js"></script>
-<script type="module" src="/main.js"></script>
 </body>
 </html>

@@ -672,6 +672,39 @@ function setupInspect3D() {
   });
 }
 
+function setupWorkflowDiagram() {
+  const wrap = document.querySelector('[data-flow]');
+  if (!wrap) return;
+  const steps = Array.from(wrap.querySelectorAll('[data-flow-step]'));
+  if (!steps.length) return;
+  const select = (idx, pulse) => {
+    const clamped = Math.max(0, Math.min(steps.length - 1, idx));
+    steps.forEach((el, i) => el.classList.toggle('is-active', i === clamped));
+    wrap.style.setProperty('--flow-p', ((clamped + 1) / steps.length).toFixed(4));
+    if (pulse) pulseScene(0.45);
+  };
+  steps.forEach((el, idx) => {
+    el.addEventListener('click', () => select(idx, true));
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        select(idx, true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const next = (idx + 1) % steps.length;
+        select(next, true);
+        steps[next].focus();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const prev = (idx - 1 + steps.length) % steps.length;
+        select(prev, true);
+        steps[prev].focus();
+      }
+    });
+  });
+  select(0, false);
+}
+
 window.__lexiPage = {
   setupPromoVideo,
   onSceneReady: (scene) => {
@@ -682,6 +715,7 @@ window.__lexiPage = {
   },
   setupExtras: () => {
     setupHeroWorkbench();
+    setupWorkflowDiagram();
     setupEngineStrip();
     setupInspect3D();
     setupCompare();
