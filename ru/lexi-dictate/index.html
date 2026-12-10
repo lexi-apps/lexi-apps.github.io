@@ -140,6 +140,7 @@
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/lexi-dictate/page.css">
 <script>
   (function () {
     var A = {
@@ -169,17 +170,6 @@
 <body>
 <a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
 
-<div class="loader" aria-hidden="true">
-  <div class="loader__box">
-    <svg class="mark mark--intro" viewBox="0 0 32 32">
-      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
-      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
-    </svg>
-    <div class="loader__label" lang="en"><span>LEXI APPS</span><span>LEXIDICTATE</span></div>
-    <div class="loader__bar"><i></i></div>
-  </div>
-</div>
-
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
 <div class="vignette" aria-hidden="true"></div>
@@ -195,7 +185,7 @@
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
   <div class="top__panel" id="menu">
     <nav aria-label="Основная навигация">
-      <a class="nav-home" href="/ru/"><span aria-hidden="true">←</span> <span data-lang="ru">Главная</span></a>
+      <a class="nav-home" href="/ru/"><span aria-hidden="true">&larr;</span> <span data-lang="ru">Главная</span></a>
       <div class="dd">
         <button type="button" class="dd__btn">
           <span data-lang="ru">Приложения</span>
@@ -362,9 +352,7 @@
           </div>
         </div>
       </div>
-      <a href="#apps"><span data-lang="ru">Обзор</span></a>
-      <a href="#screens"><span data-lang="ru">Галерея</span></a>
-      <a href="#inside"><span data-lang="ru">Характеристики</span></a>
+      <a href="#showcase"><span data-lang="ru">Галерея</span></a>
       <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
       <a href="/lexi-dictate/privacy"><span data-lang="ru">Конфиденциальность</span></a>
     </nav>
@@ -465,398 +453,637 @@
   </div>
 </header>
 
-<div class="hud" aria-hidden="true">
-  <div class="hud__left"><span class="hud__tick"></span><span id="hud-script">Latin</span></div>
-  <div class="hud__right"><span id="hud-xy">X +0.00 &nbsp; Y +0.00</span><span id="hud-pct">000</span></div>
-  <div class="hud__rail"><i id="hud-bar"></i></div>
-</div>
+<button type="button" class="hud-3d" id="btn-3d-inspect" aria-pressed="false" title="Осмотреть и повращать 3D-кристалл глифов">
+  <i class="hud-3d__gem" aria-hidden="true"></i>
+  <span class="hud-3d__open">
+    <span data-lang="ru">3D-вид</span>
+  </span>
+  <span class="hud-3d__exit">
+    <span data-lang="ru">Закрыть (Esc)</span>
+  </span>
+</button>
 
-<main id="top" tabindex="-1">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero__inner">
-      <p class="eyebrow r" style="--i:0">
-        <span data-lang="ru">LEXI APPS <span>/</span> LEXIDICTATE</span>
-      </p>
-      <h1 id="hero-title">
-        <span class="h1-kw"><span data-lang="ru">Голосовой ввод для Windows в любом текстовом поле</span></span>
-        <span class="line"><span class="r" style="--i:1"><span data-lang="ru">Говорите.</span></span></span>
-        <span class="line"><span class="r" style="--i:2"><span data-lang="ru">Шлифуйте.</span></span></span>
-        <span class="line"><span class="r" style="--i:3"><span data-lang="ru">Вставляйте<em>.</em></span></span></span>
-      </h1>
-      <p class="lede r" style="--i:4" data-lang="ru">Удерживайте одну клавишу и диктуйте в любое текстовое поле Windows за <em>~0,5 секунды</em> — или выделите любое сообщение и переведите его на месте сочетанием <code>Alt + Q</code>. 100% бесплатно, ваш собственный ключ Gemini.</p>
-      <div class="cta r" style="--i:5;display:flex;flex-wrap:wrap;gap:14px;">
-        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
-          <span data-lang="ru">Скачать для Windows</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-        <a class="btn" href="#screens">
-          <span data-lang="ru">Посмотреть в работе</span>
-          <span aria-hidden="true">&darr;</span>
-        </a>
-        <a class="more" href="https://github.com/lexi-apps/lexi-dictate/releases" target="_blank" rel="noopener">
-          <span data-lang="ru">Что нового</span>
+<p class="hud-3d-hint" aria-hidden="true">
+  <span data-lang="ru">Потяните, чтобы вращать кристалл &middot; Esc — вернуться</span>
+</p>
+
+<main id="top" class="ld-main" tabindex="-1">
+  <!-- ============ HERO CENTERPIECE ============ -->
+  <section class="ld-hero" id="demo-stage" aria-labelledby="hero-title">
+    <canvas class="ld-stage" id="acousticCanvas" aria-hidden="true"></canvas>
+
+    <div class="ld-hero__content">
+      <div class="ld-show" id="heroShow" data-live="false" data-canvas-ready="false">
+        <div class="ld-show__mascot" id="lexiMascotWrap" data-perk="false">
+          <span class="ld-show__aura" aria-hidden="true"></span>
+          <img
+            class="ld-show__img"
+            id="lexiMascotImg"
+            src="/lexi-dictate/assets/mascot/lexi-idle.png"
+            alt="Талисман Lexi"
+            width="512"
+            height="512"
+            decoding="async"
+          >
+        </div>
+
+        <div class="ld-keycap-wrap">
+          <button
+            type="button"
+            class="ld-keycap"
+            id="demoKeycap"
+            aria-label="Запустить интерактивное демо"
+          >
+            <span class="ld-keycap__glow" aria-hidden="true"></span>
+            <span class="ld-keycap__well" aria-hidden="true">
+              <span class="ld-keycap__cap">
+                <span class="ld-keycap__dish">
+                  <svg class="ld-keycap__glyph" id="keycapGlyphMic" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <rect x="9" y="3.5" width="6" height="10.5" rx="3" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M5.5 11.5C5.5 15.09 8.41 18 12 18C15.59 18 18.5 15.09 18.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M12 18V21M9 21H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+                  <svg class="ld-keycap__glyph" id="keycapGlyphTranslate" width="22" height="22" viewBox="0 0 24 24" fill="none" hidden>
+                    <path d="M4 7H14M9 4V7M6.5 7C7.3 10.6 9.8 13.4 13 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M11.8 7C11 10.5 8.6 13.3 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M14 20L17.2 12L20.4 20M15.1 17.5H19.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <kbd class="ld-keycap__legend" id="keycapLegend" lang="en">Right Alt</kbd>
+                </span>
+              </span>
+            </span>
+          </button>
+          <p class="ld-keycap__hint" id="keycapHint">
+            <span data-lang="ru">Нажмите, чтобы услышать и запустить демо</span>
+          </p>
+        </div>
+
+        <div class="ld-mode-row">
+          <div class="ld-mode-switch" role="tablist" aria-label="Режимы демо">
+            <button type="button" class="ld-mode-switch__btn is-active" role="tab" aria-selected="true" data-mode="dictate">
+              <span data-lang="ru">Живая диктовка</span>
+            </button>
+            <button type="button" class="ld-mode-switch__btn" role="tab" aria-selected="false" data-mode="voice">
+              <span data-lang="ru">Голосовой перевод</span>
+            </button>
+            <button type="button" class="ld-mode-switch__btn" role="tab" aria-selected="false" data-mode="instant">
+              <kbd lang="en">Alt + Q / W</kbd>
+            </button>
+          </div>
+          <button
+            type="button"
+            class="ld-sound-btn"
+            id="soundToggle"
+            aria-pressed="true"
+            aria-label="Выключить голос и звук Lexi"
+            title="Звук включён"
+          >
+            <svg class="ld-icon-sound ld-icon-sound--on" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M15.5 8.8C16.8 10.1 16.8 13.9 15.5 15.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M18.5 6.2C21 8.8 21 15.2 18.5 17.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <svg class="ld-icon-sound ld-icon-sound--off" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M21 9L15 15M15 9L21 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="ld-sr-only" id="demoLiveStatus" aria-live="polite"></p>
+      </div>
+
+      <div class="ld-hero__copy">
+        <p class="ld-eyebrow">
+          <span data-lang="ru">WINDOWS 10 И 11 (64-БИТ) <span class="ld-eyebrow__sep">/</span> LEXI APPS</span>
+        </p>
+        <h1 id="hero-title" class="ld-hero__title">
+          <span data-lang="ru">Говорите. Текст появляется<em>.</em></span>
+        </h1>
+        <p class="ld-hero__subtitle">
+          <span data-lang="ru">Голосовой ввод за доли секунды, голосовой перевод на 14 языков и мгновенный перевод текста по Alt + Q / Alt + W для Windows. Бесплатно, с вашим ключом Gemini API.</span>
+        </p>
+      </div>
+
+      <div class="ld-stack ld-install">
+        <span class="ld-frame-c ld-frame-c--tl" aria-hidden="true"></span>
+        <span class="ld-frame-c ld-frame-c--tr" aria-hidden="true"></span>
+
+        <div class="ld-stack__row ld-stack__row--primary">
+          <div class="ld-stack__meta">
+            <span class="ld-stack__label" lang="en">Windows</span>
+            <span class="ld-stack__desc">
+              <span data-lang="ru">Windows 10 и 11 (64-бит) &middot; Установщик (.exe)</span>
+            </span>
+          </div>
+          <div class="ld-stack__action">
+            <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
+              <span data-lang="ru">Скачать</span>
+              <span class="ld-btn-arrow" aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="ld-stack__row">
+          <div class="ld-stack__meta">
+            <span class="ld-stack__label">
+              <span data-lang="ru">Настройка</span>
+            </span>
+            <span class="ld-stack__desc">
+              <span data-lang="ru">Бесплатно &middot; Без аккаунта &middot; Ваш бесплатный ключ Gemini API (шифрование DPAPI)</span>
+            </span>
+          </div>
+          <div class="ld-stack__action ld-stack__action--links">
+            <a class="ld-inline-link" href="/ru/install-help/">
+              <span data-lang="ru">SmartScreen</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="ld-inline-link" href="/lexi-dictate/privacy">
+              <span data-lang="ru">Конфиденциальность</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="ld-stack__row">
+          <div class="ld-stack__meta">
+            <span class="ld-stack__label">
+              <span data-lang="ru">Горячие клавиши</span>
+            </span>
+            <span class="ld-stack__desc">
+              <span data-lang="ru">Right Alt (удержание) / F9 (переключение, настраивается) &middot; Alt + Q перевод выделенного &middot; Alt + W замена на месте</span>
+            </span>
+          </div>
+          <div class="ld-stack__action">
+            <button type="button" class="ld-inline-btn" id="jumpDemoBtn">
+              <span data-lang="ru">Попробовать демо</span>
+              <span aria-hidden="true">&uarr;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BELOW THE FOLD (44rem SINGLE-COLUMN RHYTHM) ============ -->
+  <div class="ld-details">
+    <!-- Stack 1: 4-Column Facts Strip + 2x2 Feature Grid -->
+    <section class="ld-stack" id="features" aria-label="Основные возможности">
+      <div class="ld-facts">
+        <div class="ld-fact">
+          <div class="ld-fact__val">
+            <span data-lang="ru">Бесплатно</span>
+          </div>
+          <div class="ld-fact__label">
+            <span data-lang="ru">Без аккаунта и подписки</span>
+          </div>
+        </div>
+
+        <div class="ld-fact">
+          <div class="ld-fact__val ld-mono-num">
+            <span data-lang="ru">~0,4 с</span>
+          </div>
+          <div class="ld-fact__label">
+            <span data-lang="ru">Потоковая диктовка</span>
+          </div>
+        </div>
+
+        <div class="ld-fact">
+          <div class="ld-fact__val">
+            <span data-lang="ru">14 языков</span>
+          </div>
+          <div class="ld-fact__label">
+            <span data-lang="ru">Перевод голоса и текста</span>
+          </div>
+        </div>
+
+        <div class="ld-fact">
+          <div class="ld-fact__val ld-mono-num"><code lang="en">DPAPI</code></div>
+          <div class="ld-fact__label">
+            <span data-lang="ru">Зашифрованные локальные ключи</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ld-features">
+        <article class="ld-feature">
+          <span class="ld-feature__num" aria-hidden="true">01</span>
+          <h2 class="ld-feature__title">
+            <span data-lang="ru">Живая диктовка и умная редактура<em>.</em></span>
+          </h2>
+          <p class="ld-feature__body">
+            <span data-lang="ru">Дословный ввод (~0,4 с) или умная пунктуация и правка стиля. До 500 локальных правил автозамены слов за 0 мс, автоматические пробелы между предложениями и свой словарь до 1.000 терминов.</span>
+          </p>
+          <div class="ld-feature__tags">
+            <span class="ld-tag"><span data-lang="ru">Дословно</span></span>
+            <span class="ld-tag"><span data-lang="ru">Умная редактура</span></span>
+            <span class="ld-tag"><span data-lang="ru">Правила 0 мс</span></span>
+          </div>
+        </article>
+
+        <article class="ld-feature">
+          <span class="ld-feature__num" aria-hidden="true">02</span>
+          <h2 class="ld-feature__title">
+            <span data-lang="ru">Голосовой перевод и Alt + Q / W<em>.</em></span>
+          </h2>
+          <p class="ld-feature__body">
+            <span data-lang="ru">Говорите естественно и сразу вставляйте текст на любом из 14 языков. Смотрите перевод выделенного текста по <kbd class="ld-kbd">Alt + Q</kbd> во всплывающей карточке или заменяйте на месте по <kbd class="ld-kbd">Alt + W</kbd>.</span>
+          </p>
+          <div class="ld-feature__tags">
+            <span class="ld-tag"><span data-lang="ru">14 языков</span></span>
+            <span class="ld-tag"><kbd lang="en">Alt + Q</kbd></span>
+            <span class="ld-tag"><kbd lang="en">Alt + W</kbd></span>
+          </div>
+        </article>
+
+        <article class="ld-feature">
+          <span class="ld-feature__num" aria-hidden="true">03</span>
+          <h2 class="ld-feature__title">
+            <span data-lang="ru">Пул ключей API и приватность<em>.</em></span>
+          </h2>
+          <p class="ld-feature__body">
+            <span data-lang="ru">Добавьте несколько бесплатных ключей Gemini — при лимите 429 приложение само переключится на резервный ключ или модель. Ключи хранятся только на вашем ПК с шифрованием Windows DPAPI.</span>
+          </p>
+          <div class="ld-feature__tags">
+            <span class="ld-tag"><span data-lang="ru">Резерв при 429</span></span>
+            <span class="ld-tag"><code lang="en">DPAPI</code></span>
+            <span class="ld-tag"><code lang="en">BYOK</code></span>
+          </div>
+        </article>
+
+        <article class="ld-feature">
+          <span class="ld-feature__num" aria-hidden="true">04</span>
+          <h2 class="ld-feature__title">
+            <span data-lang="ru">Игровой режим и защита буфера обмена<em>.</em></span>
+          </h2>
+          <p class="ld-feature__body">
+            <span data-lang="ru">Автоматически ставит работу на паузу в полноэкранных играх. Плавающая капсула не перехватывает фокус, учитывает несколько мониторов и аккуратно вставляет текст, сохраняя историю <kbd class="ld-kbd">Win + V</kbd> и изображения.</span>
+          </p>
+          <div class="ld-feature__tags">
+            <span class="ld-tag"><span data-lang="ru">Игровой режим</span></span>
+            <span class="ld-tag"><span data-lang="ru">Бережёт Win+V</span></span>
+            <span class="ld-tag"><span data-lang="ru">Несколько мониторов</span></span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Stack 2: 3-Tab Interactive UI Showcase (#showcase) -->
+    <section class="ld-stack ld-showcase" id="showcase" aria-label="Превью интерфейса">
+      <div class="ld-showcase__head">
+        <div class="ld-showcase__tabs" role="tablist" aria-label="Экраны превью">
+          <button type="button" class="ld-showcase__tab is-active" role="tab" aria-selected="true" data-showcase="pill">
+            <span class="ld-showcase__tab-num">01</span>
+            <span data-lang="ru">Плавающая капсула</span>
+          </button>
+          <button type="button" class="ld-showcase__tab" role="tab" aria-selected="false" data-showcase="translate">
+            <span class="ld-showcase__tab-num">02</span>
+            <kbd lang="en">Alt + Q &amp; Alt + W</kbd>
+          </button>
+          <button type="button" class="ld-showcase__tab" role="tab" aria-selected="false" data-showcase="pool">
+            <span class="ld-showcase__tab-num">03</span>
+            <span data-lang="ru">Пул API и правила</span>
+          </button>
+        </div>
+        <span class="ld-showcase__badge">
+          <span data-lang="ru">Интерфейс Windows</span>
+        </span>
+      </div>
+
+      <div class="ld-showcase__viewport">
+        <!-- Panel 1: Floating Capsule -->
+        <div class="ld-showcase__panel is-active" data-panel="pill" role="tabpanel">
+          <div class="ld-mock-canvas">
+            <div class="ld-mock-pill-stack">
+              <div class="ld-mock-pill ld-mock-pill--active">
+                <span class="ld-mock-pill__pulse" aria-hidden="true"></span>
+                <div class="ld-mock-pill__wave" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <span class="ld-mock-pill__status">
+                  <span data-lang="ru">Слушаю &middot; Поток</span>
+                </span>
+                <code class="ld-mock-pill__chip" lang="en">TR &rarr; EN</code>
+              </div>
+
+              <div class="ld-mock-pill-row">
+                <div class="ld-mock-pill ld-mock-pill--done">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M5 12.5L9.5 17L19 7.5" stroke="#58d68d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="ld-mock-pill__status">
+                    <span data-lang="ru">Вставлено &middot; 0,4 с</span>
+                  </span>
+                  <code class="ld-mock-pill__meta" lang="en">GitUp &rarr; GitHub</code>
+                </div>
+
+                <div class="ld-mock-pill ld-mock-pill--game">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 6V18M15 6V18" stroke="#8a98a3" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                  <span class="ld-mock-pill__status">
+                    <span data-lang="ru">Игровой режим &middot; Пауза</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="ld-mock-pill-specs">
+                <span class="ld-spec-chip">
+                  <span data-lang="ru">Не перехватывает фокус</span>
+                </span>
+                <span class="ld-spec-chip">
+                  <span data-lang="ru">Масштаб 65%&ndash;120%</span>
+                </span>
+                <span class="ld-spec-chip">
+                  <span data-lang="ru">Несколько мониторов и DPI</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Alt + Q & Alt + W -->
+        <div class="ld-showcase__panel" data-panel="translate" role="tabpanel" hidden>
+          <div class="ld-mock-canvas">
+            <div class="ld-mock-chat-wrap">
+              <div class="ld-mock-chat-line">
+                <code class="ld-mock-chat-author" lang="en">alex</code>
+                <p class="ld-mock-chat-msg">
+                  <mark class="ld-mock-selection" id="mockSelectionText"><code class="ld-mock-sample" lang="tr">Bu akşamki toplantıyı yarın sabaha alabilir miyiz?</code></mark>
+                  <span class="ld-mock-mini-trigger" aria-hidden="true">Q</span>
+                </p>
+              </div>
+
+              <div class="ld-mock-qcard" id="showcaseQCard">
+                <div class="ld-mock-qcard__top">
+                  <button type="button" class="ld-mock-flip-btn" id="mockFlipBtn" aria-label="Поменять направление перевода">
+                    <code id="mockFlipLabel" lang="en">TR &harr; EN</code>
+                  </button>
+                  <kbd class="ld-mock-qcard__hotkey" lang="en">Alt + Q</kbd>
+                </div>
+                <p class="ld-mock-qcard__result" id="mockFlipResult"><span data-lang="ru">Можно перенести сегодняшнюю вечернюю встречу на завтрашнее утро?</span></p>
+                <div class="ld-mock-qcard__actions">
+                  <span class="ld-mock-qcard__btn">
+                    <span data-lang="ru">Копировать</span>
+                  </span>
+                  <span class="ld-mock-qcard__btn ld-mock-qcard__btn--accent">
+                    <span data-lang="ru">Заменить на месте (Alt + W)</span>
+                  </span>
+                  <kbd class="ld-mock-qcard__undo" lang="en">Ctrl + Z</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: API Pool & Rules -->
+        <div class="ld-showcase__panel" data-panel="pool" role="tabpanel" hidden>
+          <div class="ld-mock-canvas">
+            <div class="ld-mock-split">
+              <div class="ld-mock-subcard">
+                <div class="ld-mock-subcard__head">
+                  <span class="ld-mock-subcard__title">
+                    <span data-lang="ru">API Key Pool</span>
+                  </span>
+                  <code class="ld-mock-dpapi-badge" lang="en">DPAPI</code>
+                </div>
+                <ul class="ld-mock-key-list">
+                  <li class="ld-mock-key-row">
+                    <span class="ld-status-dot ld-status-dot--ok" aria-hidden="true"></span>
+                    <code class="ld-mock-key-mask" lang="en">AIzaSy&bull;&bull;&bull;&bull;&bull;&bull;9fK2</code>
+                    <span class="ld-mock-key-state ld-mock-key-state--ok">
+                      <span data-lang="ru">Активен</span>
+                    </span>
+                  </li>
+                  <li class="ld-mock-key-row">
+                    <span class="ld-status-dot ld-status-dot--warn" aria-hidden="true"></span>
+                    <code class="ld-mock-key-mask" lang="en">AIzaSy&bull;&bull;&bull;&bull;&bull;&bull;3mQ8</code>
+                    <span class="ld-mock-key-state ld-mock-key-state--warn">
+                      <span data-lang="ru">429 &middot; Пауза 42 с</span>
+                    </span>
+                  </li>
+                  <li class="ld-mock-key-row">
+                    <span class="ld-status-dot ld-status-dot--idle" aria-hidden="true"></span>
+                    <code class="ld-mock-key-mask" lang="en">AIzaSy&bull;&bull;&bull;&bull;&bull;&bull;7xP4</code>
+                    <span class="ld-mock-key-state">
+                      <span data-lang="ru">В резерве</span>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="ld-mock-subcard">
+                <div class="ld-mock-subcard__head">
+                  <span class="ld-mock-subcard__title">
+                    <span data-lang="ru">Замена слов</span>
+                  </span>
+                  <span class="ld-mock-dpapi-badge">
+                    <span data-lang="ru">0 мс &middot; Локально</span>
+                  </span>
+                </div>
+                <ul class="ld-mock-rule-list">
+                  <li class="ld-mock-rule-row">
+                    <code class="ld-mock-rule-from" lang="en">GitUp, gitap</code>
+                    <span class="ld-mock-rule-arrow" aria-hidden="true">&rarr;</span>
+                    <code class="ld-mock-rule-to" lang="en">GitHub</code>
+                  </li>
+                  <li class="ld-mock-rule-row">
+                    <code class="ld-mock-rule-from" lang="en">Nüitka, nuitga</code>
+                    <span class="ld-mock-rule-arrow" aria-hidden="true">&rarr;</span>
+                    <code class="ld-mock-rule-to" lang="en">Nuitka</code>
+                  </li>
+                  <li class="ld-mock-rule-row">
+                    <code class="ld-mock-rule-from" lang="en">Rampi, renpi</code>
+                    <span class="ld-mock-rule-arrow" aria-hidden="true">&rarr;</span>
+                    <code class="ld-mock-rule-to" lang="en">Ren'Py</code>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ld-showcase__foot">
+        <span data-lang="ru">Интерактивное превью интерфейса &mdash; сразу подстраивается под выбранный цвет акцента.</span>
+      </div>
+    </section>
+
+    <!-- Stack 3: Compact 3-Step Setup + 3 LexiDictate Guide Links -->
+    <section class="ld-stack ld-setup" id="setup" aria-labelledby="setup-heading">
+      <div class="ld-setup__head">
+        <h2 id="setup-heading" class="ld-setup__heading">
+          <span data-lang="ru">Настройка за 30 секунд<em>.</em></span>
+        </h2>
+        <a class="ld-setup__keylink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
+          <span data-lang="ru">Получить бесплатный ключ Gemini</span>
           <span aria-hidden="true">&nearr;</span>
         </a>
       </div>
-      <p class="dl-note r" style="--i:5" data-lang="ru">При первом запуске Windows может показать предупреждение SmartScreen. Это нормально для новых независимых приложений, которые ещё не имеют цифровой подписи. <a href="/ru/install-help/">Почему так и как безопасно продолжить&nbsp;&rarr;</a> <span aria-hidden="true">&middot;</span> <a href="/lexi-dictate/privacy">Конфиденциальность</a></p>
-    </div>
-    <p class="hero__scroll r" style="--i:6" aria-hidden="true">
-      <span data-lang="ru">Прокрутите, чтобы войти в ядро</span>
-    </p>
-  </section>
 
-  <section class="flight" aria-label="Переход">
-    <p class="flight__caption">
-      <span data-lang="ru">Живой голос за 0,5 с <span>—</span> перевод по Alt + Q <span>—</span> 100% бесплатно</span>
-    </p>
-  </section>
-
-  <!-- ============ Overview ============ -->
-  <section class="apps" id="apps" aria-labelledby="apps-title">
-    <header class="apps__head reveal">
-      <p class="eyebrow">
-        <span data-lang="ru">WINDOWS 10 И 11 (64-БИТ)</span>
-      </p>
-      <h2 id="apps-title">
-        <span data-lang="ru">Два инструмента в одном тихом приложении<em>.</em></span>
-      </h2>
-    </header>
-
-    <div class="apps__grid">
-      <article class="app reveal" aria-labelledby="app-1">
-        <div class="app__meta"><span>01</span><span><span data-lang="ru">Голосовой ввод</span></span></div>
-        <h3 id="app-1">
-          <span data-lang="ru">Живая диктовка за доли секунды</span>
-        </h3>
-        <p class="app__lede" data-lang="ru">Удерживайте <code>Right Alt</code>, говорите как обычно и отпустите клавишу. Готовый текст появится прямо у курсора — в браузерах, мессенджерах и редакторах кода.</p>
-        <dl class="spec">
-          <div>
-            <dt><span data-lang="ru">Установщик</span></dt>
-            <dd><code>LexiDictate Setup (.exe)</code></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ru">Скорость</span></dt>
-            <dd><span data-lang="ru">Живая вставка за ~0,5 с + необязательная проверка по полной записи.</span></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ru">Режимы</span></dt>
-            <dd><span data-lang="ru">Умная обработка, дословный режим, голосовые команды, 14 языков.</span></dd>
-          </div>
-        </dl>
-        <div class="app__actions">
-          <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
-            <span data-lang="ru">Скачать установщик</span>
-            <span aria-hidden="true">&nearr;</span>
-          </a>
-          <a class="more" href="#screens">
-            <span data-lang="ru">Наглядный обзор</span>
-            <span aria-hidden="true">&darr;</span>
-          </a>
-          <a class="more" href="https://github.com/lexi-apps/lexi-dictate/releases" target="_blank" rel="noopener">
-            <span data-lang="ru">Что нового</span>
-            <span aria-hidden="true">&nearr;</span>
-          </a>
-        </div>
-      </article>
-
-      <article class="app reveal" aria-labelledby="app-2">
-        <div class="app__meta"><span>02</span><span><span data-lang="ru">Alt + Q &middot; Пул ключей &middot; Игровой режим</span></span></div>
-        <h3 id="app-2">
-          <span data-lang="ru">Перевод выделенного текста и умная защита</span>
-        </h3>
-        <p class="app__lede" data-lang="ru">Выделите текст где угодно — появится маленький значок перевода, либо нажмите <code>Alt + Q</code>. Есть переключение между несколькими ключами при ошибке <code>429</code> и автопауза в игровом режиме.</p>
-        <dl class="spec">
-          <div>
-            <dt><span data-lang="ru">Цена</span></dt>
-            <dd><span data-lang="ru">100% бесплатно. Без рекламы и аккаунта.</span></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ru">Игровой режим</span></dt>
-            <dd><span data-lang="ru">Автоматически ставится на паузу в играх, не мешает программам для скриншотов.</span></dd>
-          </div>
-          <div>
-            <dt><span data-lang="ru">Конфиденциальность</span></dt>
-            <dd><span data-lang="ru">Напрямую в Google AI Studio. Настройки хранятся только локально. <a href="/lexi-dictate/privacy">Читать полную политику конфиденциальности</a></span></dd>
-          </div>
-        </dl>
-        <div class="app__actions">
-          <a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
-            <span data-lang="ru">Получить бесплатный ключ Gemini</span>
-            <span aria-hidden="true">&nearr;</span>
-          </a>
-          <a class="more" href="#inside">
-            <span data-lang="ru">Кратко о характеристиках</span>
-            <span aria-hidden="true">&darr;</span>
-          </a>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <div class="deep">
-
-  <!-- ============ A. Visual Showcase & App Screens ============ -->
-  <section class="sec tr" id="screens" aria-labelledby="tr-title">
-    <div class="wrap">
-      <header class="sec__head reveal">
-        <p class="eyebrow">
-          <span data-lang="ru">01 <span>/</span> НАГЛЯДНЫЙ ОБЗОР <span>/</span> НАЖМИТЕ НА КАРТОЧКУ, ЧТОБЫ УВЕЛИЧИТЬ</span>
-        </p>
-        <h2 id="tr-title">
-          <span data-lang="ru">Посмотрите в действии<em>.</em></span>
-        </h2>
-        <p class="sec__lede" data-lang="ru">Пять коротких снимков показывают, как LexiDictate работает на вашем рабочем столе — без стены текста.</p>
-      </header>
-
-      <!-- Auto-playing looping interactive showcase video (EN / TR) -->
-      <div data-lang="ru"><figure class="promo reveal" style="margin-bottom:32px;"> <video autoplay muted loop playsinline preload="metadata" poster="/lexi-dictate/assets/cards/card-hero-en.png" width="1280" height="720" aria-label="Интерактивное демонстрационное видео LexiDictate, 31 секунда"> <source src="/lexi-dictate/assets/video/lexidictate_demo_en.mp4" type="video/mp4"> </video> <figcaption>Интерактивная демонстрация на 31 секунду — живая диктовка, перевод выделенного текста по Alt + Q, переключение ключей при ошибке 429, игровой режим и темы.</figcaption> </figure></div>
-
-      <!-- Visual Promo Cards (EN) -->
-      <div data-lang="ru"><div class="cards reveal"> <a class="card card--wide" href="/lexi-dictate/assets/cards/card-hero-en.png"> <img src="/lexi-dictate/assets/cards/card-hero-en.png" width="1600" height="900" decoding="async" alt="Говорите где угодно и вставляйте текст за 0,5 секунды с плавающей капсулой LexiDictate"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-translate-en.png"> <img src="/lexi-dictate/assets/cards/card-translate-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="Быстрый перевод выделенного текста: плавающий значок и карточка Alt + Q"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-modes-en.png"> <img src="/lexi-dictate/assets/cards/card-modes-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="Умная обработка, самоисправления, голосовые команды и перевод на 14 языков"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-pool-game-en.png"> <img src="/lexi-dictate/assets/cards/card-pool-game-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="Пул из нескольких ключей API с переключением при ошибке 429 и автопауза игрового режима"> </a> <a class="card" href="/lexi-dictate/assets/cards/card-local-en.png"> <img src="/lexi-dictate/assets/cards/card-local-en.png" width="1600" height="900" loading="lazy" decoding="async" alt="100% бесплатно, прямое подключение к Google AI Studio, обновления с проверкой SHA-256, поддержка DPI на нескольких мониторах"> </a> </div></div>
-
-      <!-- Visual Promo Cards (TR) -->
-
-      <h3 class="label" id="tr-how">
-        <span data-lang="ru">Настройка за 30 секунд</span>
-      </h3>
-      <ol class="steps" data-progress aria-labelledby="tr-how">
-        <li class="step">
-          <span class="step__n" aria-hidden="true">01</span>
-          <h4>
+      <ol class="ld-steps">
+        <li class="ld-step">
+          <span class="ld-step__n" aria-hidden="true">01</span>
+          <h3 class="ld-step__title">
             <span data-lang="ru">Установите и вставьте ключ</span>
-          </h4>
-          <p data-lang="ru">Запустите установщик и вставьте свой бесплатный ключ Google AI Studio в разделе <strong>API Key Pool</strong>.</p>
+          </h3>
+          <p class="ld-step__body">
+            <span data-lang="ru">Запустите установщик Windows и вставьте свой бесплатный ключ Google AI Studio в API Key Pool.</span>
+          </p>
         </li>
-        <li class="step">
-          <span class="step__n" aria-hidden="true">02</span>
-          <h4>
+        <li class="ld-step">
+          <span class="ld-step__n" aria-hidden="true">02</span>
+          <h3 class="ld-step__title">
             <span data-lang="ru">Удерживайте и говорите</span>
-          </h4>
-          <p data-lang="ru">Щёлкните в любое текстовое поле, удерживайте <code>Right Alt</code> (или любую клавишу/кнопку мыши) и говорите как обычно.</p>
+          </h3>
+          <p class="ld-step__body">
+            <span data-lang="ru">Нажмите на любое текстовое поле, удерживайте горячую клавишу (или включите режим без удержания) и говорите естественно.</span>
+          </p>
         </li>
-        <li class="step">
-          <span class="step__n" aria-hidden="true">03</span>
-          <h4>
-            <span data-lang="ru">Отпустите — готово</span>
-          </h4>
-          <p data-lang="ru">Готовый текст появится у курсора примерно за 0,5 с. Или выделите любой текст и нажмите <code>Alt + Q</code> для перевода.</p>
+        <li class="ld-step">
+          <span class="ld-step__n" aria-hidden="true">03</span>
+          <h3 class="ld-step__title">
+            <span data-lang="ru">Отпустите &mdash; готово</span>
+          </h3>
+          <p class="ld-step__body">
+            <span data-lang="ru">Чистый текст появляется под курсором за ~0,4 с. Выделите любой текст и нажмите <kbd class="ld-kbd">Alt + Q</kbd> или <kbd class="ld-kbd">Alt + W</kbd> для перевода.</span>
+          </p>
         </li>
       </ol>
 
-      <h3 class="label" id="tr-screens">
-        <span data-lang="ru">Внутри приложения</span>
-      </h3>
-      <div class="viewer reveal" data-viewer>
-        <div class="viewer__tabs" role="tablist" aria-labelledby="tr-screens">
-          <button type="button" role="tab" id="shot-tab-1" aria-controls="shot-1" aria-selected="true">
-            <span>01</span>
-            <b data-lang="ru" style="font-weight:inherit">Плавающая капсула</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-2" aria-controls="shot-2" aria-selected="false" tabindex="-1">
-            <span>02</span>
-            <b data-lang="ru" style="font-weight:inherit">Общие</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-3" aria-controls="shot-3" aria-selected="false" tabindex="-1">
-            <span>03</span>
-            <b data-lang="ru" style="font-weight:inherit">Пул API</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-4" aria-controls="shot-4" aria-selected="false" tabindex="-1">
-            <span>04</span>
-            <b data-lang="ru" style="font-weight:inherit">Сочетания клавиш и игры</b>
-          </button>
-          <button type="button" role="tab" id="shot-tab-5" aria-controls="shot-5" aria-selected="false" tabindex="-1">
-            <span>05</span>
-            <b data-lang="ru" style="font-weight:inherit">О программе и обновления</b>
-          </button>
-        </div>
-        <div class="viewer__frame frame">
-          <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
-          <figure class="shot is-on" id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1">
-            <img src="/lexi-dictate/assets/screenshots/popup-states.png" width="1200" height="800" decoding="async" alt="Плавающее окно LexiDictate и состояния перевода выделенного текста">
-            <figcaption>
-              <span><span data-lang="ru">Рис. 01 / 05</span></span>
-              <b data-lang="ru" style="font-weight:inherit">Плавающая капсула 65%–120%, уведомление об ошибке с кнопкой «Повторить», значок перевода выделенного текста и карточка Alt + Q.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2">
-            <img src="/lexi-dictate/assets/screenshots/general.png" width="1200" height="800" loading="lazy" decoding="async" alt="Окно общих настроек LexiDictate">
-            <figcaption>
-              <span><span data-lang="ru">Рис. 02 / 05</span></span>
-              <b data-lang="ru" style="font-weight:inherit">Микрофон, размер всплывающего окна, подсказки по языкам, голосовые команды и перевод выделенного текста.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3">
-            <img src="/lexi-dictate/assets/screenshots/api-pool.png" width="1200" height="800" loading="lazy" decoding="async" alt="Пул ключей API и пресеты моделей LexiDictate">
-            <figcaption>
-              <span><span data-lang="ru">Рис. 03 / 05</span></span>
-              <b data-lang="ru" style="font-weight:inherit">Ротация нескольких ключей при ошибке 429, подобранные модели Gemini Live и Flash и словарь + Tech Pack (30).</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="shot-tab-4">
-            <img src="/lexi-dictate/assets/screenshots/shortcuts.png" width="1200" height="800" loading="lazy" decoding="async" alt="Сочетания клавиш и игровой режим LexiDictate">
-            <figcaption>
-              <span><span data-lang="ru">Рис. 04 / 05</span></span>
-              <b data-lang="ru" style="font-weight:inherit">Привязка клавиши или кнопки мыши в один клик, защита турецкой раскладки AltGr и автопауза игрового режима.</b>
-            </figcaption>
-          </figure>
-          <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="shot-tab-5">
-            <img src="/lexi-dictate/assets/screenshots/about.png" width="1200" height="800" loading="lazy" decoding="async" alt="Раздел «О программе» и обновления LexiDictate">
-            <figcaption>
-              <span><span data-lang="ru">Рис. 05 / 05</span></span>
-              <b data-lang="ru" style="font-weight:inherit">Тихое обновление с проверкой SHA-256 (при сбое установка отменяется) и отправка отчётов об ошибках с удалением личных данных.</b>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <h3 class="label" id="inside">
-        <span data-lang="ru">Кратко о характеристиках</span>
-      </h3>
-      <dl class="index reveal" aria-labelledby="inside">
-        <div>
-          <dt><span data-lang="ru">Модели</span></dt>
-          <dd>
-            <span data-lang="ru">Потоковая диктовка Gemini Live, быстрая обработка Flash и перевод на 14 языков.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Экраны</span></dt>
-          <dd>
-            <span data-lang="ru">Точное размещение по каждому монитору (<code>HMONITOR</code>) при разном DPI и капсула <code>65%–120%</code>.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Команды</span></dt>
-          <dd>
-            <span data-lang="ru"><code>new line</code>, <code>new paragraph</code>, <code>undo dictation</code>, <code>press enter</code>, <code>select all</code> (TR и EN).</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Восстановление</span></dt>
-          <dd>
-            <span data-lang="ru">Повтор в один клик только из оперативной памяти (лимит 15 МБ, автоочистка через 10 мин).</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Безопасность</span></dt>
-          <dd>
-            <span data-lang="ru">Безопасно для турецкой раскладки <code>AltGr</code>, для <code>Win+V</code> и буфера с изображениями; автопауза игрового режима.</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Обновления</span></dt>
-          <dd>
-            <span data-lang="ru">Тихое обновление с проверкой SHA-256 и локальные отчёты об ошибках без личных данных.</span>
-          </dd>
-        </div>
-      </dl>
-
-      <h3 class="label" id="sysreq">
-        <span data-lang="ru">Системные требования</span>
-      </h3>
-      <dl class="index reveal" aria-labelledby="sysreq">
-        <div>
-          <dt><span data-lang="ru">Операционная система</span></dt>
-          <dd><span data-lang="ru">Windows 10 или 11, 64-бит.</span></dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Интернет</span></dt>
-          <dd><span data-lang="ru">Обязательно. Распознавание речи и перевод выполняет Google AI Studio (Gemini).</span></dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">API-ключ</span></dt>
-          <dd><span data-lang="ru">Ваш собственный ключ Google AI Studio API.</span></dd>
-        </div>
-        <div>
-          <dt><span data-lang="ru">Микрофон</span></dt>
-          <dd><span data-lang="ru">Работающий микрофон для голосового ввода.</span></dd>
-        </div>
-      </dl>
-
-      <p class="sec__cta reveal">
-        <a class="btn btn--solid" href="https://github.com/lexi-apps/lexi-dictate/releases/latest" rel="noopener">
-          <span data-lang="ru">Скачать на GitHub</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-        <a class="btn" href="/ru/windows-voice-typing-guide/">
-          <span data-lang="ru">Руководство по голосовому вводу в Windows</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
-        <a class="btn" href="/ru/translate-anywhere-windows-guide/">
-          <span data-lang="ru">Перевод везде (Alt + Q / W)</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
-        <a class="btn" href="/ru/voice-dictation-comparison/">
-          <span data-lang="ru">Сравнение с Wispr Flow и Win + H</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
-      </p>
-    </div>
-  </section>
-
-  <!-- ============ B. Support & Contact ============ -->
-  <section class="sec plans" id="support" aria-labelledby="support-title">
-    <div class="wrap">
-      <header class="sec__head reveal">
-        <p class="eyebrow">
-          <span data-lang="ru">02 <span>/</span> ПОДДЕРЖКА И КОНТАКТЫ</span>
+      <div class="ld-guides">
+        <p class="ld-guides__label">
+          <span data-lang="ru">Руководства и сравнения</span>
         </p>
-        <h2 id="support-title">
-          <span data-lang="ru">Бесплатно — благодаря вашей поддержке<em>.</em></span>
-        </h2>
-      </header>
-
-      <div class="plans__foot reveal" style="margin-top:0">
-        <ul class="notes">
-          <li><span data-lang="ru">100% бесплатно — без подписок, рекламы и серверов-посредников.</span></li>
-          <li><span data-lang="ru">Нравится LexiDictate? Поддержите дальнейшие обновления на Buy Me a Coffee или Patreon.</span></li>
-          <li><span data-lang="ru">Вопросы или ошибки: <code>lexiapps@protonmail.com</code> или <strong>О программе → Сообщить о проблеме</strong>.</span></li>
-        </ul>
-        <div class="plans__actions">
-          <a class="btn btn--solid" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener"><span lang="en">Buy Me a Coffee</span> <span aria-hidden="true">&nearr;</span></a>
-          <a class="btn" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener"><span lang="en">Patreon</span> <span aria-hidden="true">&nearr;</span></a>
-          <a class="btn" href="mailto:lexiapps@protonmail.com"><span lang="en">lexiapps@protonmail.com</span> <span aria-hidden="true">&nearr;</span></a>
+        <div class="ld-guides__list">
+          <a class="ld-guide-link" href="/ru/windows-voice-typing-guide/">
+            <span><span data-lang="ru">Голосовой ввод Windows</span></span>
+            <span class="ld-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="ld-guide-link" href="/ru/translate-anywhere-windows-guide/">
+            <span><span data-lang="ru">Перевод везде (Alt+Q/W)</span></span>
+            <span class="ld-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="ld-guide-link" href="/ru/voice-dictation-comparison/">
+            <span><span data-lang="ru">Сравнение голосового ввода</span></span>
+            <span class="ld-guide-link__arrow" aria-hidden="true">&rarr;</span>
+          </a>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============ C. FAQ ============ -->
-  <section class="sec faq" id="faq" aria-labelledby="faq-title">
-    <div class="wrap faq__grid">
-      <header class="sec__head reveal">
-        <p class="eyebrow">
-          <span data-lang="ru">FAQ <span>/</span> LEXIDICTATE</span>
-        </p>
-        <h2 id="faq-title">
-          <span data-lang="ru">Короткие ответы<em>.</em></span>
-        </h2>
-      </header>
-      <div class="faq__list reveal">
-        <details>
-          <summary><span data-lang="ru">LexiDictate правда бесплатен?</span></summary>
-          <p data-lang="ru">Да — это 100% бесплатная программа: без рекламы, аккаунтов и платных тарифов. Нужен лишь ваш собственный бесплатный ключ Google AI Studio.</p>
-        </details>
-        <details>
-          <summary><span data-lang="ru">Расходует ли перевод выделенного текста квоту автоматически?</span></summary>
-          <p data-lang="ru">Нет. Пока вы выделяете текст, запросы к API не отправляются — только после щелчка по значку или нажатия <code>Alt + Q</code>; последние 20 переводов хранятся в оперативной памяти.</p>
-        </details>
-        <details>
-          <summary><span data-lang="ru">Мешает ли он играм или турецкой клавише AltGr?</span></summary>
-          <p data-lang="ru">Нет. Игровой режим автоматически приостанавливает горячие клавиши и активную диктовку в полноэкранных, безрамочных и оконных играх, а <code>AltGr + Q</code> (<code>@</code>) передаётся без помех.</p>
-        </details>
-        <details>
-          <summary><span data-lang="ru">Загружает ли LexiDictate мою историю или ключи?</span></summary>
-          <p data-lang="ru">Никогда. Звук уходит напрямую в Google AI Studio только пока вы удерживаете клавишу; всё остальное хранится локально в <code>%APPDATA%\LexiDictate</code>. <a href="/lexi-dictate/privacy">Читать полную политику конфиденциальности</a>.</p>
-        </details>
-        <details>
-          <summary><span data-lang="ru">Можно ли перевести текст, уже набранный в поле чата, прямо на месте?</span></summary>
-          <p data-lang="ru">Да. Нажмите <code>Alt + W</code> в любом редактируемом поле чата или ввода, чтобы перевести выделенный фрагмент — либо всё компактное поле целиком, если ничего не выделено (до 1,500 символов), — и сразу заменить текст на месте. Целевой язык (по умолчанию английский) задаётся отдельно от перевода при чтении по <code>Alt + Q</code>, а сочетание <code>Ctrl + Z</code> возвращает исходный текст. <a href="/ru/windows-voice-typing-guide/">Читать полное руководство по голосовому вводу в Windows</a>.</p>
-        </details>
+    <!-- Stack 4: Support / Donate Card (#support) -->
+    <section class="ld-stack ld-support" id="support" aria-labelledby="support-title">
+      <div class="ld-stack__row ld-support__body">
+        <div class="ld-support__copy">
+          <h2 id="support-title" class="ld-support__title">
+            <span data-lang="ru">Поддержать разработку<em>.</em></span>
+          </h2>
+          <p class="ld-support__desc">
+            <span data-lang="ru">LexiDictate полностью бесплатен, не содержит рекламы и развивается независимо. Если он помогает вам каждый день, вы можете угостить автора кофе или зайти в Discord, чтобы поделиться отзывом.</span>
+          </p>
+        </div>
+        <div class="ld-support__actions">
+          <a class="sup-btn sup-btn--bmac" href="https://buymeacoffee.com/lexiapps" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8h15zm1 6a2 2 0 0 0 0-4h-1v4h1zM6 3h2v3H6V3zm4 0h2v3h-2V3zm4 0h2v3h-2V3z"/></svg>
+            <span lang="en">Buy Me a Coffee</span>
+          </a>
+          <a class="sup-btn sup-btn--patreon" href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.386 2c-3.974 0-7.2 3.226-7.2 7.2s3.226 7.2 7.2 7.2 7.2-3.226 7.2-7.2-3.226-7.2-7.2-7.2zM1.414 2v20h3.52V2h-3.52z"/></svg>
+            <span lang="en">Patreon</span>
+          </a>
+          <a class="sup-btn sup-btn--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+            <span lang="en">Discord</span>
+          </a>
+          <a class="ld-support__mail" href="mailto:lexiapps@protonmail.com">
+            <code lang="en">lexiapps@protonmail.com</code>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
+    <!-- Stack 5: 6-Item FAQ Accordion (#faq) -->
+    <section class="ld-stack ld-faq" id="faq" aria-labelledby="faq-title">
+      <div class="ld-faq__header">
+        <h2 id="faq-title" class="ld-faq__heading">
+          <span data-lang="ru">Вопросы<em>.</em></span>
+        </h2>
+      </div>
+
+      <details class="ld-faq__item">
+        <summary class="ld-faq__q">
+          <span>
+            <span data-lang="ru">LexiDictate правда бесплатен?</span>
+          </span>
+          <span class="ld-faq__plus" aria-hidden="true"></span>
+        </summary>
+        <div class="ld-faq__a">
+          <p data-lang="ru">Да. Приложение полностью бесплатно: без подписок, регистрации и платных функций. Оно работает с вашим бесплатным ключом Gemini API из Google AI Studio.</p>
+        </div>
+      </details>
+
+      <details class="ld-faq__item">
+        <summary class="ld-faq__q">
+          <span>
+            <span data-lang="ru">Куда отправляются мой голос и данные?</span>
+          </span>
+          <span class="ld-faq__plus" aria-hidden="true"></span>
+        </summary>
+        <div class="ld-faq__a">
+          <p data-lang="ru">Аудио и текст отправляются напрямую с вашего ПК в Google Gemini по вашему ключу &mdash; без промежуточных серверов Lexi Apps и трекинга. Ключи API хранятся строго на вашем ПК с шифрованием Windows DPAPI. <a href="/lexi-dictate/privacy">Прочитать политику конфиденциальности</a>.</p>
+        </div>
+      </details>
+
+      <details class="ld-faq__item">
+        <summary class="ld-faq__q">
+          <span>
+            <span data-lang="ru">В чём разница между Alt + Q и Alt + W?</span>
+          </span>
+          <span class="ld-faq__plus" aria-hidden="true"></span>
+        </summary>
+        <div class="ld-faq__a">
+          <p data-lang="ru"><code>Alt + Q</code> переводит выделенный текст во всплывающей карточке без перехвата фокуса, чтобы вы могли прочитать, скопировать или заменить его в один клик. <code>Alt + W</code> переводит выделенный текст (или всё компактное поле чата, до 1.500 символов) и сразу заменяет его на месте &mdash; с мгновенной отменой по <code>Ctrl + Z</code>.</p>
+        </div>
+      </details>
+
+      <details class="ld-faq__item">
+        <summary class="ld-faq__q">
+          <span>
+            <span data-lang="ru">Что произойдёт, если бесплатная квота Gemini API закончится?</span>
+          </span>
+          <span class="ld-faq__plus" aria-hidden="true"></span>
+        </summary>
+        <div class="ld-faq__a">
+          <p data-lang="ru">В API Key Pool можно добавить несколько бесплатных ключей. Когда один ключ упирается в лимит 429, LexiDictate временно ставит его на паузу и автоматически переключается на следующий резервный ключ или запасную модель, не прерывая работу.</p>
+        </div>
+      </details>
+
+      <details class="ld-faq__item">
+        <summary class="ld-faq__q">
+          <span>
+            <span data-lang="ru">Не сработает ли приложение случайно во время игры?</span>
+          </span>
+          <span class="ld-faq__plus" aria-hidden="true"></span>
+        </summary>
+        <div class="ld-faq__a">
+          <p data-lang="ru">Нет. Игровой режим автоматически определяет полноэкранные игры и ставит на паузу диктовку и всплывающие окна, а турецкое сочетание <code>AltGr + Q</code> (<code>@</code>) проходит без помех. Вы также можете добавить нужные программы в исключения или поставить паузу из системного трея в любой момент.</p>
+        </div>
+      </details>
+
+      <details class="ld-faq__item">
+        <summary class="ld-faq__q">
+          <span>
+            <span data-lang="ru">Что делать, если появится предупреждение Windows SmartScreen?</span>
+          </span>
+          <span class="ld-faq__plus" aria-hidden="true"></span>
+        </summary>
+        <div class="ld-faq__a">
+          <p data-lang="ru">Независимые бесплатные установщики для Windows не имеют платного сертификата подписи кода, поэтому при первом запуске Windows может показать окно SmartScreen. Нажмите &laquo;Подробнее&raquo;, затем &laquo;Выполнить в любом случае&raquo;; при желании можно сверить контрольную сумму SHA-256 в GitHub Releases. <a href="/ru/install-help/">Пошаговая помощь по установке</a>.</p>
+        </div>
+      </details>
+    </section>
   </div>
 </main>
 
@@ -879,7 +1106,7 @@
         <a href="/ru/">
           <span class="final__n">02</span>
           <span class="final__name"><span data-lang="ru">LEXI APPS — ВСЕ ИНСТРУМЕНТЫ</span></span>
-          <span class="final__meta" lang="en">Game Translator &middot; Download Manager &middot; LexiDictate</span>
+          <span class="final__meta" lang="en">Lexi Game Translator &middot; Lexi Download Manager &middot; LexiDictate</span>
           <span class="final__go"><span data-lang="ru">Главный сайт</span> <span aria-hidden="true">&rarr;</span></span>
         </a>
       </li>
@@ -902,8 +1129,8 @@
     <ul>
       <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
       <li><a href="/ru/download/"><span data-lang="ru">Скачать</span></a></li>
-      <li><a href="/ru/lexi-game-translator/" target="_blank" rel="noopener">Game Translator</a></li>
-      <li><a href="/ru/lexi-download-manager/" target="_blank" rel="noopener">Download Manager</a></li>
+      <li><a href="/ru/lexi-game-translator/" target="_blank" rel="noopener" lang="en">Lexi Game Translator</a></li>
+      <li><a href="/ru/lexi-download-manager/" target="_blank" rel="noopener" lang="en">Lexi Download Manager</a></li>
       <li><a href="/lexi-dictate/privacy"><span data-lang="ru">Политика конфиденциальности</span></a></li>
       <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
       <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
@@ -918,8 +1145,20 @@
 </footer>
 
 <div hidden>
-<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+<span data-msg="hint-idle"><span data-lang="ru">Нажмите, чтобы услышать и запустить демо</span></span>
+<span data-msg="hint-playing"><span data-lang="ru">Воспроизведение демо&hellip;</span></span>
+<span data-msg="hint-replay"><span data-lang="ru">Нажмите, чтобы повторить демо</span></span>
+<span data-msg="sound-mute"><span data-lang="ru">Выключить голос и звук Lexi</span></span>
+<span data-msg="sound-unmute"><span data-lang="ru">Включить голос и звук Lexi</span></span>
+<span data-msg="sound-on"><span data-lang="ru">Звук включён</span></span>
+<span data-msg="sound-off"><span data-lang="ru">Звук выключен</span></span>
+<span data-msg="announce-dictate-start"><span data-lang="ru">Воспроизводится демо режима Живая диктовка.</span></span>
+<span data-msg="announce-dictate-done"><span data-lang="ru">Демо режима Живая диктовка завершено.</span></span>
+<span data-msg="announce-voice-start"><span data-lang="ru">Воспроизводится демо режима Голосовой перевод.</span></span>
+<span data-msg="announce-voice-done"><span data-lang="ru">Демо режима Голосовой перевод завершено.</span></span>
+<span data-msg="announce-instant-start"><span data-lang="ru">Воспроизводится демо мгновенного перевода по Alt + Q и Alt + W.</span></span>
+<span data-msg="announce-instant-done"><span data-lang="ru">Демо Alt + Q и Alt + W завершено.</span></span>
 </div>
-<script type="module" src="/main.js"></script>
+<script type="module" src="/lexi-dictate/page.js"></script>
 </body>
 </html>

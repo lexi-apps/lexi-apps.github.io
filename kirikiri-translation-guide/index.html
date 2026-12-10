@@ -93,7 +93,7 @@
       "mainEntityOfPage": "https://lexiapps.dev/kirikiri-translation-guide/",
       "image": "https://lexiapps.dev/img/translator/share.png",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-10",
       "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
       "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
       "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
@@ -112,6 +112,7 @@
         { "@type": "Question", "name": "Is Lexi Game Translator free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Basic tier is free forever, needs no account or sign-in, and includes the keyless built-in Google and Microsoft Edge chain (plus Bing and Yandex with your own key) as well as Free Standard AI with your own API key or local models (Ollama, LM Studio, llama.cpp). Optional Lexi Pro ($19.99 one-time Lifetime or $6/month on Patreon) unlocks the Optimized AI Studio Engine, hands-free HD Live Screen OCR, and full batch Image Studio, with a one-time 3-day free Pro trial per computer." } },
         { "@type": "Question", "name": "Which KiriKiri games work?", "acceptedAnswer": { "@type": "Answer", "text": "KiriKiri / KAG3 visual novels with loose .ks scenario files or unencrypted .xp3 archives (including patch*.xp3 and update*.xp3). Lexi translates dialogue lines, [link] choices and text=\"...\" attributes; standalone 【Speaker】 lines are used as speaker context (only inline 【Speaker】 prefixes on dialogue lines are translated), and System.title is read only to display the game name in the app." } },
         { "@type": "Question", "name": "What if the .xp3 archive is encrypted?", "acceptedAnswer": { "@type": "Answer", "text": "Commercial KiriKiri / KiriKiriZ titles often encrypt their .xp3 files with game-specific plugins. Lexi never tries to break encryption; encrypted entries are skipped safely. For encrypted KiriKiri games, use Tools -> Live Screen OCR (or Clipboard Bridge with a text hooker) to translate live without touching game files." } },
+        { "@type": "Question", "name": "How do I find the decryption key for a KiriKiri game?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi Game Translator does not use decryption keys. Encrypted KiriKiri games use a game-specific key or method, and this guide does not explain how to extract it or get around the protection. Lexi translates unencrypted .xp3 archives and loose .ks files directly and skips encrypted entries without changing them. For encrypted games it offers Live Screen OCR and Clipboard Bridge, which translate from the screen or the clipboard without touching the game files." } },
         { "@type": "Question", "name": "My KiriKiri game uses Shift-JIS. Will accented letters or Turkish/Cyrillic break?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi reads Shift-JIS (cp932), UTF-8 and UTF-16LE/BE scripts cleanly. If a Shift-JIS .ks file cannot store your target language's characters (such as ğ, ş, ı or Cyrillic), Lexi automatically saves that script as UTF-16LE with BOM — an encoding KiriKiri natively supports." } },
         { "@type": "Question", "name": "Does Lexi keep KAG3 tags like [l], [r] and @commands intact?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every inline [tag ...] and @command line stays untouched, and escaped [[ literal brackets are preserved. If a translated line loses any tag, Lexi refuses to write that broken line." } },
         { "@type": "Question", "name": "Does Lexi back up my original .xp3 and .ks files?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Before modifying any .ks file or .xp3 archive, Lexi copies the original into a backup folder inside the game directory and automatically locks your first backup. Restore in Backups and memory returns the game to its original state." } },
@@ -448,6 +449,7 @@
             <a href="#before"><span data-lang="en">Before you start</span></a>
             <a href="#steps"><span data-lang="en">Step by step</span></a>
             <a href="#encoding"><span data-lang="en">Encoding &amp; .xp3</span></a>
+            <a href="#encrypted"><span data-lang="en">Encrypted XP3</span></a>
             <a href="#tips"><span data-lang="en">Tips</span></a>
             <a href="#faq"><span data-lang="en">FAQ</span></a>
           </nav>
@@ -559,6 +561,20 @@ Did you hear that sound?<span class="t">[l][r]</span>
           <p data-lang="en"><strong>What if the <code>.xp3</code> is encrypted?</strong> Many commercial KiriKiri / KiriKiriZ games encrypt their <code>.xp3</code> entries with custom DLL plugins. Lexi detects encrypted entries and skips them safely instead of breaking the game. For those titles, open <a href="/live-ocr-image-studio-guide/">Tools → Live Screen OCR</a> (transparent overlay right over the dialogue box) or use the built-in <strong>Clipboard Bridge</strong> alongside a text hooker.</p>
         </section>
 
+        <!-- 4b. Encrypted XP3 and decryption keys -->
+        <section class="g-block g-prose" aria-labelledby="encrypted">
+          <h2 id="encrypted"><span data-lang="en">Encrypted KiriKiri (XP3) games and decryption keys</span></h2>
+          <p data-lang="en">An <code>.xp3</code> file is KiriKiri's archive: it holds the scenario scripts (<code>.ks</code>), images and sounds. Many commercial games scramble the entries inside it with a game-specific plugin, so ordinary archive tools cannot read them. The "decryption key" people look for is the game-specific key or method that undoes this. It differs from game to game; there is no universal key.</p>
+          <p data-lang="en">What <strong>Lexi Game Translator</strong> does with these archives:</p>
+          <ul class="notes">
+            <li><span data-lang="en"><strong>Unencrypted archives and loose files:</strong> <code>data.xp3</code>, <code>patch.xp3</code>, <code>update*.xp3</code> and plain <code>.ks</code> files in the game folder are read and translated directly.</span></li>
+            <li><span data-lang="en"><strong>Entries only marked as protected:</strong> Lexi does not reject them straight away. It first tries to open them normally and checks them with Adler-32; if that works, they are translated like any other entry.</span></li>
+            <li><span data-lang="en"><strong>Really encrypted entries:</strong> they are skipped, and when Lexi writes the archive they are kept byte for byte. If no text can be read because of this, Lexi tells you that the archive contains encrypted entries.</span></li>
+            <li><span data-lang="en"><strong>No keys:</strong> Lexi does not ask for, look for or use decryption keys, and it does not try to break the encryption.</span></li>
+          </ul>
+          <p style="margin-top:18px;" data-lang="en"><strong>The fallback for encrypted games:</strong> <a href="/live-ocr-image-studio-guide/">Live Screen OCR</a> reads the text from the game window and shows the translation in a transparent overlay, and <strong>Clipboard Bridge</strong> translates text that a text hooker copies to the clipboard. Scanning a single frame and Clipboard Bridge are free in Basic; hands-free continuous watching is part of Lexi Pro. Neither changes the game files. This guide does not cover extracting decryption keys or getting around a game's protection.</p>
+        </section>
+
         <!-- 5. Tips -->
         <section class="g-block" aria-labelledby="tips">
           <h2 id="tips"><span data-lang="en">Practical tips for KiriKiri visual novels</span></h2>
@@ -604,6 +620,10 @@ Did you hear that sound?<span class="t">[l][r]</span>
           <details>
             <summary><span data-lang="en">What if the .xp3 archive is encrypted?</span></summary>
             <p data-lang="en">Commercial KiriKiri / KiriKiriZ titles often encrypt their <code>.xp3</code> files with game-specific plugins. Lexi never tries to break encryption; encrypted entries are skipped safely. For encrypted KiriKiri games, use <strong>Tools → Live Screen OCR</strong> (or Clipboard Bridge with a text hooker) to translate live without touching game files.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">How do I find the decryption key for a KiriKiri game?</span></summary>
+            <p data-lang="en">Lexi Game Translator does not use decryption keys. Encrypted KiriKiri games use a game-specific key or method, and this guide does not explain how to extract it or get around the protection. Lexi translates unencrypted .xp3 archives and loose .ks files directly and skips encrypted entries without changing them. For encrypted games it offers Live Screen OCR and Clipboard Bridge, which translate from the screen or the clipboard without touching the game files.</p>
           </details>
           <details>
             <summary><span data-lang="en">My KiriKiri game uses Shift-JIS. Will accented letters or Turkish/Cyrillic break?</span></summary>
