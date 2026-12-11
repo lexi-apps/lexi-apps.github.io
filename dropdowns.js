@@ -241,6 +241,7 @@ export function setupDropdowns() {
     const set = (open) => {
       if (open) ddList.forEach((o) => { if (o.dd !== dd) o.set(false); });
       dd.classList.toggle('is-open', open);
+      if (!open) { hoverOpened = false; clearTimeout(hoverTimer); }
       btn.setAttribute('aria-expanded', String(open || isCompact()));
       if (open) keepInView();
     };
@@ -271,7 +272,30 @@ export function setupDropdowns() {
       const list = items();
       if (list.length) list[last ? list.length - 1 : 0].focus();
     };
-    btn.addEventListener('click', () => { if (!isCompact()) set(!dd.classList.contains('is-open')); });
+    // hover (real mouse only, never touch / compact): open on enter, close shortly after leaving
+    const hoverMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let hoverOpened = false;
+    let hoverTimer = 0;
+    const hoverOK = (e) => e.pointerType === 'mouse' && hoverMQ.matches && !isCompact();
+    dd.addEventListener('pointerenter', (e) => {
+      if (!hoverOK(e)) return;
+      clearTimeout(hoverTimer);
+      if (!dd.classList.contains('is-open')) { set(true); hoverOpened = true; }
+    });
+    dd.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      if (!hoverOpened) return;
+      hoverTimer = setTimeout(() => {
+        hoverTimer = 0;
+        if (hoverOpened && !dd.matches(':hover')) { hoverOpened = false; set(false); }
+      }, 180);
+    });
+    btn.addEventListener('click', () => {
+      if (isCompact()) return;
+      if (hoverOpened && dd.classList.contains('is-open')) return; // hover-opened: a click keeps it open (it still closes when the pointer leaves)
+      set(!dd.classList.contains('is-open'));
+    });
     btn.addEventListener('keydown', (e) => {
       if (isCompact()) return;
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAndFocus(false); }
