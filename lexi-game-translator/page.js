@@ -226,12 +226,23 @@ function setupCompare() {
     });
 
     // Silently preload other compare scenes after load for instant tab switching.
-    window.addEventListener('load', () => {
+    // Only when the slider is close to the viewport (saves ~1 MB on first load).
+    const preloadScenes = () => {
       Object.values(COMPARE_SCENES).forEach((sc) => {
         const a = new Image(); a.src = sc.before;
         const b = new Image(); b.src = sc.after;
       });
-    });
+    };
+    if ('IntersectionObserver' in window) {
+      const preIo = new IntersectionObserver((entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        preIo.disconnect();
+        preloadScenes();
+      }, { rootMargin: '600px 0px' });
+      preIo.observe(wrap);
+    } else {
+      window.addEventListener('load', preloadScenes);
+    }
 
     // Subtle 1-time hint animation (50 -> 36 -> 62 -> 50) when entering viewport.
     if (!reduced && 'IntersectionObserver' in window) {

@@ -319,7 +319,9 @@ function setupAnchors() {
       if (!target || !lenis) return;
       e.preventDefault();
       const far = Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 1.5;
-      lenis.scrollTo(target, { duration: far ? 2.2 : 1.3 });
+      // keep the target below the fixed header / section strip (same offset as CSS scroll-padding-top)
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      lenis.scrollTo(target, { offset: -pad, duration: far ? 2.2 : 1.3 });
       target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     });
