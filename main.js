@@ -481,11 +481,32 @@ function setupPromoVideo() {
   });
 }
 
+/* Sessiz demo videolari (video[data-lazy-autoplay]): ekrana yaklasinca yuklenir ve oynar,
+   ekrandan cikinca durur. Hareket azaltma tercihi varsa oynatmaz, kontroller kalir. */
+function setupLazyVideos() {
+  const vids = $$('video[data-lazy-autoplay]');
+  if (!vids.length || reduced || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const v = e.target;
+      if (e.isIntersecting) {
+        v.removeAttribute('controls');
+        const p = v.play();
+        if (p && p.catch) p.catch(() => { v.controls = true; });
+      } else if (!v.paused) {
+        v.pause();
+      }
+    });
+  }, { rootMargin: '200px 0px', threshold: 0.15 });
+  vids.forEach((v) => { v.muted = true; io.observe(v); });
+}
+
 /* Sayfaya ozel kancalar: bir urun sayfasi kendi page.js dosyasinda (main.js'den once yuklenir)
    window.__lexiPage = { setupPromoVideo, setupExtras } tanimlayabilir. */
 const page = window.__lexiPage || {};
 
 setupLightbox();
+setupLazyVideos();
 (page.setupPromoVideo || setupPromoVideo)();
 if (page.setupExtras) page.setupExtras();
 
