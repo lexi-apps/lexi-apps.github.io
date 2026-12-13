@@ -157,6 +157,58 @@ export function rewriteDownloadLinks() {
   return n;
 }
 
+// "Show all features" under long lists: <button data-show-all aria-controls="LIST-ID" aria-expanded="false">.
+// The list (#LIST-ID, class is-collapsed) hides its [data-more] items with CSS only while <html class="js">,
+// so without JS every item stays visible. One handler for every button on the page (home, /store/, product pages).
+// A #link to an item inside a collapsed list opens the list first (on load and on hashchange).
+export function setupShowAll() {
+  const btns = Array.from(document.querySelectorAll('[data-show-all][aria-controls]'));
+  if (!btns.length) return;
+  const listOf = (btn) => document.getElementById(btn.getAttribute('aria-controls'));
+  // the fixed header (and section strip) covers the top of the window: land just below it
+  const topInset = () => {
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    if (pad > 0) return pad;
+    const bar = document.querySelector('.top');
+    return (bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 12;
+  };
+  const scrollToEl = (el) => window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - topInset() });
+  const setOpen = (btn, open) => {
+    const list = listOf(btn);
+    if (!list) return;
+    list.classList.toggle('is-collapsed', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // the page height changed: let the scroll-driven scene (main.js) measure again
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+  };
+  btns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      setOpen(btn, open);
+      if (open) return;
+      // collapsing can move the button out of view: bring the top of the list back instead
+      const r = btn.getBoundingClientRect();
+      if (r.top < topInset() || r.bottom > window.innerHeight) {
+        const list = listOf(btn);
+        if (list) scrollToEl(list.closest('table') || list);
+      }
+    });
+  });
+  const openForHash = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    const el = id ? document.getElementById(id) : null;
+    const list = el && el.closest('[data-more]') ? el.closest('.is-collapsed') : null;
+    if (!list || !list.id) return;
+    const btn = btns.find((b) => b.getAttribute('aria-controls') === list.id);
+    if (!btn) return;
+    setOpen(btn, true);
+    scrollToEl(el);
+  };
+  openForHash();
+  window.addEventListener('hashchange', openForHash);
+}
+
 // Privacy-first YouTube click-to-play facades: zero external requests until the visitor clicks Play.
 const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 export function setupYouTubeFacades() {

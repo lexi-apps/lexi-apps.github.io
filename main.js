@@ -1,5 +1,5 @@
 // Lexi Apps — page orchestration: accent, menu, viewer, smooth scroll, scroll-driven scene.
-import { setupDropdowns, setupMenu } from './dropdowns.js';
+import { setupDropdowns, setupMenu, setupShowAll } from './dropdowns.js';
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -505,6 +505,7 @@ function setupLazyVideos() {
    window.__lexiPage = { setupPromoVideo, setupExtras } tanimlayabilir. */
 const page = window.__lexiPage || {};
 
+setupShowAll();
 setupLightbox();
 setupLazyVideos();
 (page.setupPromoVideo || setupPromoVideo)();

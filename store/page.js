@@ -1,8 +1,9 @@
 // Lexi Store (/store/) — unified live Crypto Checkout for Lexi Pro Lifetime (PPP) and all 3 Lexi AI Credit Packs.
-import { setupDropdowns, setupMenu } from '/dropdowns.js';
+import { setupDropdowns, setupMenu, setupShowAll } from '/dropdowns.js';
 
 setupMenu();
 setupDropdowns();
+setupShowAll();
 
 function msgEl(name, lang) {
   const m = document.querySelector('[data-msg="' + name + '"]');
