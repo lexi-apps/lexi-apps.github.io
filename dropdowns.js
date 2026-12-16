@@ -237,9 +237,34 @@ export function setupYouTubeFacades() {
   }
 }
 
+// Lexi, the site companion (/maskot/yukle.js -> /maskot/kose.js): nothing about her downloads with the page.
+// Every screen size; never with Save-Data, for crawlers / Lighthouse, or on pages without the hidden message block
+// of the shared header (araclar\_menu\menu.py). If the visitor hid her, yukle.js shows only a small tab. Loads shortly
+// after the page load (or on the first scroll) so she greets the visitor right away without blocking first paint.
+function setupCompanion() {
+  if (!document.querySelectorAll('[data-kose-msgs]').length) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  if (/\bbot\b|bot\/|crawl|spider|slurp|lighthouse|pagespeed/i.test(navigator.userAgent || '')) return;
+  const home = document.body.classList.contains('home');
+  let done = false;
+  let timer = 0;
+  function load() {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    window.removeEventListener('scroll', load);
+    import('/maskot/yukle.js').then((m) => m.boot()).catch(() => { /* offline or blocked: no mascot */ });
+  }
+  window.addEventListener('scroll', load, { passive: true });
+  const later = () => { timer = setTimeout(load, home ? 250 : 650); };
+  if (document.readyState === 'complete') later();
+  else window.addEventListener('load', later, { once: true });
+}
+
 const onDomReady = () => {
   rewriteDownloadLinks();
   setupYouTubeFacades();
+  setupCompanion();
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDomReady);
 else onDomReady();
@@ -278,12 +303,12 @@ function setupLangLinks() {
 // a click outside or when focus leaves. Below MENU_MQ the compact sheet shows every menu expanded
 // (CSS), so the buttons there are only section labels and all of this logic stands aside.
 const ddList = [];
-const isCompact = () => window.matchMedia(MENU_MQ).matches;
+const isCompact = () => !!(window.matchMedia && window.matchMedia(MENU_MQ).matches);
 
 export function setupDropdowns() {
   setupLangLinks();
-  if (document.documentElement.dataset.ddReady === '1') return;
-  document.documentElement.dataset.ddReady = '1';
+  if (document.documentElement.dataset && document.documentElement.dataset.ddReady === '1') return;
+  if (document.documentElement.dataset) document.documentElement.dataset.ddReady = '1';
   Array.from(document.querySelectorAll('.top .dd')).forEach((dd) => {
     const btn = dd.querySelector('.dd__btn');
     const menu = dd.querySelector('.dd__menu');
