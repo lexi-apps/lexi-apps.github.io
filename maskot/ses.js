@@ -7,6 +7,10 @@ export const VOL_KEY = 'lexi-kose-vol'; // localStorage '0'..'1' (default 0.2 = 
 const DEF_VOL = 0.2;
 const BASE = '/maskot/ses/v1/';
 const SUPPORTED = new Set(['en', 'tr', 'es', 'pt-br', 'ru', 'zh-hans', 'ja', 'ko', 'id']);
+const VALID_KEYS = new Set([
+  'hi-home', 'hi', 'dl', 'lost', 'tip-free', 'tip-help', 'tip-guides', 'tip-drag',
+  'rx-drag', 'rx-land', 'rx-pet', 'rx-pet2', 'rx-poke', 'rx-surp', 'rx-think', 'rx-wake',
+]);
 
 function resolveLang() {
   const raw = (pageLang() || 'en').toLowerCase();
@@ -149,7 +153,7 @@ export function createVoice(opts = {}) {
   }
 
   function play(key, pOpts = {}) {
-    if (destroyed || !key) return Promise.resolve({ played: false, reason: 'invalid', dur: 0 });
+    if (destroyed || !key || !VALID_KEYS.has(key)) return Promise.resolve({ played: false, reason: 'invalid', dur: 0 });
     if (muted) return Promise.resolve({ played: false, reason: 'muted', dur: clipDurMs(key) });
 
     const cdKey = pOpts.cooldownKey || key;
@@ -163,58 +167,71 @@ export function createVoice(opts = {}) {
     }
 
     const myRun = ++runId;
-    return loadManifest().then((man) => {
-      if (destroyed || muted || myRun !== runId) {
-        return { played: false, reason: 'cancelled', dur: 0 };
-      }
-      const clip = man && man.clips && man.clips[key];
-      if (!clip) return { played: false, reason: 'missing', dur: 0 };
+    if (playing) {
+      try { audio.pause(); } catch (err) { /* ignore */ }
+      const prevEnd = activeOnEnd;
+      activeOnEnd = null;
+      if (prevEnd) { try { prevEnd('interrupted'); } catch (err) { /* ignore */ } }
+    }
 
-      if (playing) {
-        try { audio.pause(); } catch (err) { /* ignore */ }
-        const prevEnd = activeOnEnd;
-        activeOnEnd = null;
-        if (prevEnd) { try { prevEnd('interrupted'); } catch (err) { /* ignore */ } }
-      }
+    if (cdMs > 0) cooldowns.set(cdKey, now);
+    activeKey = key;
+    activeClip = clipInfo(key);
+    activeOnEnd = typeof pOpts.onEnd === 'function' ? pOpts.onEnd : null;
+    beatIdx = 0;
+    lastBlockedKey = '';
 
-      if (cdMs > 0) cooldowns.set(cdKey, performance.now());
-      activeKey = key;
-      activeClip = clip;
-      activeOnEnd = typeof pOpts.onEnd === 'function' ? pOpts.onEnd : null;
-      beatIdx = 0;
-      lastBlockedKey = '';
+    const url = `${BASE}${lang}/${key}.mp3`;
+    if (audio.src !== new URL(url, location.href).href) audio.src = url;
+    audio.volume = muted ? 0 : vol;
+    try { audio.currentTime = 0; } catch (err) { /* not ready yet */ }
 
-      const url = `${BASE}${lang}/${key}.mp3`;
-      if (audio.src !== new URL(url, location.href).href) audio.src = url;
-      audio.volume = muted ? 0 : vol;
-      try { audio.currentTime = 0; } catch (err) { /* not ready yet */ }
-
-      const p = audio.play();
-      return Promise.resolve(p).then(() => {
-        if (destroyed || muted || myRun !== runId) {
-          try { audio.pause(); } catch (err) { /* ignore */ }
-          return { played: false, reason: 'cancelled', dur: clip.d };
-        }
-        playing = true;
-        emitState(false);
-        if (typeof pOpts.onStart === 'function') {
-          try { pOpts.onStart(clip.d); } catch (err) { /* ignore */ }
-        }
-        return { played: true, reason: 'ok', dur: clip.d };
-      }).catch((err) => {
-        if (myRun !== runId) return { played: false, reason: 'cancelled', dur: clip.d };
-        playing = false;
-        activeKey = '';
-        activeClip = null;
-        activeOnEnd = null;
-        const isAutoplay = err && (err.name === 'NotAllowedError' || /not allowed|gesture|interact/i.test(String(err.message || '')));
-        if (isAutoplay) lastBlockedKey = key;
-        emitState(isAutoplay);
-        if (isAutoplay && typeof pOpts.onBlocked === 'function') {
-          try { pOpts.onBlocked(key, clip.d); } catch (e2) { /* ignore */ }
-        }
-        return { played: false, reason: isAutoplay ? 'autoplay' : 'error', dur: clip.d };
+    // Fetch lip-sync manifest in parallel so audio.play() runs synchronously inside the user gesture stack
+    if (!activeClip) {
+      loadManifest().then((man) => {
+        if (destroyed || myRun !== runId || !man || !man.clips) return;
+        activeClip = man.clips[key] || null;
       });
+    }
+
+    const p = audio.play();
+    return Promise.resolve(p).then(() => {
+      if (destroyed || muted || myRun !== runId) {
+        try { audio.pause(); } catch (err) { /* ignore */ }
+        return { played: false, reason: 'cancelled', dur: clipDurMs(key) };
+      }
+      playing = true;
+      emitState(false);
+      const fireStart = (dur) => {
+        if (typeof pOpts.onStart === 'function') {
+          try { pOpts.onStart(dur); } catch (err) { /* ignore */ }
+        }
+      };
+      if (activeClip) {
+        fireStart(activeClip.d);
+        return { played: true, reason: 'ok', dur: activeClip.d };
+      }
+      return loadManifest().then(() => {
+        const d = clipDurMs(key) || (Number.isFinite(audio.duration) && audio.duration > 0 ? Math.round(audio.duration * 1000) : 3000);
+        if (!destroyed && myRun === runId && playing) {
+          activeClip = clipInfo(key);
+          fireStart(d);
+        }
+        return { played: true, reason: 'ok', dur: d };
+      });
+    }).catch((err) => {
+      if (myRun !== runId) return { played: false, reason: 'cancelled', dur: clipDurMs(key) };
+      playing = false;
+      activeKey = '';
+      activeClip = null;
+      activeOnEnd = null;
+      const isAutoplay = err && (err.name === 'NotAllowedError' || /not allowed|gesture|interact/i.test(String(err.message || '')));
+      if (isAutoplay) lastBlockedKey = key;
+      emitState(isAutoplay);
+      if (isAutoplay && typeof pOpts.onBlocked === 'function') {
+        try { pOpts.onBlocked(key, clipDurMs(key)); } catch (e2) { /* ignore */ }
+      }
+      return { played: false, reason: isAutoplay ? 'autoplay' : 'error', dur: clipDurMs(key) };
     });
   }
 

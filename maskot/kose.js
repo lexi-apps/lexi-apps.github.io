@@ -906,6 +906,76 @@ export function start(opts = {}) {
     clearTimeout(clearTimer);
     clearTimer = setTimeout(() => { if (!talking()) { bubble.replaceChildren(); playBtn = null; } }, 300);
   }
+  // If browser autoplay policy blocks the initial greeting, arm a one-shot first-gesture unlocker
+  // so the very first click, tap, or keypress anywhere on the page synchronously plays the greeting.
+  const GREET_KEYS = new Set(['hi-home', 'hi', 'lost']);
+  let pendingGreet = '';
+  let pendingInFlight = false;
+  let pendingExpire = 0;
+
+  function disarmPendingGreet() {
+    if (!pendingGreet && !pendingExpire) return;
+    pendingGreet = '';
+    pendingInFlight = false;
+    clearTimeout(pendingExpire);
+    pendingExpire = 0;
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('click', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+  }
+
+  function armPendingGreet(name) {
+    if (gone || !shown || voice.isMuted() || !GREET_KEYS.has(name)) return;
+    disarmPendingGreet();
+    pendingGreet = name;
+    pendingExpire = setTimeout(disarmPendingGreet, 60000);
+    window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+    window.addEventListener('click', onFirstGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+  }
+
+  function onFirstGesture(e) {
+    if (!pendingGreet || pendingInFlight || gone || !shown || voice.isMuted()) {
+      if (gone || voice.isMuted()) disarmPendingGreet();
+      return;
+    }
+    if (e.type === 'keydown') {
+      if (e.key === 'Escape' || e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+    }
+    const t = e.target && e.target.nodeType === 1 ? e.target : null;
+    if (t) {
+      if (t.closest('.lexi-kose__bar, .lexi-kose__play, .lexi-kose__hit')) {
+        if (t.closest('.lexi-kose__btn--sound, .lexi-kose__btn--hide, .lexi-kose__play')) disarmPendingGreet();
+        return;
+      }
+      const a = t.closest('a[href]');
+      if (a) {
+        const href = a.getAttribute('href') || '';
+        if (/\/get\/[a-z-]+\/?(?:[?#]|$)|\.exe(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i.test(href)) {
+          disarmPendingGreet();
+          return;
+        }
+        const isBlank = a.getAttribute('target') === '_blank';
+        const isHash = href.startsWith('#');
+        if (!isBlank && !isHash && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.button === undefined || e.button === 0)) {
+          sess(HI_KEY, '');
+          disarmPendingGreet();
+          return;
+        }
+      }
+    }
+    const key = pendingGreet;
+    pendingInFlight = true;
+    const ok = speak(key, {
+      fromUnlock: true,
+      onUnlockFail: (retry) => {
+        if (retry) pendingInFlight = false;
+        else disarmPendingGreet();
+      },
+    });
+    if (!ok) pendingInFlight = false;
+  }
+
   function playRx(key, poseName, cdKey, cdMs, ifIdle) {
     if (!shown || gone) return;
     voice.play(key, {
@@ -913,6 +983,7 @@ export function start(opts = {}) {
       cooldownMs: cdMs || 0,
       ifIdle: !!ifIdle,
       onStart: (durMs) => {
+        disarmPendingGreet();
         if (inst && poseName) inst.holdPose(poseName, durMs / 1000 + 0.45);
       },
       onEnd: () => {
@@ -969,10 +1040,24 @@ export function start(opts = {}) {
     if (!voice.isMuted() || sOpts.forcePlay) {
       voice.play(name, {
         onStart: (durMs) => {
+          disarmPendingGreet();
           if (inst && poseName) inst.holdPose(poseName, durMs / 1000 + 0.55);
           if (!bubHover) {
             clearTimeout(bubTimer);
             bubTimer = setTimeout(bubbleOff, Math.max(3600, durMs + 1500));
+          }
+        },
+        onBlocked: () => {
+          if (sOpts.fromUnlock) {
+            if (typeof sOpts.onUnlockFail === 'function') sOpts.onUnlockFail(true);
+            return;
+          }
+          if (GREET_KEYS.has(name)) {
+            armPendingGreet(name);
+            if (!bubHover) {
+              clearTimeout(bubTimer);
+              bubTimer = setTimeout(bubbleOff, 10500);
+            }
           }
         },
         onEnd: (reason) => {
@@ -982,6 +1067,10 @@ export function start(opts = {}) {
             bubTimer = setTimeout(bubbleOff, 1450);
           }
         },
+      }).then((res) => {
+        if (sOpts.fromUnlock && res && !res.played && res.reason !== 'autoplay') {
+          if (typeof sOpts.onUnlockFail === 'function') sOpts.onUnlockFail(false);
+        }
       });
     }
     return true;
@@ -1319,6 +1408,7 @@ export function start(opts = {}) {
   function hideByUser() {
     if (gone) return;
     gone = true;
+    disarmPendingGreet();
     store(OFF_KEY, '1');
     shown = false;
     clearTimeout(greetTimer);
