@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG Maker MV/MZ F10 试玩测试与无障碍助手指南 — Lexi Game Translator</title>
+<meta name="description" content="面向离线单人 RPG Maker MV/MZ 项目的可逆纯 JavaScript F10 试玩测试与无障碍助手（1x-5x 试玩速度、防卡死开关、QA 预设、$dataSystem 检查器）。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="RPG Maker MV/MZ F10 试玩测试与无障碍助手指南 — Lexi Game Translator">
+<meta property="og:description" content="面向本地解包 RPG Maker MV/MZ 项目的可逆纯 JavaScript F10 试玩测试与无障碍助手，提供 SHA-256 plugins.js 备份与 4 种试玩测试存档预设。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 的 RPG Maker MV/MZ F10 试玩测试助手与存档编辑器">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RPG Maker MV/MZ F10 试玩测试与无障碍助手指南 — Lexi Game Translator">
+<meta name="twitter:description" content="面向离线单人 RPG Maker MV/MZ 本地化 QA、无障碍体验与带 SHA-256 备份存档预设的可逆纯 JS F10 浮层。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "RPG Maker MV/MZ 纯 JS F10 试玩测试与无障碍助手指南",
+      "description": "介绍如何在本地解包 RPG Maker MV/MZ 项目上安装带 SHA-256 plugins.js 备份的 LexiInGameHelper.js（可逆 F10 本地化 QA 与无障碍浮层，含 1x-5x 试玩速度、防卡死开关、剧情 QA 模式、试玩状态控制以及实时 $dataSystem 开关/变量检查器）。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-17",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RPG Maker F10 试玩测试助手",
+          "item": "https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi 的 RPG Maker F10 试玩测试助手是如何在无需外部注入器的情况下工作的？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi 绝不使用外部可执行文件、DLL 注入器或内存补丁。它只在项目的标准插件文件夹中安装单个可读的纯 JavaScript 插件（LexiInGameHelper.js），并在 plugins.js 中干净地完成注册。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "F10 试玩测试助手适用于打包的 package.nw 或单文件 EXE 版 RPG Maker 游戏吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不适用。F10 JS 插件仅支持本地解包的 RPG Maker MV（www/js/plugins.js）与 MZ（js/plugins.js）文件夹。对于打包版 MV/MZ 构建或 RPG Maker VX Ace、VX、XP 及 2000/2003，请改用 Lexi 内置的存档编辑器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何卸载 LexiInGameHelper.js 并恢复 plugins.js？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在首次修改 plugins.js 之前，Lexi 会自动创建一份经 SHA-256 校验的备份。在“工具 -> 存档编辑器”中点击“移除”，即可删除 LexiInGameHelper.js 并仅从 plugins.js 中剔除其条目，不影响其他项目插件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "存档编辑器中的 4 种试玩测试存档预设分别是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这 4 种面向离线单人游戏的 QA 预设（Lexi Pro）分别是：测试货币预设、全队完全恢复、测试等级 +10（安全上限为 99）和命名 SHA-256 检查点。每种预设在写入前都会自动创建 SHA-256 备份。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "针对 RPG Maker，哪些功能在 Basic 版免费，哪些包含在 Lexi Pro 中？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完整的 RPG Maker 翻译以及带自动 SHA-256 备份和一键还原的核心存档编辑器字段编辑（MV、MZ、VX Ace、VX、XP、2000/2003）在 Basic 版中永久免费。Lexi Pro 新增 MV/MZ F10 试玩测试助手、4 种试玩测试存档预设、存档对比以及按数据库名称显示的物品与开关目录。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "F10 助手的开关与变量检查器可以显示真实名称而不是编号吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。当你在 F10 面板中查询开关 ID 或变量 ID 时，Lexi 会读取 $dataSystem.switches 和 $dataSystem.variables，在实时数值旁显示真实的数据库标签。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="主导航">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">应用</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/zh-hans/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="zh-hans">用你的语言玩 PC 游戏</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/zh-hans/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="zh-hans">在任何应用中用说话代替打字</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">指南</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux 指南</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#game-translator"><span data-lang="zh-hans">全部 20 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/zh-hans/windows-voice-typing-guide/"><span data-lang="zh-hans">Windows 语音输入</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/translate-anywhere-windows-guide/"><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/voice-dictation-comparison/"><span data-lang="zh-hans">语音输入工具对比</span></a>
+              <span class="gcard__sub"><span data-lang="zh-hans">帮助</span></span>
+              <a class="dd__item gcard__a" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#dictate"><span data-lang="zh-hans">全部 3 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">社区</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="zh-hans">社区</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="zh-hans">主题色</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="语言"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">中文</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/rpg-maker-playtest-helper-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/rpg-maker-playtest-helper-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/rpg-maker-playtest-helper-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/rpg-maker-playtest-helper-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/rpg-maker-playtest-helper-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/rpg-maker-playtest-helper-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/rpg-maker-playtest-helper-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/rpg-maker-playtest-helper-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/rpg-maker-playtest-helper-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="zh-hans">Lexi，本站吉祥物</span></span>
+    <span data-msg="kose-close"><span data-lang="zh-hans">隐藏 Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="zh-hans">显示 Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="zh-hans">Lexi 控制</span></span>
+    <span data-msg="kose-smaller"><span data-lang="zh-hans">缩小 Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="zh-hans">放大 Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="zh-hans">让 Lexi 回到角落</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="zh-hans">开启 Lexi 的语音</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="zh-hans">静音 Lexi 的语音</span></span>
+    <span data-msg="kose-volume"><span data-lang="zh-hans">Lexi 语音音量</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="zh-hans">点击查看提示。拖动她或用方向键移动她。</span></span>
+    <span data-msg="kose-dl"><span data-lang="zh-hans">你的下载已开始！</span></span>
+    <span data-msg="kose-lost"><span data-lang="zh-hans">这个页面好像走丢了！我们回<a href="/zh-hans/">首页</a>吧。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="zh-hans">你好！我是 Lexi。想用你自己的语言玩任何 PC 游戏吗？</span></span>
+    <span data-msg="kose-hi"><span data-lang="zh-hans">你好！我是 Lexi。点我看一条小提示。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="zh-hans">Lexi Game Translator Basic 永久免费，无需注册账号。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="zh-hans">关注我们，抢先看新视频和更新动态！</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="zh-hans">安装时 Windows 弹出了警告？<a href="/zh-hans/install-help/">安装帮助</a>页面会告诉你该怎么做。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="zh-hans">所有指南都在顶部菜单的“指南”里。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="zh-hans">想清静一下？点我旁边的 ✕ 按钮就能把我隐藏。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="zh-hans">你可以把我拖到屏幕上的任何位置。我旁边的按钮可以调整我的大小。</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">RPG Maker F10 试玩测试助手</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> <span lang="en">RPG Maker MV/MZ</span> <span>/</span> <span lang="en">F10</span> 试玩测试与 QA 助手</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">面向 RPG Maker MV/MZ 的纯 JS F10 试玩测试与无障碍助手<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans">专为本地化 QA 与离线单人无障碍体验打造，无需外部可执行文件或 DLL 注入。<strong>Lexi Game Translator™</strong> 会向本地解包的 RPG Maker MV/MZ 项目安装一个可逆的纯 JavaScript 插件（<code>LexiInGameHelper.js</code>），并自动创建 SHA-256 <code>plugins.js</code> 备份 &mdash; 提供 <strong>F10</strong> 浮层以支持试玩倍速、防卡死脱困、剧情 QA 模式、实时 <code>$dataSystem</code> 检查以及 <strong>4 种试玩测试存档预设</strong>。</p>
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#scope"><span data-lang="zh-hans">离线单人适用范围</span></a>
+            <a href="#f10-helper"><span data-lang="zh-hans">安装与移除 F10 助手</span></a>
+            <a href="#f10-features"><span data-lang="zh-hans">F10 QA 面板功能一览</span></a>
+            <a href="#playtest-presets"><span data-lang="zh-hans">4 种试玩测试存档预设</span></a>
+            <a href="#basic-vs-pro"><span data-lang="zh-hans">Basic 与 Lexi Pro 对比</span></a>
+            <a href="#limits"><span data-lang="zh-hans">诚实说明局限</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <aside class="g-note" id="scope">
+          <h2><span data-lang="zh-hans">仅限离线单人项目</span></h2>
+          <p data-lang="zh-hans"><strong>仅限离线单人项目：</strong><code>LexiInGameHelper.js</code> 是一个标准的、可逆的 JavaScript 插件，仅用于你自己合法拥有的本地解包 RPG Maker MV/MZ 单人游戏 &mdash; 专为本地化 QA、对话测试和无障碍体验而设计（快进已测对话、地图卡死脱困，以及检查 <code>$dataSystem</code> 开关/变量）。它绝不修改可执行文件，绝不使用 DLL/内存注入，也绝不支持联网、多人或带反作弊保护的游戏。</p>
+        </aside>
+
+        <div class="g-block" id="f10-helper">
+          <h2><span data-lang="zh-hans">第 1 部分 — 一键安装纯 JS F10 试玩测试助手</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">RPG Maker MV 和 MZ 原生支持在 <code>plugins.js</code> 中注册的标准 JavaScript 插件。Lexi <strong>不使用任何外部可执行文件，也不进行 DLL 或内存注入</strong> &mdash; 它仅向 <code>www/js/plugins/</code>（MV）或 <code>js/plugins/</code>（MZ）写入单个可读的 JavaScript 插件文件（<code>LexiInGameHelper.js</code>），帮助译者和玩家高效核验对话排版并抵达特定章节。</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">选中未打包的 MV/MZ 文件夹，打开 工具 &rarr; 存档编辑器</span></h3>
+              <p data-lang="zh-hans">在主界面选择你的本地解包 RPG Maker MV 或 MZ 项目文件夹（如果你想先翻译游戏，请参阅我们的 <a href="/zh-hans/rpg-maker-translation-guide/">RPG Maker 翻译指南</a>），然后切换到<strong>工具 &rarr; 存档编辑器</strong>。<strong>RPG Maker MV/MZ 试玩测试助手（F10）</strong>工具栏会自动检测该文件夹是否为解包版 MV 或 MZ 构建。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">点击 安装 F10 助手 — 首先执行原子 SHA-256 备份</span></h3>
+              <p data-lang="zh-hans">在首次改动 <code>plugins.js</code> 之前，Lexi 会创建一份标记为 <em>Lexi In-Game Helper pre-install</em> 的原子 SHA-256 校验备份。随后写入 <code>LexiInGameHelper.js</code>（带有 <code>// LEXI_INGAME_HELPER_V1</code> 标记）并以原子方式将其条目追加到 <code>$plugins</code>。如果目录中已存在同名的非 Lexi 文件，Lexi 会出于安全拒绝覆盖。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">试玩时按 F10 呼出 — 随时点击“移除”还原干净文件夹</span></h3>
+              <p data-lang="zh-hans">正常启动你的单人游戏，随时按下 <strong>F10</strong> 即可在右上角显示或隐藏悬浮试玩面板。QA 完成后，在 Lexi 中点击<strong>移除</strong>：它会删除 <code>LexiInGameHelper.js</code> 并仅从 <code>plugins.js</code> 中移除该条目，其他插件均保持原样。</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="f10-features">
+          <h2><span data-lang="zh-hans">第 2 部分 — F10 试玩测试与 QA 面板全部功能</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">1x–5x 试玩倍速</span></h3>
+              <p data-lang="zh-hans">在 MV 和 MZ 上安全挂钩 <code>SceneManager.updateMain</code>，以便在翻译 QA 期间加速冗长的跑图以及已经验证过的对话或战斗演出。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">防卡死 / 碰撞开关</span></h3>
+              <p data-lang="zh-hans">通过 <code>Game_Player.prototype.isThrough</code> 临时切换 <code>$gamePlayer.setThrough</code>，方便在本地化测试期间从卡死的地图事件中脱困，或快速抵达特定地图区域。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">剧情与 QA 无障碍模式</span></h3>
+              <p data-lang="zh-hans">通过 <code>Game_Battler</code> / <code>Game_BattlerBase</code> 挂钩提供可选的战斗伤害保护，外加一键<strong>完全恢复</strong>，让译者和侧重剧情的玩家无需反复刷级即可核验游戏后期的对话。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">试玩状态与快速存档控制</span></h3>
+              <p data-lang="zh-hans">调整本地单人测试资源、将测试队伍等级提高 <code>+1</code>，并打开 <code>Scene_Save</code> 在核验分支对话前创建 QA 检查点。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">实时 <code>$dataSystem</code> 开关检查器</span></h3>
+              <p data-lang="zh-hans">输入任意开关 ID，即可从 <code>$dataSystem.switches</code> 读取其真实标签以及当前的 <code>ON</code>/<code>OFF</code> 实时状态，便于验证分支翻译条件。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">实时 <code>$dataSystem</code> 变量检查器</span></h3>
+              <p data-lang="zh-hans">查看任意变量 ID 及其在 <code>$dataSystem.variables</code> 中的真实名称，并在本地化 QA 期间更新整数、小数或文本值。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="playtest-presets">
+          <h2><span data-lang="zh-hans">第 3 部分 — 4 种试玩测试存档预设与完整 RPG Maker 存档编辑器</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">更习惯在游戏外编辑本地存档文件 &mdash; 或正在处理打包版 MV/MZ、VX Ace、VX、XP 或 2000/2003 项目？打开<strong>工具 &rarr; 存档编辑器</strong>，点击<strong>扫描存档</strong>，即可加载任意本地 <code>.rpgsave</code>、<code>.rmmzsave</code>、<code>.rvdata2</code>、<code>.rvdata</code>、<code>.rxdata</code> 或 <code>.lsd</code> 存档槽。每次编辑前都会自动创建 SHA-256 备份。</p>
+            <p data-lang="zh-hans">使用 <strong>Lexi Pro</strong> 时，变量列表上方会出现面向离线单人 QA 的<strong>试玩测试存档预设</strong>工具条（每种预设写入前都会先创建带标签的 SHA-256 备份）：</p>
+          </div>
+          <dl class="specs g-tips">
+            <div><dt><span data-lang="zh-hans">1. 测试货币预设</span></dt><dd><span data-lang="zh-hans">调整本地单人游戏内货币，让译者无需手动刷钱即可检查商店、道具和装备词条。</span></dd></div>
+            <div><dt><span data-lang="zh-hans">2. 全队完全恢复</span></dt><dd><span data-lang="zh-hans">将队伍中所有角色的 HP 与 MP 恢复至满值，方便顺畅测试剧情与战斗对话。</span></dd></div>
+            <div><dt><span data-lang="zh-hans">3. 测试等级 +10（上限 99）</span></dt><dd><span data-lang="zh-hans">将角色等级提高 <code>+10</code>（针对 RPG Maker 安全限制在 <code>99</code> 级以内），便于核验高等级技能描述和后期事件。</span></dd></div>
+            <div><dt><span data-lang="zh-hans">4. 命名 SHA-256 检查点</span></dt><dd><span data-lang="zh-hans">为当前存档槽保存一份带标签且经完整性校验的快照，方便在分支选项前随时回退并重测翻译路线。</span></dd></div>
+          </dl>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+              <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Lexi Game Translator 存档编辑器，显示 RPG Maker MZ 存档槽、可编辑属性、试玩测试预设与 SHA-256 备份">
+            </a>
+            <figcaption>
+              <span><span data-lang="zh-hans">存档编辑器：支持本地 MV、MZ、VX Ace、VX、XP 和 2000/2003 存档 &mdash; 包括无法添加 JS 插件的打包版本。</span></span>
+              <span class="g-zoom-hint"><span data-lang="zh-hans">点击放大</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="zh-hans">第 4 部分 — Basic（免费）与 Lexi Pro 对比</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">Basic 版免费包含</span></h3>
+              <p data-lang="zh-hans">全部 RPG Maker 版本的完整翻译、核心存档编辑器字段编辑（MV、MZ、VX Ace、VX、XP、2000/2003 &mdash; 货币、队伍 HP/MP/等级、变量）、自动 SHA-256 备份、命名备份以及一键还原。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">Lexi Pro 包含</span></h3>
+              <p data-lang="zh-hans"><strong>RPG Maker MV/MZ F10 试玩测试助手</strong>（<code>LexiInGameHelper.js</code>）、全部 <strong>4 种试玩测试存档预设</strong>、<strong>存档对比</strong>（比较两个存档槽）以及<strong>从目录添加</strong>（按真实数据库名称查看物品、开关和变量）。也可通过 3 天免费试用或<a href="/zh-hans/save-editor-guide/#invite-friends">邀请好友</a>奖励体验。</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="zh-hans">诚实说明局限与安全提示</span></h2>
+          <p data-lang="zh-hans"><strong>打包版 MV/MZ 构建不支持 F10 JS 助手：</strong><code>LexiInGameHelper.js</code> 插件需要本地<strong>解包</strong>的 RPG Maker MV（<code>www/js/plugins.js</code>）或 MZ（<code>js/plugins.js</code>）文件夹。封装在 <code>package.nw</code> 或单文件 EXE 壳中的构建会被自动检测并干净跳过 &mdash; 此类游戏请改用 Lexi 内置的<strong>存档编辑器</strong>。</p>
+          <p data-lang="zh-hans"><strong>较早的 RPG Maker 引擎（VX Ace / VX / XP / 2000）：</strong>这些引擎使用 Ruby/RGSS 或原生二进制文件而非 JavaScript 插件，因此不适用 F10 浮层 &mdash; 存档检查、编辑和 SHA-256 备份可直接在<strong>工具 &rarr; 存档编辑器</strong>中进行。</p>
+          <p data-lang="zh-hans"><strong>重度自定义插件与快速存档注意事项：</strong>使用高度自定义战斗或移动插件的项目可能会覆盖标准的 <code>Game_Battler</code> 或 <code>Game_Player</code> 方法，且在过场动画中途打开快速存档可能会导致脚本事件卡住 &mdash; 请避免在过场动画播放期间存档，随时点击<strong>移除</strong>即可恢复干净的项目文件夹。</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="zh-hans">常见问题</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">Lexi 的 RPG Maker F10 试玩测试助手是如何在无需外部注入器的情况下工作的？</span></summary>
+              <p data-lang="zh-hans">Lexi 绝不使用外部可执行文件、DLL 注入器或内存补丁。它只在项目的标准插件文件夹中安装单个可读的纯 JavaScript 插件（<code>LexiInGameHelper.js</code>），并在 <code>plugins.js</code> 中干净地完成注册。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">F10 试玩测试助手适用于打包的 package.nw 或单文件 EXE 版 RPG Maker 游戏吗？</span></summary>
+              <p data-lang="zh-hans">不适用。F10 JS 插件仅支持本地解包的 RPG Maker MV（<code>www/js/plugins.js</code>）与 MZ（<code>js/plugins.js</code>）文件夹。对于打包版 MV/MZ 构建或 RPG Maker VX Ace、VX、XP 及 2000/2003，请改用 Lexi 内置的<a href="/zh-hans/save-editor-guide/">存档编辑器</a>。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">如何卸载 LexiInGameHelper.js 并恢复 plugins.js？</span></summary>
+              <p data-lang="zh-hans">在首次修改 <code>plugins.js</code> 之前，Lexi 会自动创建一份经 SHA-256 校验的备份。在<strong>工具 &rarr; 存档编辑器</strong>中点击<strong>移除</strong>，即可删除 <code>LexiInGameHelper.js</code> 并仅从 <code>plugins.js</code> 中剔除其条目，不影响其他项目插件。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">存档编辑器中的 4 种试玩测试存档预设分别是什么？</span></summary>
+              <p data-lang="zh-hans">这 4 种面向离线单人游戏的 QA 预设（Lexi Pro）分别是：<strong>测试货币预设</strong>、<strong>全队完全恢复</strong>、<strong>测试等级 +10</strong>（RPG Maker 上限为 99）以及<strong>命名 SHA-256 检查点</strong>。每种预设都会先保存一份自动 SHA-256 备份。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">针对 RPG Maker，哪些功能在 Basic 版免费，哪些包含在 Lexi Pro 中？</span></summary>
+              <p data-lang="zh-hans">完整的 RPG Maker 翻译以及带自动 SHA-256 备份和一键还原的核心存档编辑器编辑（MV、MZ、VX Ace、VX、XP、2000/2003）在 Basic 版中永久免费。Lexi Pro 新增 MV/MZ F10 试玩测试助手、4 种试玩测试存档预设、存档对比以及按数据库名称显示的物品与开关目录。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">F10 助手的开关与变量检查器可以显示真实名称而不是编号吗？</span></summary>
+              <p data-lang="zh-hans">可以。当你在 F10 面板中查询开关 ID 或变量 ID 时，Lexi 会读取 <code>$dataSystem.switches</code> 和 <code>$dataSystem.variables</code>，在实时数值旁显示项目真实的数据库标签。</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="下载 Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="zh-hans">安全地翻译并试玩测试你的 RPG Maker 项目<em>。</em></span></h2>
+            <p data-lang="zh-hans">下载适用于 Windows 或 Linux / Steam Deck（Beta）的 Lexi Game Translator™ &mdash; 在 Basic 中免费翻译 RPG Maker MV、MZ、VX Ace、VX、XP 和 2000/2003，并通过 Lexi Pro 或 3 天免费试用体验纯 JS F10 试玩测试助手与存档预设。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/zh-hans/download/"><span data-lang="zh-hans">下载 Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/zh-hans/lexi-game-translator/"><span data-lang="zh-hans">产品概览</span></a>
+              <a class="btn btn--ghost" href="/zh-hans/save-editor-guide/"><span data-lang="zh-hans">完整存档编辑器指南</span></a>
+              <a class="btn btn--ghost" href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 汉化教程</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a></li>
+    <li><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a></li>
+    <li><a href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal Engine 指南</span></a></li>
+    <li><a href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a></li>
+    <li><a href="/zh-hans/godot-translation-guide/"><span data-lang="zh-hans">Godot 指南</span></a></li>
+    <li><a href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a></li>
+    <li><a href="/zh-hans/tyrano-translation-guide/"><span data-lang="zh-hans">TyranoBuilder 指南</span></a></li>
+    <li><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">支持的引擎</span></a></li>
+    <li><a href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">实时 OCR 与图片工作室</span></a></li>
+    <li><a href="/zh-hans/ai-ollama-setup-guide/"><span data-lang="zh-hans">AI 与 Ollama 指南</span></a></li>
+    <li><a href="/zh-hans/save-editor-guide/"><span data-lang="zh-hans">存档编辑器指南</span></a></li>
+    <li><a href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay Android 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-playtest-helper-guide/"><span data-lang="zh-hans">RPG Maker F10 助手</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="zh-hans">服务条款</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/refund-policy/"><span data-lang="zh-hans">退款政策</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

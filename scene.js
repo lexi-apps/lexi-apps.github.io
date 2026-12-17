@@ -121,7 +121,7 @@ function lineSlots(x0, x1, y0, y1, sp) {
   return out;
 }
 
-// Formation B: aligned lines of text (translator) and streams converging on one point (download manager).
+// Formation B: aligned lines of text (translator) and converging voice streams (dictation).
 function buildB(count, solid, density, aspect) {
   const W = Math.tan((FOV * Math.PI) / 360) * CAM_DIST * aspect; // visible half-width at the formation
   const portrait = aspect < 1;

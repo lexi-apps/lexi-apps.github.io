@@ -137,7 +137,6 @@ if (document.readyState !== 'loading') autoRedirectLang();
 const DOWNLOAD_LINKS = {
   'https://github.com/lexi-apps/lexi-game-translator/releases/latest': '/get/game-translator',
   'https://github.com/lexi-apps/lexi-renpy-translator/releases/latest': '/get/game-translator',
-  'https://github.com/lexi-apps/lexi-download-manager/releases/latest': '/get/download-manager',
   'https://github.com/lexi-apps/lexi-dictate/releases/latest': '/get/dictate',
 };
 const DOWNLOAD_HOST_RE = /^(?:lexiapps\.dev|[a-z0-9-]+\.lexi-apps\.pages\.dev)$/;
@@ -261,9 +260,79 @@ function setupCompanion() {
   else window.addEventListener('load', later, { once: true });
 }
 
+const COPY_I18N = {
+  en: ['Copy', 'Copied'],
+  tr: ['Kopyala', 'Kopyalandı'],
+  es: ['Copiar', 'Copiado'],
+  'pt-br': ['Copiar', 'Copiado'],
+  ru: ['Копировать', 'Скопировано'],
+  'zh-hans': ['复制', '已复制'],
+  ja: ['コピー', 'コピー済み'],
+  ko: ['복사', '복사됨'],
+  id: ['Salin', 'Disalin'],
+};
+
+function setupCodeCopy() {
+  const blocks = document.querySelectorAll('pre.g-code');
+  if (!blocks.length) return;
+  const rawLang = (document.documentElement.lang || 'en').toLowerCase();
+  const pair = COPY_I18N[rawLang] || COPY_I18N[rawLang.split('-')[0]] || COPY_I18N.en;
+  for (const pre of blocks) {
+    if (pre.dataset.copyReady === '1') continue;
+    pre.dataset.copyReady = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'g-code-wrap';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'g-code__copy';
+    btn.textContent = pair[0];
+    btn.setAttribute('aria-label', pair[0]);
+    let timer = 0;
+    const markCopied = () => {
+      clearTimeout(timer);
+      btn.textContent = pair[1];
+      btn.classList.add('is-copied');
+      timer = setTimeout(() => {
+        btn.textContent = pair[0];
+        btn.classList.remove('is-copied');
+      }, 1800);
+    };
+    btn.addEventListener('click', () => {
+      const code = pre.querySelector('code');
+      const txt = (code ? code.textContent : pre.textContent || '').trim();
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(markCopied).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); markCopied(); } catch (err) { /* ignore */ }
+          ta.remove();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); markCopied(); } catch (err) { /* ignore */ }
+        ta.remove();
+      }
+    });
+    wrap.appendChild(btn);
+  }
+}
+
 const onDomReady = () => {
   rewriteDownloadLinks();
   setupYouTubeFacades();
+  setupCodeCopy();
   setupCompanion();
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDomReady);

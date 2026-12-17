@@ -473,7 +473,8 @@ export function start(opts = {}) {
   } catch (err) { pos = null; }
   const spotsOn = () => (desktopSpots() || phone()) && zones.length > 0;
   const maxFreeH = () => Math.round((vh() - topLimit() - 8) * 0.86);
-  const freeH = () => Math.round(Math.min(customH || (phone() ? PHONE_SIZES[sizeIdx] : SIZES[sizeIdx]), maxFreeH()));
+  const defaultCornerH = () => (phone() ? 120 : (vw() <= 1440 ? SIZES[0] : SIZES[DEF_SIZE]));
+  const freeH = () => Math.round(Math.min(customH || (savedSize == null ? defaultCornerH() : (phone() ? PHONE_SIZES[sizeIdx] : SIZES[sizeIdx])), maxFreeH()));
   const minSpotH = () => (phone() ? PHONE_SPOT_MIN : SPOT_MIN);
 
   // ---------------------------------------------------------------- DOM
@@ -655,11 +656,43 @@ export function start(opts = {}) {
     const t = topLimit();
     return { x: clamp(x, 4, Math.max(4, vw() - w - 4)), y: clamp(y, t, Math.max(t, vh() - h - 4)), h };
   }
+  const INTERACTIVE_SEL = 'a[href], button, summary, input, select, textarea, [role="button"]';
+  function cornerOverlapsUi(x, y, w, h) {
+    const l = x + w * 0.14;
+    const r = x + w * 0.88;
+    const t = y + h * 0.06;
+    const b = y + h * 0.96;
+    for (const el of document.querySelectorAll(INTERACTIVE_SEL)) {
+      if (el.closest('.lexi-kose, .kose-zone, [hidden], header.top, .subnav')) continue;
+      const er = el.getBoundingClientRect();
+      if (!er.width || !er.height || er.bottom <= 0 || er.top >= vh() || er.right <= 0 || er.left >= vw()) continue;
+      if (er.left < r && er.right > l && er.top < b && er.bottom > t) {
+        const cs = getComputedStyle(el);
+        if (cs.display !== 'none' && cs.visibility !== 'hidden' && cs.pointerEvents !== 'none') return true;
+      }
+    }
+    return false;
+  }
   function freeRect() {
     const h = freeH();
     const w = h * AR;
-    if (!pos) return clampRect(vw() - w - 18, vh() - h - bottomGap(), h);
+    if (!pos) {
+      const gap = bottomGap();
+      const br = clampRect(vw() - w - 18, vh() - h - gap, h);
+      if (!cornerOverlapsUi(br.x, br.y, w, h)) return br;
+      const bl = clampRect(18, vh() - h - gap, h);
+      if (!cornerOverlapsUi(bl.x, bl.y, w, h)) return bl;
+      return br;
+    }
     return clampRect(pos.h === 'l' ? pos.x : vw() - w - pos.x, pos.v === 't' ? pos.y : vh() - h - pos.y, h);
+  }
+  function syncCornerYield() {
+    if (!shown || gone || where !== 'free' || pos || fl || talking() || box.classList.contains('is-tools')) {
+      box.classList.remove('is-yielding');
+      return;
+    }
+    const r = viewRect();
+    box.classList.toggle('is-yielding', cornerOverlapsUi(r.x, r.y, r.h * AR, r.h));
   }
   function savePos(x, y, h) {
     const w = h * AR;
@@ -904,6 +937,7 @@ export function start(opts = {}) {
   function evaluate() {
     if (!shown || gone || where === 'drag' || fl) return;
     if (where === 'spot') {
+      box.classList.remove('is-yielding');
       if (!spotsOn() || visFrac(spotRect(spot)) < 0.38 || !liveClear(spot)) {
         const next = bestSpot(0.68, spot.zone);
         if (next) flyTo({ kind: 'spot', zone: next.zone, fit: next.fit });
@@ -911,9 +945,17 @@ export function start(opts = {}) {
       }
       return;
     }
-    if (performance.now() - lastLandT < 350) return;
+    if (performance.now() - lastLandT < 350) { syncCornerYield(); return; }
     const b = bestSpot(0.76);
-    if (b) flyTo({ kind: 'spot', zone: b.zone, fit: b.fit });
+    if (b) { box.classList.remove('is-yielding'); flyTo({ kind: 'spot', zone: b.zone, fit: b.fit }); return; }
+    if (!pos) {
+      const r = freeRect();
+      const cur = viewRect();
+      if (Math.abs(r.x - cur.x) > 40 && !talking() && !box.classList.contains('is-tools')) {
+        placeFixed(r.x, r.y, r.h);
+      }
+    }
+    syncCornerYield();
   }
   const leaveSpot = () => { // the visitor took her out of the spot: it stays free until it leaves the view
     if (spot) dismissed.add(spot.zone);

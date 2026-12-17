@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG Maker MV/MZ F10 플레이테스트 &amp; 접근성 도우미 가이드 — Lexi Game Translator</title>
+<meta name="description" content="오프라인 싱글 플레이 RPG Maker MV/MZ 프로젝트용 복구 가능한 순수 JavaScript F10 플레이테스트·접근성 도우미(1x-5x 플레이테스트 속도, 끼임 해제 전환, QA 프리셋, $dataSystem 검사기) 사용 가이드.">
+<link rel="canonical" href="https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="RPG Maker MV/MZ F10 플레이테스트 &amp; 접근성 도우미 가이드 — Lexi Game Translator">
+<meta property="og:description" content="SHA-256 plugins.js 백업과 플레이테스트 세이브 프리셋 4종을 갖춘 로컬 압축 해제 RPG Maker MV/MZ 프로젝트용 복구 가능한 순수 JavaScript F10 플레이테스트·접근성 도우미.">
+<meta property="og:url" content="https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator RPG Maker MV/MZ F10 플레이테스트 도우미 및 세이브 편집기">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RPG Maker MV/MZ F10 플레이테스트 &amp; 접근성 도우미 가이드 — Lexi Game Translator">
+<meta name="twitter:description" content="오프라인 싱글 플레이 RPG Maker MV/MZ 현지화 QA, 접근성 및 SHA-256 백업 세이브 프리셋을 위한 복구 가능한 순수 JS F10 오버레이.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "RPG Maker MV/MZ 순수 JS F10 플레이테스트 & 접근성 도우미 가이드",
+      "description": "SHA-256 plugins.js 백업과 함께 로컬 압축 해제 RPG Maker MV/MZ 프로젝트에 LexiInGameHelper.js(1x-5x 플레이테스트 속도, 끼임 해제 전환, 스토리 QA 모드, 플레이테스트 상태 제어, 실시간 $dataSystem 스위치/변수 검사기를 제공하는 복구 가능한 F10 현지화 QA·접근성 오버레이)를 설치하는 방법.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-17",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ko/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RPG Maker F10 플레이테스트 도우미",
+          "item": "https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi의 RPG Maker F10 플레이테스트 도우미는 외부 인젝터 없이 어떻게 작동하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 외부 실행 파일, DLL 인젝터 또는 메모리 패치를 절대 사용하지 않아요. 프로젝트의 표준 plugins 폴더에 읽기 쉬운 순수 JavaScript 플러그인 파일(LexiInGameHelper.js) 하나만 설치하고 plugins.js에 깔끔하게 등록해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "F10 플레이테스트 도우미는 압축된 package.nw나 단일 EXE RPG Maker 빌드에서도 작동하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. F10 JS 플러그인은 로컬에 압축 해제된 RPG Maker MV(www/js/plugins.js) 및 MZ(js/plugins.js) 폴더에서만 작동해요. 압축된 MV/MZ 빌드나 RPG Maker VX Ace, VX, XP, 2000/2003에는 Lexi의 내장 세이브 편집기를 대신 사용하세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "LexiInGameHelper.js를 제거하고 plugins.js를 복원하려면 어떻게 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 plugins.js를 처음 수정하기 전에 SHA-256으로 검증된 자동 백업을 생성해요. 도구 -> 세이브 편집기에서 제거를 클릭하면 다른 프로젝트 플러그인에는 영향을 주지 않고 LexiInGameHelper.js를 삭제하고 plugins.js에서 해당 항목만 제거해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "세이브 편집기의 플레이테스트 세이브 프리셋 4종은 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "오프라인 싱글 플레이 QA 프리셋 4종(Lexi Pro)은 테스트 화폐 프리셋, 파티 전체 회복, 테스트 레벨 +10(안전하게 99로 상한 제한), 이름 지정 SHA-256 체크포인트예요. 모든 프리셋은 쓰기 전에 자동으로 SHA-256 백업을 만들어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "RPG Maker 기능 중 Basic에서 무료인 것과 Lexi Pro에 포함된 것은 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "전체 RPG Maker 번역과 자동 SHA-256 백업 및 원클릭 복원이 포함된 핵심 세이브 편집기 필드 편집(MV, MZ, VX Ace, VX, XP, 2000/2003)은 Basic에서 평생 무료예요. Lexi Pro에는 MV/MZ F10 플레이테스트 도우미, 플레이테스트 세이브 프리셋 4종, 세이브 비교, DB 이름 기반 인벤토리 및 스위치 카탈로그가 추가돼요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "F10 도우미의 스위치 및 변수 검사기는 숫자 대신 실제 이름을 보여 줄 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. F10 패널에서 스위치 ID나 변수 ID를 조회하면 Lexi가 $dataSystem.switches와 $dataSystem.variables를 읽어 실시간 값 옆에 실제 데이터베이스 라벨을 표시해 줘요."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="주 메뉴">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ko">앱</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ko/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ko">PC 게임을 내 언어로 플레이하세요</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ko/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ko">어떤 앱에서든 타이핑 대신 말하세요</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ko">가이드</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck 및 Linux 가이드</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#game-translator"><span data-lang="ko">가이드 20개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ko/windows-voice-typing-guide/"><span data-lang="ko">Windows 음성 입력</span></a>
+              <a class="dd__item gcard__a" href="/ko/translate-anywhere-windows-guide/"><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ko/voice-dictation-comparison/"><span data-lang="ko">음성 받아쓰기 비교</span></a>
+              <span class="gcard__sub"><span data-lang="ko">도움말</span></span>
+              <a class="dd__item gcard__a" href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#dictate"><span data-lang="ko">가이드 3개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ko/store/"><span data-lang="ko">가격</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ko">커뮤니티</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ko">커뮤니티</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ko">강조 색상</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="언어"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">KO</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/rpg-maker-playtest-helper-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/rpg-maker-playtest-helper-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/rpg-maker-playtest-helper-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/rpg-maker-playtest-helper-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/rpg-maker-playtest-helper-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/rpg-maker-playtest-helper-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/rpg-maker-playtest-helper-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/rpg-maker-playtest-helper-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/rpg-maker-playtest-helper-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/ko/download/"><span data-lang="ko">다운로드</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ko">Lexi, 사이트 마스코트</span></span>
+    <span data-msg="kose-close"><span data-lang="ko">Lexi 숨기기</span></span>
+    <span data-msg="kose-show"><span data-lang="ko">Lexi 보이기</span></span>
+    <span data-msg="kose-tools"><span data-lang="ko">Lexi 조작</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ko">Lexi 작게</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ko">Lexi 크게</span></span>
+    <span data-msg="kose-reset"><span data-lang="ko">Lexi를 원래 구석으로</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ko">Lexi 음성 켜기</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ko">Lexi 음성 끄기</span></span>
+    <span data-msg="kose-volume"><span data-lang="ko">Lexi 음성 볼륨</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ko">클릭하면 팁을 볼 수 있어요. 드래그하거나 방향키로 옮길 수 있어요.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ko">다운로드가 시작됐어요!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ko">이 페이지는 길을 잃은 것 같아요! <a href="/ko/">홈페이지</a>로 돌아가요.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 어떤 PC 게임이든 내 언어로 플레이해 볼까요?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 저를 클릭하면 팁을 알려 드려요.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ko">Lexi Game Translator Basic은 계속 무료이며 계정이 필요 없어요.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ko">새 영상과 업데이트 소식을 보려면 팔로우해 주세요!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ko">설치 중에 Windows 경고가 떴나요? <a href="/ko/install-help/">설치 도움말</a> 페이지에서 해결 방법을 확인하세요.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ko">모든 가이드는 상단 메뉴의 '가이드'에 있어요.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ko">조용히 보고 싶으세요? 제 옆의 ✕ 버튼을 누르면 숨겨져요.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ko">저를 화면 어디로든 드래그할 수 있어요. 옆의 버튼으로 제 크기를 바꿀 수 있어요.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ko">RPG Maker F10 플레이테스트 도우미</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> <span lang="en">RPG Maker MV/MZ</span> <span>/</span> <span lang="en">F10</span> 플레이테스트 &amp; QA 도우미</span></p>
+          <h1 id="g-title"><span data-lang="ko">RPG Maker MV/MZ용 순수 JS F10 플레이테스트 &amp; 접근성 도우미<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko">외부 실행 파일이나 DLL 인젝션 없이 현지화 QA와 오프라인 싱글 플레이 접근성을 위해 설계되었어요. <strong>Lexi Game Translator™</strong>는 자동 SHA-256 <code>plugins.js</code> 백업과 함께 로컬 압축 해제 RPG Maker MV/MZ 프로젝트에 복구 가능한 순수 JavaScript 플러그인(<code>LexiInGameHelper.js</code>)을 설치해요 &mdash; 플레이테스트 속도, 끼임 해제 맵 복구, 스토리 QA 모드, 실시간 <code>$dataSystem</code> 검사 및 <strong>플레이테스트 세이브 프리셋 4종</strong>을 제공하는 <strong>F10</strong> 오버레이를 이용할 수 있어요.</p>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#scope"><span data-lang="ko">오프라인 싱글 플레이 범위</span></a>
+            <a href="#f10-helper"><span data-lang="ko">F10 도우미 설치 &amp; 제거</span></a>
+            <a href="#f10-features"><span data-lang="ko">F10 QA 패널 내부 기능</span></a>
+            <a href="#playtest-presets"><span data-lang="ko">플레이테스트 세이브 프리셋 4종</span></a>
+            <a href="#basic-vs-pro"><span data-lang="ko">Basic vs. Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="ko">솔직한 한계</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+
+        <aside class="g-note" id="scope">
+          <h2><span data-lang="ko">오프라인 싱글 플레이 프로젝트 전용</span></h2>
+          <p data-lang="ko"><strong>오프라인 싱글 플레이 프로젝트 전용:</strong> <code>LexiInGameHelper.js</code>는 합법적으로 보유한 로컬 압축 해제 RPG Maker MV/MZ 싱글 플레이 게임을 위한 표준 복구 가능 JavaScript 플러그인이에요 &mdash; 현지화 QA, 대사 테스트, 접근성(검증된 대사 빨리 감기, 끼임 해제 맵 복구, <code>$dataSystem</code> 스위치/변수 검사)을 위해 만들어졌어요. 실행 파일을 절대 수정하지 않으며, DLL/메모리 인젝션을 사용하지 않고, 온라인·멀티플레이·안티 치트 보호 타이틀은 지원하지 않아요.</p>
+        </aside>
+
+        <div class="g-block" id="f10-helper">
+          <h2><span data-lang="ko">파트 1 — 원클릭으로 순수 JS F10 플레이테스트 도우미 설치하기</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">RPG Maker MV와 MZ는 <code>plugins.js</code>에 등록되는 표준 JavaScript 플러그인을 기본 지원해요. Lexi는 <strong>외부 실행 파일이나 DLL·메모리 인젝션을 전혀 사용하지 않아요</strong> &mdash; 번역가와 플레이어가 대사 서식을 확인하고 특정 챕터에 빠르게 도달할 수 있도록 읽기 쉬운 순수 JavaScript 플러그인 파일(<code>LexiInGameHelper.js</code>) 하나를 <code>www/js/plugins/</code>(MV) 또는 <code>js/plugins/</code>(MZ)에 작성해요.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">압축 해제된 MV/MZ 폴더를 선택한 뒤 도구 &rarr; 세이브 편집기를 여세요</span></h3>
+              <p data-lang="ko">메인 화면에서 로컬 압축 해제 RPG Maker MV 또는 MZ 프로젝트 폴더를 선택한 뒤(게임을 먼저 번역하려면 <a href="/ko/rpg-maker-translation-guide/">RPG Maker 번역 가이드</a>를 참고하세요), <strong>도구 &rarr; 세이브 편집기</strong>로 이동하세요. <strong>RPG Maker MV/MZ 플레이테스트 도우미 (F10)</strong> 표시줄이 해당 폴더가 압축 해제된 MV 또는 MZ 빌드인지 자동으로 확인해요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">F10 도우미 설치를 클릭하세요 — 원자적 SHA-256 백업이 먼저 실행돼요</span></h3>
+              <p data-lang="ko"><code>plugins.js</code>를 처음 수정하기 전에 Lexi가 <em>Lexi In-Game Helper pre-install</em> 이름의 원자적 SHA-256 검증 백업을 생성해요. 그런 다음 <code>LexiInGameHelper.js</code>(태그 <code>// LEXI_INGAME_HELPER_V1</code>)를 작성하고 <code>$plugins</code>에 항목을 원자적으로 추가해요. 같은 이름의 비-Lexi 파일이 이미 있다면 안전을 위해 덮어쓰기를 거부해요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">플레이테스트 중 F10을 누르고, 언제든 제거를 눌러 폴더를 원래대로 되돌리세요</span></h3>
+              <p data-lang="ko">싱글 플레이 게임을 평소처럼 실행하고 언제든 <strong>F10</strong>을 눌러 오른쪽 상단의 플로팅 플레이테스트 패널을 표시하거나 숨기세요. QA가 끝나면 Lexi에서 <strong>제거</strong>를 클릭하세요. 다른 플러그인은 모두 그대로 둔 채 <code>LexiInGameHelper.js</code>를 삭제하고 <code>plugins.js</code>에서 해당 항목만 제거해 줘요.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="f10-features">
+          <h2><span data-lang="ko">파트 2 — F10 플레이테스트 &amp; QA 패널의 모든 기능</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">1x–5x 플레이테스트 속도</span></h3>
+              <p data-lang="ko">MV와 MZ 모두에서 <code>SceneManager.updateMain</code>을 안전하게 후킹하여 번역 QA 중 긴 이동 구간이나 이미 확인한 대사·전투 시퀀스를 빠르게 진행할 수 있어요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">끼임 해제 / 충돌 전환</span></h3>
+              <p data-lang="ko"><code>Game_Player.prototype.isThrough</code>를 통해 <code>$gamePlayer.setThrough</code>를 임시로 전환하여 현지화 테스트 중 맵 이벤트 끼임에서 벗어나거나 특정 맵 구역으로 이동할 수 있어요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">스토리 &amp; QA 접근성 모드</span></h3>
+              <p data-lang="ko"><code>Game_Battler</code> / <code>Game_BattlerBase</code> 후킹을 통한 선택적 전투 피해 보호와 원클릭 <strong>전체 회복</strong>을 제공하여 번역가와 스토리 중심 플레이어가 반복 노가다 없이 후반부 대사를 검증할 수 있어요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">플레이테스트 상태 &amp; 빠른 저장 제어</span></h3>
+              <p data-lang="ko">로컬 싱글 플레이 테스트 자원을 조정하고, 테스트 파티 레벨을 <code>+1</code>씩 올리며, 분기 대사를 확인하기 전에 <code>Scene_Save</code>를 열어 QA 체크포인트를 만들 수 있어요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">실시간 <code>$dataSystem</code> 스위치 검사기</span></h3>
+              <p data-lang="ko">임의의 스위치 ID를 입력해 <code>$dataSystem.switches</code>의 실제 라벨과 실시간 <code>ON</code>/<code>OFF</code> 상태를 함께 확인하고 분기 번역 조건을 검증하세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">실시간 <code>$dataSystem</code> 변수 검사기</span></h3>
+              <p data-lang="ko">임의의 변수 ID를 실제 <code>$dataSystem.variables</code> 이름과 함께 검사하고 현지화 QA 중 정수, 소수 또는 텍스트 값을 수정하세요.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="playtest-presets">
+          <h2><span data-lang="ko">파트 3 — 플레이테스트 세이브 프리셋 4종 &amp; 전체 RPG Maker 세이브 편집기</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">게임 밖에서 로컬 세이브 파일을 편집하고 싶거나 압축된 MV/MZ, VX Ace, VX, XP, 2000/2003 타이틀을 작업 중이신가요? <strong>도구 &rarr; 세이브 편집기</strong>를 열고 <strong>세이브 스캔</strong>을 클릭한 뒤 로컬 <code>.rpgsave</code>, <code>.rmmzsave</code>, <code>.rvdata2</code>, <code>.rvdata</code>, <code>.rxdata</code>, <code>.lsd</code> 슬롯을 불러오세요. 모든 편집 전에 자동 SHA-256 백업이 먼저 생성돼요.</p>
+            <p data-lang="ko"><strong>Lexi Pro</strong>에서는 오프라인 싱글 플레이 QA를 위한 <strong>플레이테스트 세이브 프리셋</strong> 막대가 변수 목록 위에 표시돼요(각 프리셋은 쓰기 전에 라벨이 붙은 SHA-256 백업을 생성해요):</p>
+          </div>
+          <dl class="specs g-tips">
+            <div><dt><span data-lang="ko">1. 테스트 화폐 프리셋</span></dt><dd><span data-lang="ko">번역가가 수동 노가다 없이 상점, 아이템, 장비 문자열을 확인할 수 있도록 로컬 싱글 플레이 게임 내 화폐를 조정해요.</span></dd></div>
+            <div><dt><span data-lang="ko">2. 파티 전체 회복</span></dt><dd><span data-lang="ko">깔끔한 스토리 및 전투 대사 테스트를 위해 모든 파티 캐릭터의 HP와 MP 값을 최대치로 회복해요.</span></dd></div>
+            <div><dt><span data-lang="ko">3. 테스트 레벨 +10 (최대 99 제한)</span></dt><dd><span data-lang="ko">고레벨 스킬 설명과 후반부 이벤트를 검증할 수 있도록 캐릭터 레벨을 <code>+10</code> 올려요(RPG Maker 기준 안전하게 <code>99</code>로 상한 제한).</span></dd></div>
+            <div><dt><span data-lang="ko">4. 이름 지정 SHA-256 체크포인트</span></dt><dd><span data-lang="ko">분기 선택지 직전으로 돌아가 번역된 루트를 다시 테스트할 수 있도록 현재 세이브 슬롯의 라벨이 붙은 무결성 검증 스냅샷을 저장해요.</span></dd></div>
+          </dl>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+              <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="RPG Maker MZ 슬롯, 편집 가능한 능력치, 플레이테스트 프리셋 및 SHA-256 백업을 보여 주는 Lexi Game Translator 세이브 편집기">
+            </a>
+            <figcaption>
+              <span><span data-lang="ko">세이브 편집기: JS 플러그인을 추가할 수 없는 압축 빌드를 포함해 로컬 MV, MZ, VX Ace, VX, XP, 2000/2003 세이브에서 모두 작동해요.</span></span>
+              <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="ko">파트 4 — Basic(무료) vs. Lexi Pro</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Basic에 무료 포함</span></h3>
+              <p data-lang="ko">모든 RPG Maker 버전의 전체 번역, 핵심 세이브 편집기 필드 편집(MV, MZ, VX Ace, VX, XP, 2000/2003 &mdash; 화폐, 파티 HP/MP/레벨, 변수), 자동 SHA-256 백업, 이름 지정 백업 및 원클릭 복원.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Lexi Pro 포함 기능</span></h3>
+              <p data-lang="ko"><strong>RPG Maker MV/MZ F10 플레이테스트 도우미</strong>(<code>LexiInGameHelper.js</code>), <strong>플레이테스트 세이브 프리셋 4종</strong> 전체, <strong>세이브 비교</strong>(두 슬롯 비교) 및 <strong>카탈로그에서 추가</strong>(실제 DB 이름으로 아이템, 스위치, 변수 검사). 3일 무료 체험이나 <a href="/ko/save-editor-guide/#invite-friends">친구 초대</a> 보상을 통해서도 이용할 수 있어요.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="ko">솔직한 제한 사항 &amp; 안전 참고</span></h2>
+          <p data-lang="ko"><strong>압축된 MV/MZ 빌드는 F10 JS 도우미를 지원하지 않아요:</strong> <code>LexiInGameHelper.js</code> 플러그인은 로컬에 <strong>압축 해제된</strong> RPG Maker MV(<code>www/js/plugins.js</code>) 또는 MZ(<code>js/plugins.js</code>) 폴더가 필요해요. <code>package.nw</code>나 단일 EXE 래퍼 안에 묶인 빌드는 감지 후 깔끔하게 건너뛰므로 &mdash; 해당 타이틀에서는 Lexi의 내장 <strong>세이브 편집기</strong>를 대신 사용하세요.</p>
+          <p data-lang="ko"><strong>구형 RPG Maker 엔진 (VX Ace / VX / XP / 2000):</strong> 이 엔진들은 JavaScript 플러그인이 아니라 Ruby/RGSS나 네이티브 바이너리를 사용하므로 F10 오버레이가 적용되지 않아요 &mdash; 세이브 검사, 편집 및 SHA-256 백업은 <strong>도구 &rarr; 세이브 편집기</strong>에서 바로 작동해요.</p>
+          <p data-lang="ko"><strong>대규모 커스텀 플러그인 &amp; 빠른 저장 주의 사항:</strong> 전투나 이동 플러그인이 크게 커스터마이징된 프로젝트에서는 표준 <code>Game_Battler</code> 또는 <code>Game_Player</code> 메서드가 덮어쓰일 수 있고, 컷신 도중 빠른 저장을 열면 스크립트 이벤트가 멈출 수 있어요 &mdash; 진행 중인 컷신 안에서는 저장을 피하고, 언제든 <strong>제거</strong>를 클릭해 깨끗한 프로젝트 폴더로 복원하세요.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ko">자주 묻는 질문</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ko">Lexi의 RPG Maker F10 플레이테스트 도우미는 외부 인젝터 없이 어떻게 작동하나요?</span></summary>
+              <p data-lang="ko">Lexi는 외부 실행 파일, DLL 인젝터 또는 메모리 패치를 절대 사용하지 않아요. 프로젝트의 표준 plugins 폴더에 읽기 쉬운 순수 JavaScript 플러그인 파일(<code>LexiInGameHelper.js</code>) 하나만 설치하고 <code>plugins.js</code>에 깔끔하게 등록해요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">F10 플레이테스트 도우미는 압축된 package.nw나 단일 EXE RPG Maker 빌드에서도 작동하나요?</span></summary>
+              <p data-lang="ko">아니요. F10 JS 플러그인은 로컬에 압축 해제된 RPG Maker MV(<code>www/js/plugins.js</code>) 및 MZ(<code>js/plugins.js</code>) 폴더에서만 작동해요. 압축된 MV/MZ 빌드나 RPG Maker VX Ace, VX, XP, 2000/2003에는 Lexi의 내장 <a href="/ko/save-editor-guide/">세이브 편집기</a>를 대신 사용하세요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">LexiInGameHelper.js를 제거하고 plugins.js를 복원하려면 어떻게 하나요?</span></summary>
+              <p data-lang="ko">Lexi는 <code>plugins.js</code>를 처음 수정하기 전에 SHA-256으로 검증된 자동 백업을 생성해요. <strong>도구 &rarr; 세이브 편집기</strong>에서 <strong>제거</strong>를 클릭하면 다른 프로젝트 플러그인에는 영향을 주지 않고 <code>LexiInGameHelper.js</code>를 삭제하고 <code>plugins.js</code>에서 해당 항목만 제거해요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">세이브 편집기의 플레이테스트 세이브 프리셋 4종은 무엇인가요?</span></summary>
+              <p data-lang="ko">오프라인 싱글 플레이 QA 프리셋 4종(Lexi Pro)은 <strong>테스트 화폐 프리셋</strong>, <strong>파티 전체 회복</strong>, <strong>테스트 레벨 +10</strong>(RPG Maker 기준 최대 99 제한), <strong>이름 지정 SHA-256 체크포인트</strong>예요. 모든 프리셋은 먼저 자동 SHA-256 백업을 저장해요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">RPG Maker 기능 중 Basic에서 무료인 것과 Lexi Pro에 포함된 것은 무엇인가요?</span></summary>
+              <p data-lang="ko">전체 RPG Maker 번역과 자동 SHA-256 백업 및 원클릭 복원이 포함된 핵심 세이브 편집기 편집(MV, MZ, VX Ace, VX, XP, 2000/2003)은 Basic에서 평생 무료예요. Lexi Pro에는 MV/MZ F10 플레이테스트 도우미, 플레이테스트 세이브 프리셋 4종, 세이브 비교, DB 이름 기반 인벤토리 &amp; 스위치 카탈로그가 추가돼요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">F10 도우미의 스위치 &amp; 변수 검사기는 숫자 대신 실제 이름을 보여 줄 수 있나요?</span></summary>
+              <p data-lang="ko">네. F10 패널에서 스위치 ID나 변수 ID를 조회하면 Lexi가 <code>$dataSystem.switches</code>와 <code>$dataSystem.variables</code>를 읽어 실시간 값 옆에 프로젝트의 실제 데이터베이스 라벨을 표시해 줘요.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Lexi Game Translator 다운로드">
+          <div class="g-cta__box">
+            <h2><span data-lang="ko">RPG Maker 프로젝트를 안전하게 번역하고 플레이테스트하세요<em>.</em></span></h2>
+            <p data-lang="ko">Windows 또는 Linux / Steam Deck (Beta)용 Lexi Game Translator™를 다운로드하세요 &mdash; Basic에서 RPG Maker MV, MZ, VX Ace, VX, XP &amp; 2000/2003을 무료로 번역하고, Lexi Pro 또는 3일 무료 체험으로 순수 JS F10 플레이테스트 도우미와 세이브 프리셋을 사용해 보세요.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/ko/download/"><span data-lang="ko">Lexi Game Translator 다운로드</span></a>
+              <a class="btn btn--ghost" href="/ko/lexi-game-translator/"><span data-lang="ko">제품 개요</span></a>
+              <a class="btn btn--ghost" href="/ko/save-editor-guide/"><span data-lang="ko">전체 세이브 편집기 가이드</span></a>
+              <a class="btn btn--ghost" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker 번역 가이드</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/store/"><span data-lang="ko">가격</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a></li>
+    <li><a href="/ko/godot-translation-guide/"><span data-lang="ko">Godot 가이드</span></a></li>
+    <li><a href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a></li>
+    <li><a href="/ko/tyrano-translation-guide/"><span data-lang="ko">TyranoBuilder 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></a></li>
+    <li><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드</span></a></li>
+    <li><a href="/ko/save-editor-guide/"><span data-lang="ko">세이브 편집기 가이드</span></a></li>
+    <li><a href="/ko/joiplay-android-translation-guide/"><span data-lang="ko">JoiPlay Android 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-playtest-helper-guide/"><span data-lang="ko">RPG Maker F10 도우미</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ko">이용약관</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ko">개인정보 처리방침</span></a></li>
+    <li><a href="/ko/refund-policy/"><span data-lang="ko">환불 정책</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

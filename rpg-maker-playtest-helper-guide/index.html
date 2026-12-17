@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG Maker MV/MZ F10 Playtest &amp; Accessibility Helper Guide — Lexi Game Translator</title>
+<meta name="description" content="Use a reversible pure JavaScript F10 playtest and accessibility helper (1x-5x playtest speed, unstuck toggle, QA presets, $dataSystem inspector) for offline single-player RPG Maker MV/MZ projects.">
+<link rel="canonical" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/rpg-maker-playtest-helper-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="RPG Maker MV/MZ F10 Playtest &amp; Accessibility Helper Guide — Lexi Game Translator">
+<meta property="og:description" content="Reversible pure JavaScript F10 playtest and accessibility helper for local unpacked RPG Maker MV/MZ projects with SHA-256 plugins.js backups and 4 Playtest Save Presets.">
+<meta property="og:url" content="https://lexiapps.dev/rpg-maker-playtest-helper-guide/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator RPG Maker MV/MZ F10 Playtest Helper and Save Editor">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RPG Maker MV/MZ F10 Playtest &amp; Accessibility Helper Guide — Lexi Game Translator">
+<meta name="twitter:description" content="Reversible pure JS F10 overlay for offline single-player RPG Maker MV/MZ localization QA, accessibility, and SHA-256 backed-up save presets.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="en">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "RPG Maker MV/MZ Pure JS F10 Playtest & Accessibility Helper Guide",
+      "description": "How to install LexiInGameHelper.js (reversible F10 localization QA and accessibility overlay with 1x-5x playtest speed, unstuck toggle, story QA mode, playtest state controls, and live $dataSystem switch/variable inspector) on local unpacked RPG Maker MV/MZ projects with SHA-256 plugins.js backup.",
+      "inLanguage": "en",
+      "url": "https://lexiapps.dev/rpg-maker-playtest-helper-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/rpg-maker-playtest-helper-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-17",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Lexi Game Translator", "item": "https://lexiapps.dev/lexi-game-translator/" },
+        { "@type": "ListItem", "position": 3, "name": "RPG Maker F10 Playtest Helper", "item": "https://lexiapps.dev/rpg-maker-playtest-helper-guide/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "How does Lexi's RPG Maker F10 Playtest Helper work without an external injector?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi never uses external executables, DLL injectors, or memory patching. It installs a single readable pure JavaScript plugin (LexiInGameHelper.js) into the project's standard plugins folder and registers it cleanly in plugins.js." } },
+        { "@type": "Question", "name": "Does the F10 Playtest Helper work on packed package.nw or single-EXE RPG Maker builds?", "acceptedAnswer": { "@type": "Answer", "text": "No. The F10 JS plugin works only on local, unpacked RPG Maker MV (www/js/plugins.js) and MZ (js/plugins.js) folders. For packed MV/MZ builds or RPG Maker VX Ace, VX, XP, and 2000/2003, use Lexi's built-in Save Editor instead." } },
+        { "@type": "Question", "name": "How do I uninstall LexiInGameHelper.js and restore plugins.js?", "acceptedAnswer": { "@type": "Answer", "text": "Before its first edit to plugins.js, Lexi creates an automatic SHA-256-verified backup. Clicking Remove under Tools -> Save Editor deletes LexiInGameHelper.js and strips only its entry from plugins.js without affecting other project plugins." } },
+        { "@type": "Question", "name": "What are the 4 Playtest Save Presets in the Save Editor?", "acceptedAnswer": { "@type": "Answer", "text": "The 4 offline single-player QA presets (Lexi Pro) are: Test Currency Preset, Full Party Restore, Test Level +10 (capped safely at 99), and Named SHA-256 Checkpoint. Every preset creates an automatic SHA-256 backup before writing." } },
+        { "@type": "Question", "name": "What is free in Basic vs. included in Lexi Pro for RPG Maker?", "acceptedAnswer": { "@type": "Answer", "text": "Full RPG Maker translation and core Save Editor field editing (MV, MZ, VX Ace, VX, XP, 2000/2003) with automatic SHA-256 backups and one-click restore are free forever in Basic. Lexi Pro adds the MV/MZ F10 Playtest Helper, the 4 Playtest Save Presets, Save Diff, and the DB-named Inventory & Switch Catalog." } },
+        { "@type": "Question", "name": "Can the F10 Helper's Switch & Variable inspector show real names instead of numbers?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. When you look up a Switch ID or Variable ID in the F10 panel, Lexi reads $dataSystem.switches and $dataSystem.variables to display the actual database label next to the live value." } }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="en">Skip to content</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Lexi Apps, home" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Primary">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="en">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="en">Play PC games in your language</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="en">Speak instead of typing, in any app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="en">Guides</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a>
+              <a class="dd__item gcard__a" href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a>
+              <a class="dd__item gcard__a" href="/wolf-rpg-translation-guide/"><span data-lang="en">WOLF RPG guide</span></a>
+              <a class="dd__item gcard__a" href="/kirikiri-translation-guide/"><span data-lang="en">KiriKiri guide</span></a>
+              <a class="dd__item gcard__a" href="/renpy-translation-guide/"><span data-lang="en">Ren'Py guide</span></a>
+              <a class="dd__item gcard__a" href="/steam-deck-game-translation-guide/"><span data-lang="en">Steam Deck &amp; Linux guide</span></a>
+              <a class="dd__item gcard__all" href="/guides/#game-translator"><span data-lang="en">All 20 guides</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/windows-voice-typing-guide/"><span data-lang="en">Windows voice typing</span></a>
+              <a class="dd__item gcard__a" href="/translate-anywhere-windows-guide/"><span data-lang="en">Translate anywhere (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/voice-dictation-comparison/"><span data-lang="en">Voice dictation comparison</span></a>
+              <span class="gcard__sub"><span data-lang="en">Help</span></span>
+              <a class="dd__item gcard__a" href="/install-help/"><span data-lang="en">Install help</span></a>
+              <a class="dd__item gcard__all" href="/guides/#dictate"><span data-lang="en">All 3 guides</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/store/"><span data-lang="en">Pricing</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="en">Community</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="en">Community</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="en">Accent color</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Language"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">EN</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item is-on" href="/rpg-maker-playtest-helper-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/rpg-maker-playtest-helper-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/rpg-maker-playtest-helper-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/rpg-maker-playtest-helper-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/rpg-maker-playtest-helper-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/rpg-maker-playtest-helper-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/rpg-maker-playtest-helper-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/rpg-maker-playtest-helper-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/rpg-maker-playtest-helper-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/download/"><span data-lang="en">Download</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="en">Menu</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="en">Lexi, the site mascot</span></span>
+    <span data-msg="kose-close"><span data-lang="en">Hide Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="en">Show Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="en">Lexi controls</span></span>
+    <span data-msg="kose-smaller"><span data-lang="en">Make Lexi smaller</span></span>
+    <span data-msg="kose-bigger"><span data-lang="en">Make Lexi bigger</span></span>
+    <span data-msg="kose-reset"><span data-lang="en">Put Lexi back in her corner</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="en">Turn Lexi's voice on</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="en">Mute Lexi's voice</span></span>
+    <span data-msg="kose-volume"><span data-lang="en">Lexi's voice volume</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="en">Click for a tip. Drag her or use the arrow keys to move her.</span></span>
+    <span data-msg="kose-dl"><span data-lang="en">Your download has started!</span></span>
+    <span data-msg="kose-lost"><span data-lang="en">This page seems to be lost! Let's go back to the <a href="/">home page</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="en">Hi! I'm Lexi. Want to play any PC game in your own language?</span></span>
+    <span data-msg="kose-hi"><span data-lang="en">Hi! I'm Lexi. Click me for a tip.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="en">Lexi Game Translator Basic is free forever, with no account needed.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="en">Follow us for new clips and updates!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="en">Did Windows warn you during setup? The <a href="/install-help/">install help</a> page shows what to do.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="en">Every guide is listed under Guides in the top menu.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="en">Want some quiet? The ✕ button next to me hides me.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="en">You can drag me anywhere on the screen. The buttons next to me change my size.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Breadcrumb">
+            <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="en">RPG Maker F10 Playtest Helper</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> <span lang="en">RPG Maker MV/MZ</span> <span>/</span> <span lang="en">F10</span> Playtest &amp; QA Helper</span></p>
+          <h1 id="g-title"><span data-lang="en">Pure JS F10 playtest &amp; accessibility helper for RPG Maker MV/MZ<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en">Built for localization QA and offline single-player accessibility without external executables or DLL injection. <strong>Lexi Game Translator™</strong> installs a reversible pure JavaScript plugin (<code>LexiInGameHelper.js</code>) into local, unpacked RPG Maker MV/MZ projects with an automatic SHA-256 <code>plugins.js</code> backup &mdash; providing an <strong>F10</strong> overlay for playtest speed, unstuck map recovery, story QA mode, live <code>$dataSystem</code> inspection, and <strong>4 Playtest Save Presets</strong>.</p>
+          <nav class="g-toc" aria-label="On this page">
+            <a href="#scope"><span data-lang="en">Offline single-player scope</span></a>
+            <a href="#f10-helper"><span data-lang="en">Install &amp; remove F10 Helper</span></a>
+            <a href="#f10-features"><span data-lang="en">Inside the F10 QA panel</span></a>
+            <a href="#playtest-presets"><span data-lang="en">4 Playtest Save Presets</span></a>
+            <a href="#basic-vs-pro"><span data-lang="en">Basic vs. Lexi Pro</span></a>
+            <a href="#limits"><span data-lang="en">Honest limits</span></a>
+            <a href="#faq"><span data-lang="en">FAQ</span></a>
+          </nav>
+        </header>
+
+        <aside class="g-note" id="scope">
+          <h2><span data-lang="en">Offline single-player projects only</span></h2>
+          <p data-lang="en"><strong>Offline single-player projects only:</strong> <code>LexiInGameHelper.js</code> is a standard, reversible JavaScript plugin for local, unpacked RPG Maker MV/MZ single-player games that you legally own &mdash; built for localization QA, dialogue testing, and accessibility (fast-forwarding tested dialogues, unstuck map recovery, and inspecting <code>$dataSystem</code> switches/variables). It never modifies executables, never uses DLL/memory injection, and never supports online, multiplayer, or anti-cheat protected titles.</p>
+        </aside>
+
+        <div class="g-block" id="f10-helper">
+          <h2><span data-lang="en">Part 1 — Install the pure JS F10 Playtest Helper in one click</span></h2>
+          <div class="g-prose">
+            <p data-lang="en">RPG Maker MV and MZ natively support standard JavaScript plugins registered in <code>plugins.js</code>. Lexi uses <strong>no external executables and no DLL or memory injection</strong> &mdash; it writes a single readable JavaScript plugin file (<code>LexiInGameHelper.js</code>) into <code>www/js/plugins/</code> (MV) or <code>js/plugins/</code> (MZ) so translators and players can verify dialogue formatting and reach specific chapters efficiently.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="en">Open Tools &rarr; Save Editor with your unpacked MV/MZ folder selected</span></h3>
+              <p data-lang="en">Select your local, unpacked RPG Maker MV or MZ project folder on the main screen (see our <a href="/rpg-maker-translation-guide/">RPG Maker translation guide</a> if you want to translate the game first), then switch to <strong>Tools &rarr; Save Editor</strong>. The <strong>RPG Maker MV/MZ Playtest Helper (F10)</strong> bar automatically checks whether the folder is an unpacked MV or MZ build.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Click Install F10 Helper — atomic SHA-256 backup runs first</span></h3>
+              <p data-lang="en">Before touching <code>plugins.js</code> for the first time, Lexi creates an atomic SHA-256 verified backup labeled <em>Lexi In-Game Helper pre-install</em>. It then writes <code>LexiInGameHelper.js</code> (tagged <code>// LEXI_INGAME_HELPER_V1</code>) and appends its entry to <code>$plugins</code> atomically. If a non-Lexi file with that name already exists, Lexi refuses to overwrite it for safety.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Press F10 during playtesting — and click Remove anytime for a clean folder</span></h3>
+              <p data-lang="en">Launch your single-player game normally and press <strong>F10</strong> at any time to show or hide the floating playtest panel in the top-right corner. When QA is done, click <strong>Remove</strong> in Lexi: it deletes <code>LexiInGameHelper.js</code> and removes only its entry from <code>plugins.js</code> while leaving all other plugins untouched.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="g-block" id="f10-features">
+          <h2><span data-lang="en">Part 2 — Everything inside the F10 playtest &amp; QA panel</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">1x–5x Playtest Speed</span></h3>
+              <p data-lang="en">Safely hooks <code>SceneManager.updateMain</code> on both MV and MZ to accelerate long walks and already-verified dialogue or battle sequences during translation QA.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Unstuck / Collision Toggle</span></h3>
+              <p data-lang="en">Temporarily toggles <code>$gamePlayer.setThrough</code> via <code>Game_Player.prototype.isThrough</code> so you can recover from stuck map events or reach specific map areas during localization testing.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Story &amp; QA Accessibility Mode</span></h3>
+              <p data-lang="en">Optional battle-damage protection via <code>Game_Battler</code> / <code>Game_BattlerBase</code> hooks plus one-click <strong>Full Recover</strong> so translators and story-focused players can verify late-game dialogue without repeated grinding.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Playtest State &amp; Quick Save Controls</span></h3>
+              <p data-lang="en">Adjust local single-player test resources, increment test party level by <code>+1</code>, and open <code>Scene_Save</code> to create QA checkpoints before checking branching dialogue.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Live <code>$dataSystem</code> Switch Inspector</span></h3>
+              <p data-lang="en">Enter any Switch ID to read its real label from <code>$dataSystem.switches</code> alongside its live <code>ON</code>/<code>OFF</code> state and verify branching translation conditions.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Live <code>$dataSystem</code> Variable Inspector</span></h3>
+              <p data-lang="en">Inspect any Variable ID with its real <code>$dataSystem.variables</code> name and update integer, decimal, or text values during localization QA.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="playtest-presets">
+          <h2><span data-lang="en">Part 3 — 4 Playtest Save Presets &amp; Full RPG Maker Save Editor</span></h2>
+          <div class="g-prose">
+            <p data-lang="en">Prefer editing local save files outside the game &mdash; or working with a packed MV/MZ, VX Ace, VX, XP, or 2000/2003 title? Open <strong>Tools &rarr; Save Editor</strong>, click <strong>Scan Saves</strong>, and load any local <code>.rpgsave</code>, <code>.rmmzsave</code>, <code>.rvdata2</code>, <code>.rvdata</code>, <code>.rxdata</code>, or <code>.lsd</code> slot. Every edit creates an automatic SHA-256 backup first.</p>
+            <p data-lang="en">With <strong>Lexi Pro</strong>, a <strong>Playtest Save Presets</strong> strip appears above the variable list for offline single-player QA (each preset creates a labeled SHA-256 backup before writing):</p>
+          </div>
+          <dl class="specs g-tips">
+            <div><dt><span data-lang="en">1. Test Currency Preset</span></dt><dd><span data-lang="en">Adjusts local single-player in-game currency so translators can inspect shop, item, and equipment strings without manual grinding.</span></dd></div>
+            <div><dt><span data-lang="en">2. Full Party Restore</span></dt><dd><span data-lang="en">Restores all party characters' HP and MP values to full for clean story and battle-dialogue testing.</span></dd></div>
+            <div><dt><span data-lang="en">3. Test Level +10 (Capped at 99)</span></dt><dd><span data-lang="en">Raises character levels by <code>+10</code> (capped safely at <code>99</code> for RPG Maker) to verify high-level skill descriptions and late-game events.</span></dd></div>
+            <div><dt><span data-lang="en">4. Named SHA-256 Checkpoint</span></dt><dd><span data-lang="en">Saves a labeled, integrity-verified snapshot of your current save slot so you can jump back before a branching choice and re-test translated routes.</span></dd></div>
+          </dl>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/13_save_editor.webp" data-lightbox>
+              <img src="/img/guides/13_save_editor.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Lexi Game Translator Save Editor with RPG Maker MZ slots, editable stats, Playtest Presets, and SHA-256 backups">
+            </a>
+            <figcaption>
+              <span><span data-lang="en">Save Editor: works on local MV, MZ, VX Ace, VX, XP, and 2000/2003 saves &mdash; including packed builds where JS plugins cannot be added.</span></span>
+              <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="g-block" id="basic-vs-pro">
+          <h2><span data-lang="en">Part 4 — Basic (Free) vs. Lexi Pro</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Included free in Basic</span></h3>
+              <p data-lang="en">Full translation for all RPG Maker versions, core Save Editor field editing (MV, MZ, VX Ace, VX, XP, 2000/2003 &mdash; currency, party HP/MP/levels, variables), automatic SHA-256 backups, named backups, and one-click restore.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Included in Lexi Pro</span></h3>
+              <p data-lang="en"><strong>RPG Maker MV/MZ F10 Playtest Helper</strong> (<code>LexiInGameHelper.js</code>), all <strong>4 Playtest Save Presets</strong>, <strong>Save Diff</strong> (compare two slots), and <strong>Add from Catalog</strong> (inspect items, switches, and variables by real DB names). Also available via the 3-day free trial or <a href="/save-editor-guide/#invite-friends">Invite Friends</a> rewards.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="g-note" id="limits">
+          <h2><span data-lang="en">Honest limits &amp; safety notes</span></h2>
+          <p data-lang="en"><strong>Packed MV/MZ builds are NOT supported by the F10 JS helper:</strong> The <code>LexiInGameHelper.js</code> plugin requires a local, <strong>unpacked</strong> RPG Maker MV (<code>www/js/plugins.js</code>) or MZ (<code>js/plugins.js</code>) folder. Builds bundled inside <code>package.nw</code> or a single-EXE wrapper are detected and skipped cleanly &mdash; use Lexi's built-in <strong>Save Editor</strong> for those titles instead.</p>
+          <p data-lang="en"><strong>Older RPG Maker engines (VX Ace / VX / XP / 2000):</strong> Those engines use Ruby/RGSS or native binaries rather than JavaScript plugins, so the F10 overlay does not apply to them &mdash; save inspection, editing, and SHA-256 backups work directly in <strong>Tools &rarr; Save Editor</strong>.</p>
+          <p data-lang="en"><strong>Heavy custom plugins &amp; Quick Save caution:</strong> Projects with heavily customized combat or movement plugins may override standard <code>Game_Battler</code> or <code>Game_Player</code> methods, and opening Quick Save mid-cutscene can freeze scripted events &mdash; avoid saving inside active cutscenes, and click <strong>Remove</strong> anytime to restore a clean project folder.</p>
+        </aside>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="en">Frequently asked questions</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="en">How does Lexi's RPG Maker F10 Playtest Helper work without an external injector?</span></summary>
+              <p data-lang="en">Lexi never uses external executables, DLL injectors, or memory patching. It installs a single readable pure JavaScript plugin (<code>LexiInGameHelper.js</code>) into the project's standard plugins folder and registers it cleanly in <code>plugins.js</code>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Does the F10 Playtest Helper work on packed package.nw or single-EXE RPG Maker builds?</span></summary>
+              <p data-lang="en">No. The F10 JS plugin works only on local, unpacked RPG Maker MV (<code>www/js/plugins.js</code>) and MZ (<code>js/plugins.js</code>) folders. For packed MV/MZ builds or RPG Maker VX Ace, VX, XP, and 2000/2003, use Lexi's built-in <a href="/save-editor-guide/">Save Editor</a> instead.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">How do I uninstall LexiInGameHelper.js and restore plugins.js?</span></summary>
+              <p data-lang="en">Before its first edit to <code>plugins.js</code>, Lexi creates an automatic SHA-256-verified backup. Clicking <strong>Remove</strong> under <strong>Tools &rarr; Save Editor</strong> deletes <code>LexiInGameHelper.js</code> and strips only its entry from <code>plugins.js</code> without affecting other project plugins.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">What are the 4 Playtest Save Presets in the Save Editor?</span></summary>
+              <p data-lang="en">The 4 offline single-player QA presets (Lexi Pro) are: <strong>Test Currency Preset</strong>, <strong>Full Party Restore</strong>, <strong>Test Level +10</strong> (capped at 99 for RPG Maker), and <strong>Named SHA-256 Checkpoint</strong>. Every preset saves an automatic SHA-256 backup first.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">What is free in Basic vs. included in Lexi Pro for RPG Maker?</span></summary>
+              <p data-lang="en">Full RPG Maker translation and core Save Editor editing (MV, MZ, VX Ace, VX, XP, 2000/2003) with automatic SHA-256 backups and one-click restore are free forever in Basic. Lexi Pro adds the MV/MZ F10 Playtest Helper, the 4 Playtest Save Presets, Save Diff, and the DB-named Inventory &amp; Switch Catalog.</p>
+            </details>
+            <details>
+              <summary><span data-lang="en">Can the F10 Helper's Switch &amp; Variable inspector show real names instead of numbers?</span></summary>
+              <p data-lang="en">Yes. When you look up a Switch ID or Variable ID in the F10 panel, Lexi reads <code>$dataSystem.switches</code> and <code>$dataSystem.variables</code> to display the project's actual database label next to the live value.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="sec g-cta" aria-label="Download Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="en">Translate &amp; playtest your RPG Maker projects safely<em>.</em></span></h2>
+            <p data-lang="en">Download Lexi Game Translator™ for Windows or Linux / Steam Deck (Beta) &mdash; translate RPG Maker MV, MZ, VX Ace, VX, XP &amp; 2000/2003 free in Basic, and try the pure JS F10 Playtest Helper and Save Presets with Lexi Pro or the 3-day free trial.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--primary" href="/download/"><span data-lang="en">Download Lexi Game Translator</span></a>
+              <a class="btn btn--ghost" href="/lexi-game-translator/"><span data-lang="en">Product overview</span></a>
+              <a class="btn btn--ghost" href="/save-editor-guide/"><span data-lang="en">Full Save Editor guide</span></a>
+              <a class="btn btn--ghost" href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker translation guide</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/"><span data-lang="en">Main Site</span></a></li>
+    <li><a href="/store/"><span data-lang="en">Pricing</span></a></li>
+    <li><a href="/download/"><span data-lang="en">Download</span></a></li>
+    <li><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/install-help/"><span data-lang="en">Install help</span></a></li>
+    <li><a href="/renpy-translation-guide/"><span data-lang="en">Ren'Py guide</span></a></li>
+    <li><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></li>
+    <li><a href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a></li>
+    <li><a href="/unreal-engine-translation-guide/"><span data-lang="en">Unreal Engine guide</span></a></li>
+    <li><a href="/wolf-rpg-translation-guide/"><span data-lang="en">WOLF RPG guide</span></a></li>
+    <li><a href="/godot-translation-guide/"><span data-lang="en">Godot guide</span></a></li>
+    <li><a href="/kirikiri-translation-guide/"><span data-lang="en">KiriKiri guide</span></a></li>
+    <li><a href="/tyrano-translation-guide/"><span data-lang="en">TyranoBuilder guide</span></a></li>
+    <li><a href="/supported-engines/"><span data-lang="en">Supported engines</span></a></li>
+    <li><a href="/live-ocr-image-studio-guide/"><span data-lang="en">Live OCR &amp; Image Studio</span></a></li>
+    <li><a href="/ai-ollama-setup-guide/"><span data-lang="en">AI &amp; Ollama guide</span></a></li>
+    <li><a href="/save-editor-guide/"><span data-lang="en">Save Editor guide</span></a></li>
+    <li><a href="/joiplay-android-translation-guide/"><span data-lang="en">JoiPlay Android guide</span></a></li>
+    <li><a href="/rpg-maker-playtest-helper-guide/"><span data-lang="en">RPG Maker F10 Helper</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="en">Terms of Service</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="en">Privacy Policy</span></a></li>
+    <li><a href="/refund-policy/"><span data-lang="en">Refund Policy</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="en">Close</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
