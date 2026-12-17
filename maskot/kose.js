@@ -1299,7 +1299,7 @@ export function start(opts = {}) {
   const onDl = (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a || e.button) return;
-    if (!/\/get\/[a-z-]+\/?(?:[?#]|$)|\.exe(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i.test(a.getAttribute('href') || '')) return;
+    if (!/\/get\/[a-z-]+\/?(?:[?#]|$)|\.(?:exe|AppImage|tar\.gz)(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i.test(a.getAttribute('href') || '')) return;
     if (!shown || gone) return;
     setTimeout(() => {
       if (where === 'drag') return;
