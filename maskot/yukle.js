@@ -100,11 +100,11 @@ export function showTab(opts = {}) {
   img.decoding = 'async';
   img.src = HEAD;
   b.appendChild(img);
-  b.addEventListener('click', () => {
+  b.addEventListener('click', (e) => {
     store(OFF_KEY, null);
     b.remove();
     tab = null;
-    load({ focus: true, back: true });
+    load({ focus: e.detail === 0, back: true });
   });
   document.body.appendChild(b);
   tab = b;

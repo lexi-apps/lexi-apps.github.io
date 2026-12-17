@@ -15,6 +15,11 @@ import { createVoice } from './ses.js';
 import './lexi-maskot.js';
 
 const HI_KEY = 'lexi-kose-hi'; // sessionStorage '1': the greeting was shown in this browser session
+const SOC_SES_KEY = 'lexi-kose-soc'; // sessionStorage '1': social follow reminder already shown this session
+const SOC_CLICK_KEY = 'lexi-kose-soc-clicked'; // localStorage unix ms: 7-day cooldown only after clicking a social icon
+const SOC_CLICK_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // if visitor clicked a social link, wait 7 days
+const SOC_AFTER_GREET_MS = 11500; // 10-15 s after greeting finishes (even if scrolling down)
+const DL_HREF_RE = /\/get\/[a-z-]+\/?(?:[?#]|$)|\.(?:exe|AppImage|tar\.gz)(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i;
 const SIZE_KEY = 'lexi-kose-size'; // localStorage '0' | '1' | '2'
 // Parts: v3 = 1.5x full-pose rig (534 x 968 logical canvas, 6 right-arm poses, 2 left-arm poses, split legs/shoes,
 // 13 expressions, 371 KB WebP total, cached 1 year immutable via _headers).
@@ -25,13 +30,13 @@ const PHONE_SIZES = [130, 165, 220, 260];
 const DEF_SIZE = 1;
 const SPOT_MIN = 290; // desktop: stage spot must let her stand clearly large
 const PHONE_SPOT_MIN = 160; // phones: use genuine obstacle-free hero / CTA / 404 pockets
-const MAX_TIPS = 3;
+const MAX_TIPS = 4;
 const LANG_RE = /^\/(?:tr|es|pt-br|ru|zh-hans|ja|ko|id|xx-ps)(?=\/)/;
 const TIPS = {
-  home: ['tip-free', 'tip-drag', 'tip-guides'],
-  gt: ['tip-free', 'tip-help', 'tip-drag'],
-  help: ['tip-guides', 'tip-drag'],
-  other: ['tip-help', 'tip-guides', 'tip-drag'],
+  home: ['tip-free', 'tip-social', 'tip-drag', 'tip-guides'],
+  gt: ['tip-free', 'tip-social', 'tip-help', 'tip-drag'],
+  help: ['tip-guides', 'tip-social', 'tip-drag'],
+  other: ['tip-social', 'tip-help', 'tip-guides', 'tip-drag'],
   nf: [],
 };
 const SAY_POSE = {
@@ -40,11 +45,76 @@ const SAY_POSE = {
   dl: 'celebrate',
   lost: 'panic',
   'tip-free': 'vsign',
+  'tip-social': 'vsign',
   'tip-help': 'think',
   'tip-guides': 'point',
   'tip-drag': 'laugh',
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
+// Official Simple Icons (CC0) paths rendered inside the social follow bubble
+const SOCIAL_LINKS = [
+  {
+    key: 'tiktok',
+    name: 'TikTok',
+    href: 'https://www.tiktok.com/@lexi.apps',
+    d: 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z',
+  },
+  {
+    key: 'youtube',
+    name: 'YouTube',
+    href: 'https://www.youtube.com/@Lexiapps',
+    d: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
+  },
+  {
+    key: 'instagram',
+    name: 'Instagram',
+    href: 'https://www.instagram.com/lexiapps/',
+    d: 'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077',
+  },
+  {
+    key: 'x',
+    name: 'X',
+    href: 'https://x.com/lexi_apps',
+    d: 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z',
+  },
+  {
+    key: 'discord',
+    name: 'Discord',
+    href: 'https://discord.gg/HN9eWThUn2',
+    d: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z',
+  },
+];
+function mkSocialRow(onPick) {
+  const wrap = document.createElement('div');
+  wrap.className = 'lexi-kose__socials';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'Lexi Apps');
+  for (const item of SOCIAL_LINKS) {
+    const a = document.createElement('a');
+    a.className = `lexi-kose__soc lexi-kose__soc--${item.key}`;
+    a.href = item.href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-label', item.name);
+    a.title = item.name;
+    a.lang = 'en';
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', item.d);
+    svg.appendChild(path);
+    a.appendChild(svg);
+    a.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (typeof onPick === 'function') onPick(item);
+    });
+    wrap.appendChild(a);
+  }
+  return wrap;
+}
 function mkSpeakerSvg() {
   const s = document.createElementNS(SVG_NS, 'svg');
   s.setAttribute('viewBox', '0 0 16 16');
@@ -536,6 +606,14 @@ export function start(opts = {}) {
   let afterLand = ''; // a message to say once the flight ends
   let drag = null;
   let suppressClick = false;
+  let kbNav = !!opts.focus; // show the dashed focus ring only for real keyboard navigation, never pointer/drag
+  const onModKey = (e) => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') kbNav = true;
+  };
+  const onModPtr = () => {
+    kbNav = false;
+    box.classList.remove('is-focus');
+  };
   const pend = { a: 0, v: 0, ox: 0.5, oy: 0.12 }; // body swing (radians), pivot as box fractions
   const motion = { x: 0, y: 0, vx: 0, vy: 0, has: false };
 
@@ -545,7 +623,7 @@ export function start(opts = {}) {
     box.style.height = `${h.toFixed(2)}px`;
   };
   const keepFocus = (fn) => {
-    const f = box.contains(document.activeElement) ? document.activeElement : null;
+    const f = kbNav && box.contains(document.activeElement) ? document.activeElement : null;
     fn();
     if (f && document.activeElement !== f) f.focus({ preventScroll: true });
   };
@@ -676,6 +754,9 @@ export function start(opts = {}) {
   // ---------------------------------------------------------------- flights
   function flyTo(target) { // target: {kind:'spot', zone, fit} | {kind:'free'}
     if (!shown || gone) return;
+    if (talking() && lastSpoken === 'tip-social' && performance.now() - socialShownAt < 2500 && !afterLand) {
+      afterLand = 'tip-social-resume'; // scroll interrupted a fresh social bubble: re-open it right after landing
+    }
     bubbleOff();
     toolsOff(0);
     const from = viewRect();
@@ -738,7 +819,11 @@ export function start(opts = {}) {
     if (afterLand) {
       const n = afterLand;
       afterLand = '';
-      setTimeout(() => { speak(n); }, 250);
+      setTimeout(() => {
+        if (n === 'tip-social') speak('tip-social', { auto: true });
+        else if (n === 'tip-social-resume') speak('tip-social', { auto: true, resumeBubble: true });
+        else speak(n);
+      }, 250);
     } else if (where === 'spot' && spot) {
       const landedZone = spot.zone;
       setTimeout(() => { if (!gone && where === 'spot' && spot && spot.zone === landedZone && !fl) spotReact(landedZone); }, 420);
@@ -897,14 +982,30 @@ export function start(opts = {}) {
   // ---------------------------------------------------------------- talking & voice reactions
   let bubTimer = 0;
   let clearTimer = 0;
+  let socTimer = 0;
+  let socVisFn = null;
+  let socialShownAt = 0;
+  let lastScrollAt = 0;
   let bubHover = false;
+  const tips = (TIPS[kind] || TIPS.other).filter((n) => msgNode(n)).slice(0, MAX_TIPS);
+  const clearSocTimer = () => {
+    clearTimeout(socTimer);
+    socTimer = 0;
+    if (socVisFn) { document.removeEventListener('visibilitychange', socVisFn); socVisFn = null; }
+  };
+  const canAutoSocial = () => !nf && shown && !gone && !!msgNode('tip-social')
+    && sess(SOC_SES_KEY) !== '1' && Date.now() >= Number(store(SOC_CLICK_KEY) || 0);
   const talking = () => box.classList.contains('is-talking');
   function bubbleOff() {
     clearTimeout(bubTimer);
     if (!talking()) return;
+    const closedKey = lastSpoken;
     box.classList.remove('is-talking');
     clearTimeout(clearTimer);
     clearTimer = setTimeout(() => { if (!talking()) { bubble.replaceChildren(); playBtn = null; } }, 300);
+    if ((closedKey === 'hi-home' || closedKey === 'hi') && !socTimer && !socVisFn) {
+      scheduleSocial(SOC_AFTER_GREET_MS);
+    }
   }
   // If browser autoplay policy blocks the initial greeting, arm a one-shot first-gesture unlocker
   // so the very first click, tap, or keypress anywhere on the page synchronously plays the greeting.
@@ -944,14 +1045,14 @@ export function start(opts = {}) {
     }
     const t = e.target && e.target.nodeType === 1 ? e.target : null;
     if (t) {
-      if (t.closest('.lexi-kose__bar, .lexi-kose__play, .lexi-kose__hit')) {
-        if (t.closest('.lexi-kose__btn--sound, .lexi-kose__btn--hide, .lexi-kose__play')) disarmPendingGreet();
+      if (t.closest('.lexi-kose__bar, .lexi-kose__play, .lexi-kose__hit, .lexi-kose__soc')) {
+        if (t.closest('.lexi-kose__btn--sound, .lexi-kose__btn--hide, .lexi-kose__play, .lexi-kose__soc')) disarmPendingGreet();
         return;
       }
       const a = t.closest('a[href]');
       if (a) {
         const href = a.getAttribute('href') || '';
-        if (/\/get\/[a-z-]+\/?(?:[?#]|$)|\.exe(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i.test(href)) {
+        if (DL_HREF_RE.test(href)) {
           disarmPendingGreet();
           return;
         }
@@ -994,6 +1095,7 @@ export function start(opts = {}) {
   function speak(name, sOpts = {}) {
     const n = msgNode(name);
     if (!n || !shown || gone || fl) return false;
+    if (!sOpts.fromUnlock && pendingGreet && pendingGreet !== name) disarmPendingGreet();
     clearTimeout(bubTimer);
     clearTimeout(clearTimer);
     lastSpoken = name;
@@ -1024,27 +1126,47 @@ export function start(opts = {}) {
     });
     playBtn = pb;
     row.append(p, pb);
-    bubble.replaceChildren(row);
+    const isSocial = name === 'tip-social';
+    if (isSocial) {
+      clearSocTimer();
+      sess(SOC_SES_KEY, '1');
+      if (!sOpts.resumeBubble) socialShownAt = performance.now();
+      if (sOpts.auto) {
+        const idx = tips.indexOf('tip-social');
+        if (idx !== -1) tips.push(tips.splice(idx, 1)[0]); // keep manual clicks fresh first
+      }
+      const socRow = mkSocialRow(() => {
+        sess(SOC_SES_KEY, '1');
+        store(SOC_CLICK_KEY, String(Date.now() + SOC_CLICK_COOLDOWN_MS));
+        if (inst) inst.pose('celebrate', 2.4);
+        playRx('rx-poke', 'celebrate', 'soc-click', 1200, false);
+      });
+      bubble.replaceChildren(row, socRow);
+    } else {
+      bubble.replaceChildren(row);
+    }
     box.classList.add('is-talking');
     placeUi();
 
     const poseName = SAY_POSE[name] || '';
     const knownDur = voice.clipDurMs(name);
-    let ms = Math.max(4500, knownDur ? knownDur + 1500 : 0);
+    const postTail = isSocial ? 5500 : 1450;
+    const minVisible = isSocial ? 9000 : 4500;
+    let ms = Math.max(minVisible, knownDur ? knownDur + postTail : 0);
     if (inst) {
-      ms = Math.max(ms, inst.say(text, knownDur || 0) + 1500);
-      if (poseName) inst.holdPose(poseName, (knownDur ? knownDur / 1000 : ms / 1000 - 1.2) + 0.5);
+      ms = Math.max(ms, inst.say(text, knownDur || 0) + postTail);
+      if (poseName) inst.holdPose(poseName, (knownDur ? knownDur / 1000 : Math.min(4.5, ms / 1000 - 1.2)) + 0.5);
     }
     bubTimer = setTimeout(bubbleOff, ms);
 
-    if (!voice.isMuted() || sOpts.forcePlay) {
+    if ((!voice.isMuted() || sOpts.forcePlay) && !(sOpts.resumeBubble && voice.isPlaying())) {
       voice.play(name, {
         onStart: (durMs) => {
           disarmPendingGreet();
           if (inst && poseName) inst.holdPose(poseName, durMs / 1000 + 0.55);
           if (!bubHover) {
             clearTimeout(bubTimer);
-            bubTimer = setTimeout(bubbleOff, Math.max(3600, durMs + 1500));
+            bubTimer = setTimeout(bubbleOff, Math.max(isSocial ? 8000 : 3600, durMs + postTail));
           }
         },
         onBlocked: () => {
@@ -1058,13 +1180,19 @@ export function start(opts = {}) {
               clearTimeout(bubTimer);
               bubTimer = setTimeout(bubbleOff, 10500);
             }
+          } else if (isSocial && !bubHover) {
+            clearTimeout(bubTimer);
+            bubTimer = setTimeout(bubbleOff, 10500);
           }
         },
         onEnd: (reason) => {
           if (inst) inst.finishTalk();
+          if (reason === 'ended' && (name === 'hi-home' || name === 'hi')) {
+            scheduleSocial(SOC_AFTER_GREET_MS);
+          }
           if (reason === 'ended' && talking() && !bubHover) {
             clearTimeout(bubTimer);
-            bubTimer = setTimeout(bubbleOff, 1450);
+            bubTimer = setTimeout(bubbleOff, postTail);
           }
         },
       }).then((res) => {
@@ -1100,7 +1228,10 @@ export function start(opts = {}) {
   }
   function toolsOff(ms) {
     clearTimeout(toolsTimer);
-    const off = () => { if (!box.contains(document.activeElement) || ms === 0) box.classList.remove('is-tools'); };
+    const off = () => {
+      const keep = kbNav && box.contains(document.activeElement);
+      if (!keep || ms === 0) box.classList.remove('is-tools');
+    };
     if (ms === 0) off();
     else toolsTimer = setTimeout(off, ms);
   }
@@ -1109,8 +1240,8 @@ export function start(opts = {}) {
     el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') toolsOff(700); });
   }
   box.addEventListener('focusin', () => {
-    toolsOn();
-    box.classList.toggle('is-focus', hit.matches(':focus-visible'));
+    if (where !== 'drag') toolsOn();
+    box.classList.toggle('is-focus', kbNav && where !== 'drag' && document.activeElement === hit && hit.matches(':focus-visible'));
   });
   box.addEventListener('focusout', (e) => {
     box.classList.remove('is-focus');
@@ -1186,11 +1317,14 @@ export function start(opts = {}) {
   volRange.addEventListener('change', () => {
     const v = Number(volRange.value) / 100;
     if (v > 0 && !voice.isPlaying()) playRx('rx-poke', 'laugh', 'vol-preview', 600, false);
+    if (!matchMedia('(hover: hover)').matches) toolsOff(4000);
   });
   bHide.addEventListener('click', () => hideByUser());
 
   // ---------------------------------------------------------------- drag & drop
   hit.addEventListener('pointerdown', (e) => {
+    kbNav = false;
+    box.classList.remove('is-focus');
     if (!shown || gone || fl || e.button !== 0 || drag) return;
     drag = { id: e.pointerId, type: e.pointerType, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, active: false, timer: 0 };
     if (e.pointerType === 'touch') drag.timer = setTimeout(beginDrag, 350); // hold still = pick her up
@@ -1201,6 +1335,9 @@ export function start(opts = {}) {
     drag.active = true;
     drag.gx = clamp(drag.sx - r.x, 0, r.h * AR);
     drag.gy = clamp(drag.sy - r.y, 0, r.h);
+    kbNav = false;
+    box.classList.remove('is-focus');
+    if (document.activeElement === hit) hit.blur();
     if (where === 'spot') leaveSpot();
     where = 'drag';
     try { hit.setPointerCapture(drag.id); } catch (err) { /* pointer already gone */ }
@@ -1225,7 +1362,8 @@ export function start(opts = {}) {
     try { if (hit.hasPointerCapture(drag.id)) hit.releasePointerCapture(drag.id); } catch (err) { /* gone */ }
     drag = null;
     if (!was) return;
-    box.classList.remove('is-drag');
+    box.classList.remove('is-drag', 'is-focus');
+    if (document.activeElement === hit) hit.blur();
     const r = viewRect();
     // Preserve her current size on drop (e.g., dragged out of a big 522-600 px Hero spot) so she never unexpectedly shrinks
     const h = Math.round(Math.min(curH, maxFreeH()));
@@ -1242,7 +1380,7 @@ export function start(opts = {}) {
     startLoop();
     setTimeout(() => { suppressClick = false; }, 400);
   }
-  window.addEventListener('pointermove', (e) => {
+  const onDragMove = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.x = e.clientX;
     drag.y = e.clientY;
@@ -1250,9 +1388,12 @@ export function start(opts = {}) {
     const d = Math.hypot(drag.x - drag.sx, drag.y - drag.sy);
     if (drag.type === 'touch') { if (d > 10) endDrag(true); } // a swipe: the page scrolls, she stays
     else if (d > 6) beginDrag();
-  }, { passive: true });
-  window.addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) endDrag(false); });
-  window.addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) endDrag(true); });
+  };
+  const onDragUp = (e) => { if (drag && e.pointerId === drag.id) endDrag(false); };
+  const onDragCancel = (e) => { if (drag && e.pointerId === drag.id) endDrag(true); };
+  window.addEventListener('pointermove', onDragMove, { passive: true });
+  window.addEventListener('pointerup', onDragUp);
+  window.addEventListener('pointercancel', onDragCancel);
   // carried on a touch screen: the finger moves her, not the page
   hit.addEventListener('touchmove', (e) => { if (drag && drag.active && e.cancelable) e.preventDefault(); }, { passive: false });
   hit.addEventListener('contextmenu', (e) => { if (drag || where === 'drag' || suppressClick) e.preventDefault(); });
@@ -1270,15 +1411,17 @@ export function start(opts = {}) {
     e.preventDefault();
     const r = viewRect();
     if (where === 'spot') leaveSpot();
-    const c = clampRect(r.x + d[0], r.y + d[1], where === 'spot' ? freeH() : curH);
+    const h = Math.round(Math.min(curH, maxFreeH()));
+    customH = h;
+    const c = clampRect(r.x + d[0], r.y + d[1], h);
     placeFixed(c.x, c.y, c.h);
     savePos(c.x, c.y, c.h);
     where = 'free';
+    syncButtons();
     placeUi();
   });
 
   // a click / tap on her: the engine laughs or winks; the first clicks also bring a short tip
-  const tips = (TIPS[kind] || TIPS.other).filter((n) => msgNode(n)).slice(0, MAX_TIPS);
   let lastTip = 0;
   hit.addEventListener('click', (e) => {
     if (e.pointerType === 'touch' || (e.pointerType === undefined && drag === null && matchMedia('(hover: none)').matches)) {
@@ -1299,7 +1442,7 @@ export function start(opts = {}) {
   const onDl = (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a || e.button) return;
-    if (!/\/get\/[a-z-]+\/?(?:[?#]|$)|\.(?:exe|AppImage|tar\.gz)(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i.test(a.getAttribute('href') || '')) return;
+    if (!DL_HREF_RE.test(a.getAttribute('href') || '')) return;
     if (!shown || gone) return;
     setTimeout(() => {
       if (where === 'drag') return;
@@ -1312,9 +1455,42 @@ export function start(opts = {}) {
   // ---------------------------------------------------------------- show / hide
   let greetTimer = 0;
   let heroPresentTimer = 0;
+  function scheduleSocial(delayMs) {
+    clearSocTimer();
+    if (!canAutoSocial()) return;
+    socTimer = setTimeout(() => {
+      socTimer = 0;
+      if (!canAutoSocial()) return;
+      if (document.hidden) {
+        socVisFn = () => {
+          if (!document.hidden) {
+            clearSocTimer();
+            scheduleSocial(1500);
+          }
+        };
+        document.addEventListener('visibilitychange', socVisFn);
+        return;
+      }
+      if (fl) {
+        afterLand = 'tip-social';
+        return;
+      }
+      if (talking() || where === 'drag') {
+        scheduleSocial(2500);
+        return;
+      }
+      const sinceScroll = performance.now() - lastScrollAt;
+      if (sinceScroll < 650) {
+        scheduleSocial(Math.max(250, 720 - sinceScroll));
+        return;
+      }
+      speak('tip-social', { auto: true });
+    }, delayMs);
+  }
   function greet() {
     clearTimeout(greetTimer);
     clearTimeout(heroPresentTimer);
+    clearSocTimer();
     if (nf) {
       greetTimer = setTimeout(() => {
         if (inst) inst.pose('panic', 4.5);
@@ -1327,11 +1503,17 @@ export function start(opts = {}) {
         if (!gone && where === 'spot' && !fl && inst) inst.pose('point', 3.8);
       }, 6500);
     }
-    if (sess(HI_KEY) === '1') return;
+    if (sess(HI_KEY) === '1') {
+      scheduleSocial(SOC_AFTER_GREET_MS);
+      return;
+    }
     // on the home page first view, wait for the intro loader to fade before showing the greeting bubble
     const loading = document.documentElement.classList.contains('js') && !document.documentElement.classList.contains('is-ready');
     const delay = loading ? 1350 : 950;
-    greetTimer = setTimeout(() => { if (shown && !fl && speak(home ? 'hi-home' : 'hi')) sess(HI_KEY, '1'); }, delay);
+    greetTimer = setTimeout(() => {
+      if (shown && !fl && speak(home ? 'hi-home' : 'hi')) sess(HI_KEY, '1');
+      else scheduleSocial(SOC_AFTER_GREET_MS);
+    }, delay);
   }
   let hideTimer = 0;
   function show() {
@@ -1379,7 +1561,7 @@ export function start(opts = {}) {
     evaluate();
     if (where === 'spot') placeUi();
   }
-  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(onFrame); } };
+  const onScroll = () => { lastScrollAt = performance.now(); if (!queued) { queued = true; requestAnimationFrame(onFrame); } };
   let rzQueued = false;
   const onResize = () => {
     if (rzQueued) return;
@@ -1413,13 +1595,19 @@ export function start(opts = {}) {
     shown = false;
     clearTimeout(greetTimer);
     clearTimeout(heroPresentTimer);
+    clearSocTimer();
     clearTimeout(hideTimer);
     clearTimeout(bubTimer);
     fl = null;
     drag = null;
-    box.classList.remove('is-in', 'is-talking', 'is-tools');
+    box.classList.remove('is-in', 'is-talking', 'is-tools', 'is-focus');
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('keydown', onModKey, true);
+    window.removeEventListener('pointerdown', onModPtr, true);
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragUp);
+    window.removeEventListener('pointercancel', onDragCancel);
     document.removeEventListener('click', onDl);
     document.removeEventListener('keydown', onKey);
     mo.disconnect();
@@ -1428,7 +1616,7 @@ export function start(opts = {}) {
     setTimeout(() => {
       box.remove();
       for (const a of autoZones) a.z.remove();
-      import('./yukle.js').then((m) => m.showTab({ focus: true }));
+      import('./yukle.js').then((m) => m.showTab({ focus: kbNav }));
     }, reduced ? 0 : 300);
   }
 
@@ -1440,6 +1628,8 @@ export function start(opts = {}) {
     document.body.appendChild(box);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
+    window.addEventListener('keydown', onModKey, true);
+    window.addEventListener('pointerdown', onModPtr, true);
     document.addEventListener('keydown', onKey);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     show();

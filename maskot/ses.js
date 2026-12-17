@@ -8,7 +8,7 @@ const DEF_VOL = 0.2;
 const BASE = '/maskot/ses/v1/';
 const SUPPORTED = new Set(['en', 'tr', 'es', 'pt-br', 'ru', 'zh-hans', 'ja', 'ko', 'id']);
 const VALID_KEYS = new Set([
-  'hi-home', 'hi', 'dl', 'lost', 'tip-free', 'tip-help', 'tip-guides', 'tip-drag',
+  'hi-home', 'hi', 'dl', 'lost', 'tip-free', 'tip-social', 'tip-help', 'tip-guides', 'tip-drag',
   'rx-drag', 'rx-land', 'rx-pet', 'rx-pet2', 'rx-poke', 'rx-surp', 'rx-think', 'rx-wake',
 ]);
 
@@ -63,7 +63,7 @@ export function createVoice(opts = {}) {
   function loadManifest() {
     if (manifest) return Promise.resolve(manifest);
     if (!manifestP) {
-      manifestP = fetch(`${BASE}${lang}/manifest.json`)
+      manifestP = fetch(`${BASE}${lang}/manifest-2.json`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (d && d.clips) manifest = d;
