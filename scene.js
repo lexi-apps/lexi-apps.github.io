@@ -454,6 +454,7 @@ export async function createScene(canvas) {
     out.scale = s;
     out.dim = dim;
   }
+  let ready = false;
   function resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -474,6 +475,7 @@ export async function createScene(canvas) {
     camera.updateProjectionMatrix();
     place(heroBox, hero);
     place(endBox, end);
+    if (ready && !raf) renderer.render(scene, camera);
   }
   resize();
   window.addEventListener('resize', resize);
@@ -689,10 +691,11 @@ export async function createScene(canvas) {
     renderer.render(scene, camera);
   }
 
+  let visible = true;
   function play() {
     if (!raf) {
       last = 0;
-      gov.n = 0; // start a fresh measurement window after a hidden tab, skipping the warm-up frames
+      gov.n = 0; // start a fresh measurement window after a pause, skipping the warm-up frames
       gov.skip = Math.max(gov.skip, 30);
       raf = requestAnimationFrame(frame);
     }
@@ -700,6 +703,11 @@ export async function createScene(canvas) {
   function pause() {
     cancelAnimationFrame(raf);
     raf = 0;
+  }
+  function syncRun() {
+    if (!ready) return;
+    if (!document.hidden && (visible || inspectMode)) play();
+    else pause();
   }
   // upload the glyph atlas and compile the shaders as separate tasks before the first frame
   await nextTask();
@@ -711,8 +719,9 @@ export async function createScene(canvas) {
     /* the first frame compiles the shaders instead */
   }
   await nextTask();
-  document.addEventListener('visibilitychange', () => (document.hidden ? pause() : play()));
-  play();
+  ready = true;
+  document.addEventListener('visibilitychange', syncRun);
+  syncRun();
 
   return {
     count,
@@ -727,7 +736,10 @@ export async function createScene(canvas) {
     },
     setAccent(hex) {
       const n = parseInt(String(hex).replace('#', ''), 16);
-      if (Number.isFinite(n)) uniforms.uAccent.value.setRGB(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+      if (Number.isFinite(n)) {
+        uniforms.uAccent.value.setRGB(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+        if (ready && !raf) renderer.render(scene, camera);
+      }
     },
     pulse(boost) {
       pulse = Math.min(1.4, Math.max(pulse, boost || 0.95));
@@ -737,6 +749,11 @@ export async function createScene(canvas) {
     setInspect(on) {
       inspectMode = !!on;
       if (inspectMode) { pulse = Math.max(pulse, 0.9); spinVel += 0.025; }
+      syncRun();
+    },
+    setVisible(on) {
+      visible = !!on;
+      syncRun();
     },
     start() { if (introAt < 0) introAt = time; },
     onPointer(cb) { window.addEventListener('pointermove', (e) => cb(mTarget.x, mTarget.y, e)); },

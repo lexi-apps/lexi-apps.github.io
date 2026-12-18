@@ -5,7 +5,6 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const forceNoGl = new URLSearchParams(window.location.search).has('nogl'); // ?nogl shows the static version
-const t0 = performance.now();
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 // The 3D scene and the scroll libraries are not needed for the first paint: they load once the page has
@@ -348,8 +347,25 @@ function setupReveals() {
   items.forEach((el) => io.observe(el));
 }
 
+// Pause WebGL loop while scrolled into reading sections (resume in hero, flight, closing crystal, or 3D inspect).
+function setupSceneVisibility(scene) {
+  if (!scene || typeof scene.setVisible !== 'function' || !('IntersectionObserver' in window)) return;
+  const zones = ['.hero', '.flight', '.final'].map((s) => $(s)).filter(Boolean);
+  if (!zones.length) return;
+  const active = new Set();
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (en.isIntersecting) active.add(en.target);
+      else active.delete(en.target);
+    });
+    scene.setVisible(active.size > 0);
+  }, { rootMargin: '120px 0px' });
+  zones.forEach((z) => io.observe(z));
+}
+
 async function boot() {
   if (reduced) root.classList.add('reduced');
+  root.classList.add('is-ready');
   setupAccent();
   initMenu();
   setupDropdowns();
@@ -370,12 +386,6 @@ async function boot() {
     root.classList.add('no-gl', 'is-ready');
     return;
   }
-  // first page view of a session keeps the intro a moment; later views skip the wait.
-  // The intro no longer waits for the 3D scene, which loads after the page (see loadScene).
-  let seen = false;
-  try { seen = sessionStorage.getItem('lexi-seen') === '1'; sessionStorage.setItem('lexi-seen', '1'); } catch (e) { /* storage unavailable: treat as first view */ }
-  const wait = Math.max(0, (seen ? 0 : 700) - (performance.now() - t0));
-  const introDone = new Promise((resolve) => setTimeout(() => { root.classList.add('is-ready'); resolve(); }, wait));
 
   const scene = await loadScene();
   if (!scene) {
@@ -388,7 +398,7 @@ async function boot() {
   setupHud(scene);
   lenisRef = setupScroll(scene, updateProgress);
   if (page.onSceneReady) page.onSceneReady(scene);
-  await introDone; // the crystal assembles as the loader fades, or at once when the page is already shown
+  setupSceneVisibility(scene);
   scene.start();
 }
 

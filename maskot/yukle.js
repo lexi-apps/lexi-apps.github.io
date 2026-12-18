@@ -122,7 +122,8 @@ export function boot(opts) {
 }
 
 // 404 page: no shared header / dropdowns.js there, so this file starts her itself (same skips as dropdowns.js)
+const CRAWLER_RE = /\bbot\b|bot\/|crawl|spider|slurp|\badsbot\b|googleother|google-extended|inspectiontool|storebot-google|mediapartners-google|apis-google|feedfetcher-google|google-read-aloud|google-safety|googleproducer|duplexweb-google|google-cloudvertexbot|bingpreview|adidxbot|\byeti\b|naverbot|\bdaum(?:oa)?\b|yandex(?:bot|mobilebot|images|video|media|favicons|webmaster|direct|metrika|pagechecker|sitelinks|renderresourcesbot|accessibilitybot|turbo)|baiduspider|\bsogou\b|360spider|yisouspider|seznambot|petalbot|qwantify|qwantbot|duckduckbot|duckassistbot|applebot|chatgpt-user|oai-searchbot|gptbot|claudebot|claude-web|claude-user|claude-searchbot|anthropic-ai|perplexitybot|perplexity-user|amazonbot|bytespider|ccbot|meta-externalagent|meta-externalfetcher|facebookexternalhit|facebot|twitterbot|telegrambot|\bwhatsapp\b|discordbot|slackbot|slack-imgproxy|linkedinbot|pinterestbot|redditbot|vkshare|kakaotalk-scrap|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|screaming frog|ia_archiver|archive\.org_bot/i;
 if (is404() && !(navigator.connection && navigator.connection.saveData)
-  && !/\bbot\b|bot\/|crawl|spider|slurp|lighthouse|pagespeed/i.test(navigator.userAgent || '')) {
+  && !CRAWLER_RE.test(navigator.userAgent || '')) {
   boot();
 }

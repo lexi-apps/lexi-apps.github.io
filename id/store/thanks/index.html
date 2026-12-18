@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="id" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konfirmasi Pesanan &amp; Kode Aktivasi — Toko Lexi</title>
+<meta name="description" content="Dapatkan kunci lisensi Lexi Pro atau kode Paket Penggunaan Terjemahan Cloud langsung setelah membayar, atau pulihkan kapan saja dengan ID tanda terima Whop.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://lexiapps.dev/id/store/thanks/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/store/thanks/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/store/thanks/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/store/thanks/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/store/thanks/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/store/thanks/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/store/thanks/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/store/thanks/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/store/thanks/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/store/thanks/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/store/thanks/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Konfirmasi Pesanan &amp; Kode Aktivasi — Toko Lexi">
+<meta property="og:description" content="Terima atau pulihkan kunci lisensi Lexi Game Translator™ Pro atau kode Lexi AI Credits Anda.">
+<meta property="og:url" content="https://lexiapps.dev/id/store/thanks/">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:image" content="https://lexiapps.dev/img/share.jpg">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/store/thanks/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="id">Lewati ke konten</span></a>
+
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/id/" aria-label="Lexi Apps, beranda" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Utama">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="id">Aplikasi</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/id/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="id">Mainkan game PC dalam bahasamu</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/id/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="id">Bicara alih-alih mengetik, di aplikasi apa pun</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides">
+        <button type="button" class="dd__btn"><span data-lang="id">Panduan</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/id/unity-translation-guide/"><span data-lang="id">Panduan Unity</span></a>
+              <a class="dd__item gcard__a" href="/id/rpg-maker-translation-guide/"><span data-lang="id">Panduan RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/id/wolf-rpg-translation-guide/"><span data-lang="id">Panduan WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/id/kirikiri-translation-guide/"><span data-lang="id">Panduan KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/id/renpy-translation-guide/"><span data-lang="id">Panduan Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/id/steam-deck-game-translation-guide/"><span data-lang="id">Panduan Steam Deck &amp; Linux</span></a>
+              <a class="dd__item gcard__all" href="/id/guides/#game-translator"><span data-lang="id">Semua 20 panduan</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/id/windows-voice-typing-guide/"><span data-lang="id">Pengetikan suara Windows</span></a>
+              <a class="dd__item gcard__a" href="/id/translate-anywhere-windows-guide/"><span data-lang="id">Terjemahkan di mana saja (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/id/voice-dictation-comparison/"><span data-lang="id">Perbandingan dikte suara</span></a>
+              <span class="gcard__sub"><span data-lang="id">Bantuan</span></span>
+              <a class="dd__item gcard__a" href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a>
+              <a class="dd__item gcard__all" href="/id/guides/#dictate"><span data-lang="id">Semua 3 panduan</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/id/store/"><span data-lang="id">Harga</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="id">Komunitas</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="id">Komunitas</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="id">Warna aksen</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Bahasa"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">ID</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/store/thanks/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/store/thanks/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/store/thanks/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/store/thanks/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/store/thanks/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/store/thanks/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/store/thanks/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/store/thanks/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/id/store/thanks/" hreflang="id" lang="id" data-set-lang="id" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/id/download/"><span data-lang="id">Unduh</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="id">Menu</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="id">Lexi, maskot situs ini</span></span>
+    <span data-msg="kose-close"><span data-lang="id">Sembunyikan Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="id">Tampilkan Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="id">Kontrol Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="id">Perkecil Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="id">Perbesar Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="id">Kembalikan Lexi ke pojoknya</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="id">Nyalakan suara Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="id">Bisukan suara Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="id">Volume suara Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="id">Klik untuk melihat tips. Seret atau gunakan tombol panah untuk memindahkannya.</span></span>
+    <span data-msg="kose-dl"><span data-lang="id">Unduhanmu sudah dimulai!</span></span>
+    <span data-msg="kose-lost"><span data-lang="id">Sepertinya halaman ini tersesat! Ayo kembali ke <a href="/id/">beranda</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="id">Hai! Aku Lexi. Mau main game PC apa pun dalam bahasamu sendiri?</span></span>
+    <span data-msg="kose-hi"><span data-lang="id">Hai! Aku Lexi. Klik aku untuk melihat tips.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="id">Lexi Game Translator Basic gratis selamanya, tanpa perlu akun.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="id">Ikuti kami untuk video baru dan pembaruan terbaru!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="id">Windows memberi peringatan saat instalasi? Halaman <a href="/id/install-help/">bantuan instalasi</a> menjelaskan apa yang harus dilakukan.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="id">Semua panduan ada di menu Panduan di bagian atas.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="id">Ingin tenang? Tombol ✕ di sebelahku akan menyembunyikanku.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="id">Kamu bisa menyeretku ke mana saja di layar. Tombol di sebelahku mengubah ukuranku.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1">
+  <section class="thanks-hero" aria-labelledby="thanks-title">
+    <div class="wrap">
+      <p class="eyebrow">
+        <span data-lang="id">TOKO LEXI <span>/</span> PENGIRIMAN KODE AKTIVASI</span>
+      </p>
+      <h1 id="thanks-title">
+        <span data-lang="id">Kode aktivasi Anda<em>.</em></span>
+      </h1>
+      <p class="thanks-hero__lede" data-lang="id">Tepat setelah pembayaran selesai, kunci lisensi <code>LEXI-PRO-...</code> atau kode paket <code>LEXI-CR-...</code> Anda langsung muncul di bawah secara otomatis. Menutup tab atau membeli langsung di Whop? Pulihkan kode Anda kapan saja dengan ID tanda terima.</p>
+    </div>
+  </section>
+
+  <!-- ============ 01. Live Order Code Card ============ -->
+  <section class="thanks-sec" id="pickup-card" hidden aria-live="polite">
+    <div class="wrap">
+      <div class="tcard">
+        <div class="tcard__head">
+          <h2 class="tcard__title" id="pickup-title">
+            <span data-lang="id">Mengonfirmasi pembayaran Anda</span>
+          </h2>
+          <span class="tcard__badge" id="pickup-badge">
+            <span data-lang="id">Memeriksa</span>
+          </span>
+        </div>
+
+        <p class="tcard__note" id="pickup-note">
+          <span data-lang="id">Menunggu konfirmasi pembayaran dari Merchant of Record kami. Biasanya memerlukan waktu 2&ndash;5 detik.</span>
+        </p>
+
+        <div class="code-box" id="code-box" hidden>
+          <code class="code-box__val" id="code-val"></code>
+          <div class="code-box__actions">
+            <button type="button" class="btn btn--solid" id="btn-copy-code">
+              <span data-lang="id">Salin kode</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="btn-retry-poll" hidden>
+          <span data-lang="id">Periksa status lagi</span>
+        </button>
+
+        <div class="tsteps" id="steps-pro" hidden>
+          <p class="tsteps__h">
+            <span data-lang="id">Cara mengaktifkan Lexi Pro</span>
+          </p>
+          <ol>
+            <li><span data-lang="id">Buka <strong>Lexi Game Translator™</strong> (unduh di bawah jika belum terpasang).</span></li>
+            <li><span data-lang="id">Buka <strong>Tentang &rarr; Lisensi</strong>, tempel kode <code>LEXI-PRO-...</code> Anda, lalu tekan <strong>Aktifkan</strong>.</span></li>
+            <li id="step-pro-bonus" hidden><span data-lang="id">Setelah mengaktifkan Pro Seumur Hidup, buka <strong>Lexi AI Credits</strong> lalu klik <strong>Klaim 10,000 bonus Pro</strong> untuk menambahkan kredit bonus Anda.</span></li>
+          </ol>
+          <div class="tdl">
+            <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe"><span data-lang="id">Penginstal Windows (.exe)</span></a>
+            <a class="btn" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest-x86_64.AppImage"><span data-lang="id">AppImage Linux / Deck</span></a>
+            <a class="btn" href="/id/download/"><span data-lang="id">Semua unduhan</span></a>
+          </div>
+        </div>
+
+        <div class="tsteps" id="steps-credits" hidden>
+          <p class="tsteps__h">
+            <span data-lang="id">Cara menukarkan Paket Penggunaan Terjemahan Cloud</span>
+          </p>
+          <ol>
+            <li><span data-lang="id">Buka <strong>Lexi Game Translator™</strong> (berfungsi di Basic gratis maupun Lexi Pro).</span></li>
+            <li><span data-lang="id">Buka panel <strong>Lexi AI Credits</strong>, tekan <strong>Tukarkan</strong>, lalu tempel kode <code>LEXI-CR-...</code> Anda.</span></li>
+            <li><span data-lang="id">Simpan kode pemulihan yang ditampilkan di aplikasi untuk berjaga-jaga jika Anda menginstal ulang OS nanti.</span></li>
+          </ol>
+          <div class="tdl">
+            <a class="btn btn--solid" href="/id/download/"><span data-lang="id">Unduh Lexi Game Translator™</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02. Receipt Recovery Form ============ -->
+  <section class="thanks-sec thanks-sec--alt" id="recover" aria-labelledby="recover-title">
+    <div class="wrap">
+      <div class="tcard">
+        <div class="tcard__head">
+          <h2 class="tcard__title" id="recover-title">
+            <span data-lang="id">Pulihkan kode Anda dengan tanda terima Whop</span>
+          </h2>
+          <span class="tcard__badge">
+            <span data-lang="id">Pencarian instan</span>
+          </span>
+        </div>
+
+        <p class="tcard__note" data-lang="id">Menutup tab konfirmasi, membeli langsung di toko Whop kami, atau butuh kode Anda lagi? Masukkan ID Pembayaran (<code>pay_...</code>) atau ID Keanggotaan (<code>mem_...</code>) dari email tanda terima Whop bersama alamat email saat pembayaran.</p>
+
+        <form class="rform" id="recover-form" novalidate>
+          <div class="rform__grid">
+            <div class="rfield">
+              <label for="recover-receipt"><span data-lang="id">ID Pembayaran atau Keanggotaan Whop</span></label>
+              <input id="recover-receipt" name="receipt_id" type="text" autocomplete="off" spellcheck="false" placeholder="pay_... atau mem_..." required>
+            </div>
+            <div class="rfield">
+              <label for="recover-email"><span data-lang="id">Alamat Email Pembayaran</span></label>
+              <input id="recover-email" name="email" type="email" autocomplete="email" placeholder="anda@contoh.com" required>
+            </div>
+          </div>
+
+          <p class="rform__status" id="recover-status" role="alert" hidden></p>
+
+          <div class="rform__foot">
+            <button type="submit" class="btn btn--solid" id="recover-submit">
+              <span data-lang="id">Cari kode aktivasi saya</span>
+            </button>
+            <p class="rform__privacy">
+              <span data-lang="id">Diverifikasi langsung ke Whop satu kali; email Anda tidak pernah disimpan di server Lexi. Butuh bantuan? <a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></span>
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/id/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/id/"><span data-lang="id">Situs Utama</span></a></li>
+    <li><a href="/id/store/"><span data-lang="id">Harga</span></a></li>
+    <li><a href="/id/download/"><span data-lang="id">Unduh</span></a></li>
+    <li><a href="/id/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/id/lexi-dictate/" lang="en">LexiDictate</a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="id">Ketentuan Layanan</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="id">Kebijakan Privasi</span></a></li>
+    <li><a href="/id/refund-policy/"><span data-lang="id">Kebijakan Pengembalian Dana</span></a></li>
+    <li><a href="/id/install-help/"><span data-lang="id">Bantuan instalasi</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+  <span data-msg="status-pending"><span data-lang="id">Mengonfirmasi pembayaran</span></span>
+  <span data-msg="title-pending"><span data-lang="id">Mengonfirmasi pembayaran Anda</span></span>
+  <span data-msg="note-pending"><span data-lang="id">Menunggu konfirmasi pembayaran dari Merchant of Record kami. Biasanya memerlukan waktu 2-5 detik.</span></span>
+  <span data-msg="status-ready"><span data-lang="id">Siap diaktifkan</span></span>
+  <span data-msg="title-pro-lifetime"><span data-lang="id">Kunci Lexi Pro Seumur Hidup Anda siap</span></span>
+  <span data-msg="title-pro-monthly"><span data-lang="id">Kunci Lexi Pro Bulanan Anda siap</span></span>
+  <span data-msg="title-credits"><span data-lang="id">Kode Paket Penggunaan Terjemahan Cloud Anda siap</span></span>
+  <span data-msg="note-pro"><span data-lang="id">Salin kunci aktivasi ini lalu tempel di Tentang -> Lisensi dalam Lexi Game Translator™. Simpan salinannya.</span></span>
+  <span data-msg="note-credits"><span data-lang="id">Salin kode ini lalu tempel di Lexi AI Credits -> Tukarkan dalam Lexi Game Translator™.</span></span>
+  <span data-msg="status-slow"><span data-lang="id">Masih diproses</span></span>
+  <span data-msg="title-slow"><span data-lang="id">Pembayaran masih dikonfirmasi</span></span>
+  <span data-msg="note-slow"><span data-lang="id">Beberapa metode bank atau lokal membutuhkan waktu sedikit lebih lama. Tekan Periksa status lagi atau gunakan formulir pemulihan di bawah setelah tanda terima Whop tiba.</span></span>
+  <span data-msg="status-refunded"><span data-lang="id">Dikembalikan</span></span>
+  <span data-msg="title-refunded"><span data-lang="id">Pesanan ini telah dikembalikan dananya</span></span>
+  <span data-msg="note-refunded"><span data-lang="id">Kode aktivasi untuk pesanan ini telah dinonaktifkan. Hubungi hello@lexiapps.dev jika ada pertanyaan.</span></span>
+  <span data-msg="status-expired"><span data-lang="id">Tautan kedaluwarsa</span></span>
+  <span data-msg="title-expired"><span data-lang="id">Tautan pengambilan cepat kedaluwarsa</span></span>
+  <span data-msg="note-expired"><span data-lang="id">Demi keamanan, tautan pesanan langsung kedaluwarsa setelah 24 jam. Masukkan ID tanda terima Whop dan email pembayaran di bawah untuk mengambil kode Anda kapan saja.</span></span>
+  <span data-msg="status-error"><span data-lang="id">Kesalahan koneksi</span></span>
+  <span data-msg="title-error"><span data-lang="id">Tidak dapat memeriksa status pesanan</span></span>
+  <span data-msg="note-error"><span data-lang="id">Tekan Periksa status lagi atau gunakan formulir pemulihan tanda terima Whop di bawah.</span></span>
+  <span data-msg="copy-code"><span data-lang="id">Salin kode</span></span>
+  <span data-msg="copied"><span data-lang="id">Disalin!</span></span>
+  <span data-msg="recover-checking"><span data-lang="id">Memeriksa tanda terima...</span></span>
+  <span data-msg="err-bad-receipt"><span data-lang="id">Masukkan ID Pembayaran Whop yang valid (diawali pay_) atau ID Keanggotaan (diawali mem_).</span></span>
+  <span data-msg="err-bad-email"><span data-lang="id">Masukkan alamat email yang Anda gunakan saat pembayaran di Whop.</span></span>
+  <span data-msg="err-not-found"><span data-lang="id">Tidak ditemukan tanda terima Whop yang sudah dibayar untuk ID dan email tersebut. Periksa kembali kedua kolom dari email Whop Anda.</span></span>
+  <span data-msg="err-already-used"><span data-lang="id">Kode Paket Penggunaan Terjemahan Cloud ini sudah ditukarkan ke profil Lexi AI Credits Anda. Buka aplikasi atau gunakan kode pemulihan dalam aplikasi untuk melihat sisa unit.</span></span>
+  <span data-msg="err-pending"><span data-lang="id">Pembayaran ini masih dalam penyelesaian di Whop. Coba lagi dalam satu menit.</span></span>
+  <span data-msg="err-refunded"><span data-lang="id">Pesanan ini telah dikembalikan dananya sehingga kode aktivasinya tidak lagi aktif.</span></span>
+  <span data-msg="err-use-pay-id"><span data-lang="id">Untuk Paket Penggunaan Terjemahan Cloud, masukkan ID Pembayaran (pay_...) dari email tanda terima Whop Anda.</span></span>
+  <span data-msg="err-rate-limited"><span data-lang="id">Terlalu banyak percobaan pemulihan. Tunggu beberapa menit lalu coba lagi.</span></span>
+  <span data-msg="err-generic"><span data-lang="id">Tidak dapat menghubungi layanan lisensi saat ini. Coba lagi sebentar lagi atau kirim email ke hello@lexiapps.dev beserta ID tanda terima Anda.</span></span>
+</div>
+<script type="module" src="/store/thanks/page.js"></script>
+</body>
+</html>

@@ -28,7 +28,8 @@ function matchAvailableLang(rawTag, available) {
   return null;
 }
 
-const BOT_RE = /\bbot\b|bot\/|crawl|spider|slurp|lighthouse|pagespeed|inspectiontool|facebookexternalhit|headlesschrome/i;
+const CRAWLER_RE = /\bbot\b|bot\/|crawl|spider|slurp|\badsbot\b|googleother|google-extended|inspectiontool|storebot-google|mediapartners-google|apis-google|feedfetcher-google|google-read-aloud|google-safety|googleproducer|duplexweb-google|google-cloudvertexbot|bingpreview|adidxbot|\byeti\b|naverbot|\bdaum(?:oa)?\b|yandex(?:bot|mobilebot|images|video|media|favicons|webmaster|direct|metrika|pagechecker|sitelinks|renderresourcesbot|accessibilitybot|turbo)|baiduspider|\bsogou\b|360spider|yisouspider|seznambot|petalbot|qwantify|qwantbot|duckduckbot|duckassistbot|applebot|chatgpt-user|oai-searchbot|gptbot|claudebot|claude-web|claude-user|claude-searchbot|anthropic-ai|perplexitybot|perplexity-user|amazonbot|bytespider|ccbot|meta-externalagent|meta-externalfetcher|facebookexternalhit|facebot|twitterbot|telegrambot|\bwhatsapp\b|discordbot|slackbot|slack-imgproxy|linkedinbot|pinterestbot|redditbot|vkshare|kakaotalk-scrap|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|screaming frog|ia_archiver|archive\.org_bot/i;
+const BOT_RE = new RegExp(CRAWLER_RE.source + '|headlesschrome', 'i');
 const MIRROR_KEY = 'lexi-main-site-v3'; // written by the mirror's inline probe: 'stay' | 'unreachable'
 
 function isTraditionalZh(tag) {
@@ -237,13 +238,13 @@ export function setupYouTubeFacades() {
 }
 
 // Lexi, the site companion (/maskot/yukle.js -> /maskot/kose.js): nothing about her downloads with the page.
-// Every screen size; never with Save-Data, for crawlers / Lighthouse, or on pages without the hidden message block
+// Every screen size; never with Save-Data, for search/preview crawlers, or on pages without the hidden message block
 // of the shared header (araclar\_menu\menu.py). If the visitor hid her, yukle.js shows only a small tab. Loads shortly
 // after the page load (or on the first scroll) so she greets the visitor right away without blocking first paint.
 function setupCompanion() {
   if (!document.querySelectorAll('[data-kose-msgs]').length) return;
   if (navigator.connection && navigator.connection.saveData) return;
-  if (/\bbot\b|bot\/|crawl|spider|slurp|lighthouse|pagespeed/i.test(navigator.userAgent || '')) return;
+  if (CRAWLER_RE.test(navigator.userAgent || '')) return;
   const home = document.body.classList.contains('home');
   let done = false;
   let timer = 0;
