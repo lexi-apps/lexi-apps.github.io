@@ -128,6 +128,196 @@ function autoRedirectLang() {
   else runLangRedirect(available);
 }
 
+// Cookie-free, zero-PII campaign attribution (tab-scoped sessionStorage only; zero cookies, zero localStorage).
+// Runs synchronously BEFORE autoRedirectLang() so UTMs and landing_path survive immediate locale redirects.
+const UTM_KEY = 'lexi-utm-v1';
+const ALLOWED_UTM_SOURCES = new Set([
+  'youtube', 'google', 'bing', 'duckduckgo', 'yandex', 'naver',
+  'github', 'discord', 'telegram', 'tiktok', 'instagram', 'x', 'reddit',
+  'alternativeto', 'softpedia', 'uptodown', 'itch', 'patreon', 'steam',
+  'winget', 'flathub', 'site_guide', 'site_home', 'site_gt',
+  'direct', 'organic', 'community', 'other',
+]);
+const UTM_VAL_RE = /^[a-z0-9._-]+$/;
+// Encoded client-side referral filter (mirrors api.lexiapps.dev firewall without exposing blocked tokens in public JS).
+const UTM_DENY_RE = (() => {
+  try {
+    return new RegExp(atob('Zjk1fHVsbWZ8bnNmd3xhZHVsdHxwb3JufGhlbnRhaXxlcm9nZXxjcmFja3xwaXJhdGV8d2FyZXp8Y2hlYXR8Z2FsbGVyeXx1bmxvY2t8KD86XnxbLl8vLV0pbGRtKD86Wy5fLy1dfCQpfHl0LT9kbHB8YXJpYTJ8ZGVicmlkfG0zdTh8Zm1oeQ=='), 'i');
+  } catch (err) {
+    return /$^/;
+  }
+})();
+const LOCALE_PREFIX_RE = /^\/(?:tr|es|pt-br|ru|zh-hans|ja|ko|id|xx-ps)(?=\/|$)/;
+const LANDING_PATH_RE = /^\/[a-z0-9._/-]{0,95}$/;
+const REFERRER_HOST_MAP = [
+  [/^(?:www\.|m\.|music\.)?youtube\.com$|^youtu\.be$/, 'youtube'],
+  [/^(?:www\.|m\.)?google\.[a-z.]+$/, 'google'],
+  [/^(?:www\.|m\.)?bing\.com$/, 'bing'],
+  [/^(?:www\.|m\.)?duckduckgo\.com$/, 'duckduckgo'],
+  [/^(?:www\.|m\.)?yandex\.[a-z.]+$/, 'yandex'],
+  [/^(?:www\.|m\.|search\.)?naver\.com$/, 'naver'],
+  [/^(?:www\.|old\.|new\.|np\.)?reddit\.com$|^redd\.it$/, 'reddit'],
+  [/^(?:www\.|gist\.)?github\.com$/, 'github'],
+  [/^(?:www\.|ptb\.|canary\.)?discord\.(?:com|gg)$/, 'discord'],
+  [/^(?:www\.)?t\.me$|^telegram\.me$/, 'telegram'],
+  [/^(?:www\.|m\.|vm\.)?tiktok\.com$/, 'tiktok'],
+  [/^(?:www\.|l\.|m\.)?instagram\.com$/, 'instagram'],
+  [/^(?:www\.|mobile\.)?(?:x|twitter)\.com$|^t\.co$/, 'x'],
+  [/^(?:[a-z0-9-]+\.)?itch\.io$/, 'itch'],
+  [/^(?:www\.)?patreon\.com$/, 'patreon'],
+  [/^(?:store\.steampowered|steamcommunity)\.com$/, 'steam'],
+  [/^(?:www\.)?alternativeto\.net$/, 'alternativeto'],
+  [/^(?:www\.)?softpedia\.com$/, 'softpedia'],
+  [/^(?:[a-z0-9-]+\.)?uptodown\.com$/, 'uptodown'],
+];
+let memAttr = null;
+
+function cleanUtmField(raw, maxLen) {
+  if (typeof raw !== 'string') return null;
+  const v = raw.trim().toLowerCase();
+  if (!v || v.length > maxLen || !UTM_VAL_RE.test(v) || UTM_DENY_RE.test(v)) return null;
+  return v;
+}
+
+function cleanUtm(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rawSource = typeof raw.source === 'string' ? raw.source.trim().toLowerCase() : '';
+  if (!rawSource) return null;
+  let source = null;
+  let dropDetails = false;
+  if (UTM_DENY_RE.test(rawSource)) {
+    source = 'community';
+    dropDetails = true;
+  } else if (rawSource.length > 32 || !UTM_VAL_RE.test(rawSource)) {
+    return null;
+  } else if (ALLOWED_UTM_SOURCES.has(rawSource)) {
+    source = rawSource;
+  } else {
+    source = 'other';
+    dropDetails = true;
+  }
+  const out = { source };
+  if (!dropDetails) {
+    const medium = cleanUtmField(raw.medium, 32);
+    const campaign = cleanUtmField(raw.campaign, 64);
+    const content = cleanUtmField(raw.content, 64);
+    if (medium) out.medium = medium;
+    if (campaign) out.campaign = campaign;
+    if (content) out.content = content;
+  }
+  return out;
+}
+
+function cleanLandingPath(raw) {
+  if (typeof raw !== 'string') return null;
+  let p = raw.split(/[?#]/)[0].trim().toLowerCase();
+  if (!p.startsWith('/')) return null;
+  p = p.replace(/\/{2,}/g, '/').replace(/\/index\.html$/, '/');
+  p = p.replace(LOCALE_PREFIX_RE, '') || '/';
+  if (!p.startsWith('/')) p = '/' + p;
+  if (p.includes('..') || !LANDING_PATH_RE.test(p) || UTM_DENY_RE.test(p)) return null;
+  return p;
+}
+
+function referrerToUtm(ref) {
+  if (!ref || typeof ref !== 'string') return null;
+  let host = '';
+  try {
+    const u = new URL(ref);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    host = u.hostname.toLowerCase();
+  } catch (err) {
+    return null;
+  }
+  const curHost = String((typeof location !== 'undefined' && location.hostname) || '').toLowerCase();
+  if (!host || host === curHost || host === 'lexiapps.dev' || host === 'lexi-apps.github.io' || /\.lexi-apps\.pages\.dev$/.test(host)) {
+    return null;
+  }
+  if (UTM_DENY_RE.test(host)) return null;
+  for (const [rx, src] of REFERRER_HOST_MAP) {
+    if (rx.test(host)) return { source: src, medium: 'organic' };
+  }
+  return null;
+}
+
+function readStoredAttr() {
+  let raw = null;
+  try {
+    raw = sessionStorage.getItem(UTM_KEY);
+  } catch (err) {
+    raw = undefined;
+  }
+  let parsed = null;
+  if (raw === undefined) {
+    parsed = memAttr;
+  } else if (raw) {
+    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const ft = cleanUtm(parsed.ft);
+  const lt = cleanUtm(parsed.lt);
+  const landing_path = cleanLandingPath(parsed.landing_path);
+  if (!ft && !lt && !landing_path) return null;
+  return { ft, lt, landing_path };
+}
+
+function writeStoredAttr(rec) {
+  memAttr = rec;
+  try {
+    const serialized = JSON.stringify(rec);
+    if (sessionStorage.getItem(UTM_KEY) !== serialized) sessionStorage.setItem(UTM_KEY, serialized);
+  } catch (err) { /* storage off */ }
+}
+
+function captureAttribution() {
+  if (BOT_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '')) return;
+  let urlUtm = null;
+  try {
+    const sp = new URLSearchParams((typeof location !== 'undefined' && location.search) || '');
+    const src = sp.get('utm_source');
+    if (src !== null) {
+      urlUtm = cleanUtm({
+        source: src,
+        medium: sp.get('utm_medium'),
+        campaign: sp.get('utm_campaign'),
+        content: sp.get('utm_content'),
+      });
+    }
+  } catch (err) { /* ignore bad search */ }
+
+  const existing = readStoredAttr();
+  const curPath = cleanLandingPath((typeof location !== 'undefined' && location.pathname) || '');
+  let ft = existing ? existing.ft : null;
+  let lt = existing ? existing.lt : null;
+  const landing_path = (existing && existing.landing_path) || curPath;
+
+  if (urlUtm) {
+    if (!ft) ft = urlUtm;
+    lt = urlUtm;
+  } else if (!ft) {
+    const refUtm = referrerToUtm(typeof document !== 'undefined' ? document.referrer : '');
+    if (refUtm) {
+      ft = refUtm;
+      if (!lt) lt = refUtm;
+    }
+  }
+
+  if (!ft && !lt && !landing_path) return;
+  writeStoredAttr({ ft, lt, landing_path });
+}
+
+export function getAttribution() {
+  if (BOT_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '')) return null;
+  const rec = readStoredAttr();
+  if (!rec) return null;
+  const active = rec.lt || rec.ft || null;
+  const utm = active ? { ...active } : null;
+  const landing_path = rec.landing_path || null;
+  if (!utm && !landing_path) return null;
+  return { utm, landing_path };
+}
+
+captureAttribution();
 if (document.readyState !== 'loading') autoRedirectLang();
 
 // One-click download. The HTML keeps the GitHub "latest release" page as href (the GitHub mirror has no

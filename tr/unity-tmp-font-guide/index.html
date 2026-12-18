@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="tr" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unity TextMeshPro Kutu (□□□) ve Eksik Harf Font Düzeltme</title>
+<meta name="description" content="Unity Mono ve IL2CPP oyunlarında boş kutu (□□□) ve eksik Türkçe, Kiril, Lehçe, Vietnamca veya CJK harflerini XUnity TMP yedek font ile adım adım düzeltin.">
+<link rel="canonical" href="https://lexiapps.dev/tr/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Unity TextMeshPro Kutu (□□□) ve Eksik Harf Font Düzeltme">
+<meta property="og:description" content="Unity Mono ve IL2CPP oyunlarında boş kutu (□□□) ve eksik Türkçe, Kiril, Lehçe, Vietnamca veya CJK harflerini XUnity TMP yedek font ile adım adım düzeltin.">
+<meta property="og:url" content="https://lexiapps.dev/tr/unity-tmp-font-guide/">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator uygulaması: çevrilmiş bir oyunun genel bakış ekranı">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Unity TextMeshPro Kutu (□□□) ve Eksik Harf Font Düzeltme">
+<meta name="twitter:description" content="Unity Mono ve IL2CPP oyunlarında boş kutu (□□□) ve eksik Türkçe, Kiril, Lehçe, Vietnamca veya CJK harflerini XUnity TMP yedek font ile adım adım düzeltin.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="tr">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Unity TextMeshPro Boş Kutu (□□□), Eksik Türkçe/Kiril/CJK Harf ve Yedek Font Rehberi",
+      "description": "Unity Mono ve IL2CPP oyunlarında boş kutu (□□□) ve eksik Türkçe, Kiril, Lehçe, Vietnamca veya CJK harflerini XUnity.AutoTranslator ve Lexi Game Translator TextMeshPro Yazı Tipi Yardımcısı ile adım adım düzeltme rehberi.",
+      "inLanguage": "tr",
+      "url": "https://lexiapps.dev/tr/unity-tmp-font-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/tr/unity-tmp-font-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/tr/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/tr/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/tr/lexi-game-translator/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/tr/" },
+        { "@type": "ListItem", "position": 2, "name": "Unity çeviri rehberi", "item": "https://lexiapps.dev/tr/unity-translation-guide/" },
+        { "@type": "ListItem", "position": 3, "name": "Unity TextMeshPro font rehberi", "item": "https://lexiapps.dev/tr/unity-tmp-font-guide/" }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Unity TextMeshPro (TMP) Yedek Yazı Tipi Anlatımı — Bölüm 06",
+      "description": "02:05'ten başlayan video anlatım: Lexi Game Translator'da Unity TextMeshPro yedek yazı tipi tespiti, Mono ve IL2CPP farkı ve AutoTranslatorConfig.ini yapılandırması.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:00-08:00",
+      "duration": "PT3M48S",
+      "inLanguage": "tr",
+      "hasPart": [
+        { "@type": "Clip", "name": "TextMeshPro yedek fontları ve INI kurulumu", "startOffset": 125, "endOffset": 161, "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Çevrilmiş Unity oyunlarında Türkçe, Lehçe, Kiril, Vietnamca veya CJK harfleri yerine neden boş kutular (□□□) çıkıyor?", "acceptedAnswer": { "@type": "Answer", "text": "TextMeshPro (TMP), geliştiricinin derleme sırasında hazırladığı sabit Signed Distance Field (SDF) harf atlaslarını kullanır. Özgün oyun yalnızca İngilizce ASCII veya Japonca harfleri derlediyse, o atlasta bulunmayan ş, ğ, ı, İ, Kiril, Vietnamca veya CJK karakterleri TMP yedek yazı tipi tanımlanana kadar boş kutu (□□□) olarak görünür." } },
+        { "@type": "Question", "name": "Unity TextMeshPro boş kutularını ücretsiz Lexi Basic ile düzeltebilir miyim?", "acceptedAnswer": { "@type": "Answer", "text": "Evet. Lexi Basic, TextMeshPro Yazı Tipi Yardımcısı içinde iki ücretsiz araç sunar: tek tıkla Windows Sistem Yazı Tipi ayarı (dile uyumlu Segoe UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI veya Leelawadee UI — Unity 2021+ Mono için en uygundur) ve diskten herhangi bir .sdf, .bundle, .ttf veya .otf dosyasını seçip AutoTranslatorConfig.ini yedeğiyle kuran yerel yazı tipi seçici." } },
+        { "@type": "Question", "name": "Lexi Pro'daki tek tıkla Noto Sans TMP yazı tipi paketi ne ekler?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi Pro oyunun Unity motor sürümünü otomatik okur, uygun sürüm kovasını seçer (2017–2018 için u2018, 2019 için u2019, 2020–2023 için u2020_2022 veya Unity 6 için u6000), SHA-256 doğrulamalı açık lisanslı Noto Sans (SIL OFL 1.1) paketini indirir, sonraki oyunlarda çevrimdışı anında kurulum için yerel önbellekte saklar, BepInEx/font/ altına kopyalar ve AutoTranslatorConfig.ini'yi güvenle günceller." } },
+        { "@type": "Question", "name": "Windows sistem yazı tipi IL2CPP veya eski Unity oyunumda neden çalışmadı?", "acceptedAnswer": { "@type": "Answer", "text": "IL2CPP derlemeleri derleme sırasında TextMeshPro'daki dinamik sistem yazı tipi oluşturma API'lerini sıkça kırpar; 2021 öncesi eski Unity sürümlerinde de TMP dinamik OS yazı tipi yedeği güvenilir çalışmaz. Lexi, IL2CPP ve 2021 öncesi sürümleri algılayıp sizi açıkça uyarır; bu oyunlarda sürüme uygun derlenmiş .bundle / .sdf yedek varlığı kullanmalısınız." } },
+        { "@type": "Question", "name": "FallbackFontTextMeshPro mu yoksa OverrideFontTextMeshPro mu kullanmalıyım?", "acceptedAnswer": { "@type": "Answer", "text": "Önce FallbackFontTextMeshPro ile başlayın. Fallback, oyunun kendi stilize yazı tipini mevcut harfler ve sayılar için korurken yalnızca eksik harfleri yedek yazı tipinden tamamlar. OverrideFontTextMeshPro seçeneğini yalnızca özgün fontun gölgelendiricisi veya satır ölçüleri çevrilmiş metni kesiyorsa açın." } },
+        { "@type": "Question", "name": "Lexi neden arialuni / Arial Unicode MS dosyalarını engelliyor?", "acceptedAnswer": { "@type": "Answer", "text": "Arial Unicode MS (arialuni), topluluk veya ticari paketlerde yasal olarak yeniden dağıtılamayan tescilli ve telifli bir yazı tipidir. Lexi hem Basic hem Pro sürümde arialuni adlarını engeller; yalnızca sistem yazı tiplerini veya Noto Sans (SIL OFL 1.1) gibi açık lisanslı yazı tiplerini destekler." } },
+        { "@type": "Question", "name": "Boş kutu yerine Ã§ veya ÅŸ gibi bozuk karakterler görüyorsam sorun nedir?", "acceptedAnswer": { "@type": "Answer", "text": "Bozuk karakterler (mojibake), eksik yazı tipi değil yanlış dosya kodlaması (UTF-8 dışı kayıt) anlamına gelir. Lexi'nin Canlı Çeviri Köprüsü panelinde Denetle aracını çalıştırarak kodlama sorunlarını tespit edin ve dosyayı otomatik yedekle UTF-8'e dönüştürün." } }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="tr">İçeriğe geç</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps, ana sayfa" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Ana menü">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="tr">Uygulamalar</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/tr/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="tr">PC oyunlarını kendi dilinizde oynayın</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/tr/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="tr">Her uygulamada yazmak yerine konuşun</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="tr">Rehberler</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/tr/unity-translation-guide/"><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></a>
+              <a class="dd__item gcard__a" href="/tr/rpg-maker-translation-guide/"><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></a>
+              <a class="dd__item gcard__a" href="/tr/wolf-rpg-translation-guide/"><span data-lang="tr"><span lang="en">WOLF RPG</span> rehberi</span></a>
+              <a class="dd__item gcard__a" href="/tr/kirikiri-translation-guide/"><span data-lang="tr"><span lang="en">KiriKiri</span> rehberi</span></a>
+              <a class="dd__item gcard__a" href="/tr/renpy-translation-guide/"><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></a>
+              <a class="dd__item gcard__a" href="/tr/steam-deck-game-translation-guide/"><span data-lang="tr"><span lang="en">Steam Deck</span> &amp; <span lang="en">Linux</span> rehberi</span></a>
+              <a class="dd__item gcard__all" href="/tr/guides/#game-translator"><span data-lang="tr">25 rehberin tümü</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/tr/windows-voice-typing-guide/"><span data-lang="tr"><span lang="en">Windows</span> sesle yazma</span></a>
+              <a class="dd__item gcard__a" href="/tr/translate-anywhere-windows-guide/"><span data-lang="tr">Her yerde çeviri (<span lang="en">Alt+Q/W</span>)</span></a>
+              <a class="dd__item gcard__a" href="/tr/voice-dictation-comparison/"><span data-lang="tr">Sesli dikte karşılaştırması</span></a>
+              <span class="gcard__sub"><span data-lang="tr">Yardım</span></span>
+              <a class="dd__item gcard__a" href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span></a>
+              <a class="dd__item gcard__a" href="/tr/videos/"><span data-lang="tr">Video rehberler</span></a>
+              <a class="dd__item gcard__all" href="/tr/guides/#dictate"><span data-lang="tr">3 rehberin tümü</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/tr/store/"><span data-lang="tr">Fiyatlar</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="tr">Topluluk</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="tr">Topluluk</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="tr">Vurgu rengi</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Dil"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">TR</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/unity-tmp-font-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/tr/unity-tmp-font-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/unity-tmp-font-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/unity-tmp-font-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/unity-tmp-font-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/unity-tmp-font-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/unity-tmp-font-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/unity-tmp-font-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/unity-tmp-font-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/tr/download/"><span data-lang="tr">İndir</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="tr">Menü</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="tr">Lexi, sitenin maskotu</span></span>
+    <span data-msg="kose-close"><span data-lang="tr">Lexi'yi gizle</span></span>
+    <span data-msg="kose-show"><span data-lang="tr">Lexi'yi göster</span></span>
+    <span data-msg="kose-tools"><span data-lang="tr">Lexi ayarları</span></span>
+    <span data-msg="kose-smaller"><span data-lang="tr">Lexi'yi küçült</span></span>
+    <span data-msg="kose-bigger"><span data-lang="tr">Lexi'yi büyüt</span></span>
+    <span data-msg="kose-reset"><span data-lang="tr">Lexi'yi köşesine geri koy</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="tr">Lexi'nin sesini aç</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="tr">Lexi'nin sesini kapat</span></span>
+    <span data-msg="kose-volume"><span data-lang="tr">Lexi'nin ses düzeyi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="tr">İpucu için tıkla. Taşımak için sürükle ya da ok tuşlarını kullan.</span></span>
+    <span data-msg="kose-dl"><span data-lang="tr">İndirmen başladı!</span></span>
+    <span data-msg="kose-lost"><span data-lang="tr">Bu sayfa kaybolmuş gibi görünüyor! Hadi <a href="/tr/">ana sayfaya</a> dönelim.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="tr">Merhaba! Ben Lexi. Her PC oyununu kendi dilinde oynamak ister misin?</span></span>
+    <span data-msg="kose-hi"><span data-lang="tr">Merhaba! Ben Lexi. Bir ipucu için bana tıkla.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="tr"><span lang="en">Lexi Game Translator Basic</span> süresiz ücretsiz ve hesap gerektirmez.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="tr">Yeni videolar ve güncellemeler için bizi takip et!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="tr"><span lang="en">Windows</span> kurulumda uyarı mı verdi? <a href="/tr/install-help/">Kurulum yardımı</a> sayfası ne yapacağını gösterir.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="tr">Tüm rehberler üst menüde Rehberler başlığı altında.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="tr">Biraz sessizlik mi istersin? Yanımdaki ✕ düğmesi beni gizler.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="tr">Beni ekranda istediğin yere sürükleyebilirsin. Yanımdaki düğmeler boyumu değiştirir.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Sayfa yolu">
+            <p class="g-crumbs"><a href="/tr/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/tr/unity-translation-guide/"><span data-lang="tr"><span lang="en">Unity</span> çeviri rehberi</span></a><span aria-hidden="true">/</span><span><span data-lang="tr"><span lang="en">Unity TextMeshPro</span> font rehberi</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="tr">Rehber <span>/</span> <span lang="en">Unity Mono</span> ve <span lang="en">IL2CPP</span> <span>/</span> <span lang="en">TextMeshPro</span> Fontları</span></p>
+          <h1 id="g-title"><span data-lang="tr"><span lang="en">Unity TextMeshPro</span> Boş Kutu (□□□) ve Eksik Harf Düzeltme<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="tr"><span lang="en">Unity</span> oyununuzu çevirdiniz ama ekranda boş kutular (<code>□□□</code>) ya da eksik Türkçe, Kiril, Lehçe, Vietnamca veya CJK harfleri mi görünüyor? Bu rehber, <strong><span lang="en">TextMeshPro (TMP)</span></strong> sabit SDF harf atlaslarının yeni karakterleri neden düşürdüğünü ve <strong><span lang="en">Lexi Game Translator™</span></strong> içindeki üç çözümü (ücretsiz tek tık Windows sistem yazı tipi, ücretsiz yerel <code>.bundle</code> / <code>.sdf</code> / <code>.ttf</code> seçici ve <span lang="en">Lexi Pro</span>&rsquo;daki sürüme uyumlu açık lisanslı <strong>Noto Sans (SIL OFL)</strong> paketi) adım adım anlatır.</p>
+          <aside class="g-note" style="margin-top:20px;" aria-labelledby="g-tldr-title">
+            <h2 id="g-tldr-title"><span data-lang="tr">Hızlı çözüm: Hangi <span lang="en">Unity TMP</span> font yöntemini seçmelisiniz?</span></h2>
+            <p data-lang="tr"><strong><span lang="en">Unity 2021+ Mono</span> oyunu mu?</strong> Önce ücretsiz <span lang="en">Lexi Basic</span> içindeki <strong>Tek Tık <span lang="en">Windows</span> Sistem Yazı Tipi</strong> seçeneğini deneyin (indirme olmadan <code>FallbackFontTextMeshPro</code> içine <code>Segoe UI</code>, <code>Yu Gothic UI</code>, <code>Malgun Gothic</code> veya <code>Microsoft YaHei UI</code> yazar). <strong><span lang="en">IL2CPP</span> veya 2021 öncesi <span lang="en">Unity</span> mi?</strong> Ücretsiz <strong>Yerel Yazı Tipi Seçici</strong> ile sürüme uygun bir <code>.bundle</code> / <code>.sdf</code> dosyası seçin veya <strong><span lang="en">Lexi Pro</span>&rsquo;nun tek tıkla açık lisanslı <span lang="en">Noto Sans (SIL OFL)</span></strong> paketini (<code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code> veya <code>u6000</code> kovası) kurun. Eklenti hiç yüklenmiyorsa <a href="/tr/bepinex-xunity-autotranslator-not-working/"><span lang="en">BepInEx</span> ve <span lang="en">XUnity</span> Sorun Giderme</a> sayfasına bakın.</p>
+          </aside>
+          <nav class="g-toc" aria-label="Bu sayfada">
+            <a href="#why-boxes"><span data-lang="tr">Neden □□□ çıkar?</span></a>
+            <a href="#compare-methods"><span data-lang="tr">3 çözüm karşılaştırması</span></a>
+            <a href="#os-font"><span data-lang="tr"><span lang="en">Windows</span> sistem fontu</span></a>
+            <a href="#custom-font"><span data-lang="tr">Yerel özel font</span></a>
+            <a href="#noto-pack"><span data-lang="tr"><span lang="en">Pro Noto Sans</span> paketi</span></a>
+            <a href="#ini-keys"><span data-lang="tr"><span lang="en">INI</span> anahtarları</span></a>
+            <a href="#encoding"><span data-lang="tr">Sorun giderme</span></a>
+            <a href="#faq"><span data-lang="tr">SSS</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="Pglot52cb9c" data-yt-start="125">
+              <button type="button" class="yt-facade__btn" aria-label="YouTube Bölüm 06 videosunu 02:05&#x27;ten oynat: Unity TextMeshPro (TMP) Fontları ve Canlı Köprü">
+                <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator Bölüm 06 video kapağı — Unity Mono, IL2CPP ve Unity 6 TMP Font anlatımı">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="tr">Bölüm 06 &middot; 02:05 <span lang="en">TMP</span> Fontları</span></span>
+            <span><span data-lang="tr">Unity Mono, IL2CPP ve Unity 6 anlatımı (doğrudan TextMeshPro yedek font bölümünden başlar).</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c?t=125" target="_blank" rel="noopener"><span data-lang="tr"><span lang="en">YouTube</span>&rsquo;da izle &rarr;</span></a>
+              <a class="yt-ext-link" href="/tr/unity-translation-guide/"><span data-lang="tr">Tam <span lang="en">Unity</span> rehberi &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why empty boxes happen -->
+        <section class="g-block g-prose" id="why-boxes" aria-labelledby="why-boxes-h">
+          <h2 id="why-boxes-h"><span data-lang="tr"><span lang="en">Unity</span> neden boş kutu (□□□) gösterir veya özel harfleri düşürür?</span></h2>
+          <p data-lang="tr"><span lang="en">Unity</span> oyunları metni iki farklı sistemle çizer ve her biri eksik harflerde farklı davranır:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr"><span lang="en">TextMeshPro (TMP)</span> &mdash; Sabit <span lang="en">SDF</span> Atlası</span></h3>
+              <p data-lang="tr">Modern Unity oyunlarının çoğu <strong>TextMeshPro</strong> kullanır. Geliştirici oyunu derlerken TMP yalnızca beklediği harfleri sabit bir Signed Distance Field (SDF) doku atlasına gömer &mdash; çoğu zaman yalnızca İngilizce ASCII veya Japonca. Çeviri <strong>Türkçe</strong> (<code>ğ ş ı İ ö ü ç</code>), <strong>Lehçe</strong> (<code>ą ć ę ł ń ó ś ź ż</code>), <strong>Kiril</strong> (<code>Ж Щ Я</code>), <strong>Vietnamca</strong> (<code>ă â đ ê ô ơ ư</code>) veya <strong>CJK</strong> (<code>日本語 한국어 中文</code>) içerdiğinde atlasta olmayan her harf boş kutu (<code>□□□</code>) olarak görünür veya kaybolur.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="tr">Klasik <span lang="en">Unity</span> Arayüzü (<code>Text</code>) &mdash; <code>.ttf</code> / <code>.otf</code></span></h3>
+              <p data-lang="tr">Daha eski Unity oyunları ve bazı arayüz katmanları standart TrueType/OpenType (<code>.ttf</code> / <code>.otf</code>) kullanan klasik Unity UI <code>Text</code> bileşenlerini kullanır. Bunlar <code>FallbackFontTextMeshPro</code> yerine <code>AutoTranslatorConfig.ini</code> içindeki <code>OverrideFont</code> anahtarına yanıt verir.</p>
+            </div>
+          </div>
+          <p style="margin-top:16px;" data-lang="tr"><strong>Önemli ayrım:</strong> Ekranda boş kutu <code>□□□</code> yerine <code>Ã§</code> veya <code>ÅŸ</code> gibi bozuk simgeler görünüyorsa sorun yazı tipi değil, çeviri dosyasının UTF-8 dışında bir kodlamayla kaydedilmiş olmasıdır. Aşağıdaki <a href="#encoding">UTF-8 kodlama denetimi</a> bölümüne bakın.</p>
+        </section>
+
+        <!-- 2. Compare all 3 methods -->
+        <section class="g-block g-prose" id="compare-methods" aria-labelledby="compare-h">
+          <h2 id="compare-h"><span data-lang="tr"><span lang="en">Basic</span> ve <span lang="en">Pro</span>: 3 <span lang="en">Unity TMP</span> font çözümü karşılaştırması</span></h2>
+          <p data-lang="tr">Lexi Game Translator&rsquo;ın <strong>Canlı Çeviri Köprüsü</strong> panelindeki yerleşik <strong>TextMeshPro Yazı Tipi Yardımcısı</strong>, oyunun Unity sürümünü, Mono/IL2CPP yapısını, <code>BepInEx/font</code> altındaki mevcut yazı tiplerini ve etkin INI anahtarlarını otomatik okur ve üç temiz yol sunar:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Unity TextMeshPro yazı tipi düzeltme yöntemleri karşılaştırması" tabindex="0">
+            <table class="cmp-table" style="min-width:760px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="tr"><span lang="en">Lexi</span> Yöntemi</span></th>
+                  <th scope="col"><span data-lang="tr">Sürüm</span></th>
+                  <th scope="col"><span data-lang="tr"><span lang="en">Mono</span> ve <span lang="en">IL2CPP</span></span></th>
+                  <th scope="col"><span data-lang="tr">Dosyalar ve <span lang="en">INI</span> anahtarları</span></th>
+                  <th scope="col"><span data-lang="tr">En uygun durum</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="tr">1. Tek Tık Windows Sistem Yazı Tipi</span></th>
+                  <td><span data-lang="tr"><strong>Basic (Ücretsiz)</strong></span></td>
+                  <td><span data-lang="tr"><strong>Unity 2021+ Mono</strong> için en iyi (IL2CPP ve 2021 öncesi uyarı gösterilir)</span></td>
+                  <td><span data-lang="tr">İndirme yok; <code>FallbackFontTextMeshPro</code> yazar (isteğe bağlı geçersiz kılma)</span></td>
+                  <td><span data-lang="tr">Modern Mono oyunlarda indirmeden anında çözüm</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">2. Yerel Yazı Tipi Seçici</span></th>
+                  <td><span data-lang="tr"><strong>Basic (Ücretsiz)</strong></span></td>
+                  <td><span data-lang="tr"><strong>Mono ve IL2CPP</strong> (sürüme uygun derlenmiş <code>.bundle</code> / <code>.sdf</code> ile)</span></td>
+                  <td><span data-lang="tr">Yerel <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> veya <code>.otf</code> (&le;64 MB) dosyasını <code>BepInEx/font/</code> altına kopyalar + INI</span></td>
+                  <td><span data-lang="tr">Özel stilize yazı tipleri veya kendi Unity paketleriniz</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><span data-lang="tr">3. Tek Tık Açık Lisanslı Noto Sans Paketi</span></th>
+                  <td class="is-lexi"><span data-lang="tr"><strong>Lexi Pro</strong> (3 gün ücretsiz deneme)</span></td>
+                  <td class="is-lexi"><span data-lang="tr">Unity sürüm kovasına göre otomatik eşlenir: <code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code>, <code>u6000</code></span></td>
+                  <td class="is-lexi"><span data-lang="tr">SHA-256 doğrulamalı SIL OFL 1.1 Noto Sans yerel önbellekte tutulur, <code>BepInEx/font/</code> + INI</span></td>
+                  <td class="is-lexi"><span data-lang="tr">Unity 2017–Unity 6 arası zahmetsiz çok dilli font çözümü</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;" data-lang="tr"><strong>Üç yöntemde de SHA-256 yapılandırma güvenliği:</strong> Lexi, <code>AutoTranslatorConfig.ini</code> dosyasını değiştirmeden veya <code>BepInEx/font/</code> içindeki mevcut bir dosyanın üzerine yazmadan önce SHA-256 doğrulamalı yedek alır; ayarınızı istediğiniz zaman temizce geri alabilirsiniz.</p>
+        </section>
+
+        <!-- 3. Method 1: 1-Click Windows OS System Font -->
+        <section class="g-block g-prose" id="os-font" aria-labelledby="os-font-h">
+          <h2 id="os-font-h"><span data-lang="tr">Yöntem 1 &mdash; Tek Tık <span lang="en">Windows</span> Sistem Yazı Tipi (<span lang="en">Basic</span>&rsquo;te Ücretsiz)</span></h2>
+          <p data-lang="tr">Modern <strong><span lang="en">Unity 2021+ Mono</span></strong> oyunlarında XUnity.AutoTranslator ile harici font paketi aramanız gerekmez. Lexi&rsquo;nin <strong>TextMeshPro Yazı Tipi Yardımcısı</strong> içindeki Windows Sistem Yazı Tipi düğmesine tıkladığınızda hedef dilinize uygun sistem yazı tipi otomatik seçilir:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Hedef dile göre önerilen Windows sistem yazı tipleri" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="tr">Hedef diller</span></th>
+                  <th scope="col"><span data-lang="tr">Otomatik seçilen <span lang="en">Windows</span> yazı tipi</span></th>
+                  <th scope="col"><span data-lang="tr">Yazılan <span lang="en">INI</span> anahtarı</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Türkçe, Avrupa Latin (Lehçe, Çekçe, Fransızca, Almanca, İspanyolca), Kiril, Vietnamca, Arapça, İbranice, Farsça, Urduca</span></th>
+                  <td><code>Segoe UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Segoe UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Japonca (<code>ja</code>)</span></th>
+                  <td><code>Yu Gothic UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Yu Gothic UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Korece (<code>ko</code>)</span></th>
+                  <td><code>Malgun Gothic</code></td>
+                  <td><code>FallbackFontTextMeshPro=Malgun Gothic</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Basitleştirilmiş ve Geleneksel Çince (<code>zh-hans</code>, <code>zh-hant</code>)</span></th>
+                  <td><code>Microsoft YaHei UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Microsoft YaHei UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="tr">Tayca (<code>th</code>)</span></th>
+                  <td><code>Leelawadee UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Leelawadee UI</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:16px;" data-lang="tr"><strong>Dürüst IL2CPP ve eski Unity uyarısı:</strong> Lexi, bir <strong>IL2CPP</strong> oyununda veya <strong>2021 öncesi Unity</strong> derlemesinde sistem yazı tipi ayarlarken açık bir uyarı gösterir: IL2CPP derlemeleri derleme sırasında TextMeshPro&rsquo;nun dinamik OS font oluşturma API&rsquo;lerini sıkça kırpar, 2021 öncesi sürümler ise dinamik OS yedeğini güvenilir biçimde desteklemez. Oyunu yeniden açtığınızda kutular sürüyorsa aşağıdaki Yöntem 2 veya Yöntem 3&rsquo;e geçin.</p>
+        </section>
+
+        <!-- 4. Method 2: Local Custom Font Picker -->
+        <section class="g-block g-prose" id="custom-font" aria-labelledby="custom-font-h">
+          <h2 id="custom-font-h"><span data-lang="tr">Yöntem 2 &mdash; Kendi Yerel Yazı Tipi Dosyanızı Seçin (<span lang="en">Basic</span>&rsquo;te Ücretsiz)</span></h2>
+          <p data-lang="tr">Oyununuzun Unity sürümü için elinizde derlenmiş bir TMP AssetBundle (<code>.bundle</code> / <code>.sdf</code>) veya klasik Unity arayüzü için özel bir <code>.ttf</code> / <code>.otf</code> dosyası mı var? <span lang="en">Lexi Basic</span> kopyalama ve INI bağlantısını güvenle yapar:</p>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="tr"><span lang="en">TextMeshPro</span> Yazı Tipi Yardımcısı &rarr; Yerel Yazı Tipi Seç</span></h3>
+              <p data-lang="tr">Geçerli herhangi bir <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> veya <code>.otf</code> dosyasını (64 MB&rsquo;a kadar) seçin. Lexi dosya adını doğrular; güvensiz yolları ve tescilli <code>arialuni</code> / Arial Unicode MS paketlerini reddeder.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr"><code>BepInEx/font/</code> altına otomatik kopyalama ve <span lang="en">SHA-256</span> yedek</span></h3>
+              <p data-lang="tr">Lexi dosyayı <code>BepInEx/font/&lt;dosya_adi&gt;</code> altına atomik olarak kopyalar, üzerine yazılacak dosya varsa onu ve <code>AutoTranslatorConfig.ini</code> dosyasını SHA-256 özetiyle yedekler ve doğru INI anahtarını otomatik yazar (<code>.sdf</code>/<code>.bundle</code> için <code>FallbackFontTextMeshPro</code>; <code>.ttf</code>/<code>.otf</code> için <code>OverrideFont</code>).</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="tr">Oyunu Canlı Köprü ile yeniden başlatın</span></h3>
+              <p data-lang="tr">XUnity.AutoTranslator, <code>AutoTranslatorConfig.ini</code> dosyasını oyun açılırken okur; bu nedenle yazı tipini değiştirdikten sonra Türkçe, Kiril, Lehçe, Vietnamca veya CJK harflerini görmek için oyunu bir kez kapatıp yeniden açın.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 5. Method 3: Pro 1-Click Open-License Noto Sans Font Pack -->
+        <section class="g-block g-prose" id="noto-pack" aria-labelledby="noto-pack-h">
+          <h2 id="noto-pack-h"><span data-lang="tr">Yöntem 3 &mdash; Tek Tık Açık Lisanslı <span lang="en">Noto Sans</span> Paketi (<span lang="en">Lexi Pro</span>)</span></h2>
+          <p data-lang="tr">Farklı Unity nesilleri için sürüme uyumlu TextMeshPro yazı tiplerini derlemek veya aramak zaman alır; yanlış Unity ana sürümü paket yükleme hatalarına yol açar. <strong><span lang="en">Lexi Pro</span></strong> (kartsız 3 günlük ücretsiz Pro denemesinde de test edilebilir), açık lisanslı <strong>Noto Sans (SIL OFL 1.1)</strong> paketleriyle bunu tek tıkla otomatikleştirir:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Lexi Pro Noto Sans TMP yazı tipi paketinin desteklediği Unity sürüm kovaları" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="tr"><span lang="en">Unity</span> kova kimliği</span></th>
+                  <th scope="col"><span data-lang="tr">Algılanan <span lang="en">Unity</span> sürümleri</span></th>
+                  <th scope="col"><span data-lang="tr">Yazı tipi ailesi ve lisans</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>u2018</code></th>
+                  <td><span data-lang="tr">Unity 2017 &ndash; 2018</span></td>
+                  <td><span data-lang="tr">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u2019</code></th>
+                  <td><span data-lang="tr">Unity 2019</span></td>
+                  <td><span data-lang="tr">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><code>u2020_2022</code></th>
+                  <td class="is-lexi"><span data-lang="tr">Unity 2020 &ndash; 2023</span></td>
+                  <td class="is-lexi"><span data-lang="tr">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u6000</code></th>
+                  <td><span data-lang="tr">Unity 6 (6000.x)</span></td>
+                  <td><span data-lang="tr">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="notes" style="margin-top:16px;">
+            <li><span data-lang="tr"><strong>Katı SHA-256 ve açık lisans doğrulaması:</strong> İndirilen her paket HTTPS üzerinden 64 karakterli SHA-256 özetiyle ve açık lisans SPDX izin listesiyle (<code>OFL-1.1</code>, <code>SIL-OFL-1.1</code>, <code>APACHE-2.0</code>, <code>MIT</code>, <code>UBUNTU-FONT-1.0</code>) doğrulanır. Tescilli <code>arialuni</code> yazı tipleri kesinlikle engellenir.</span></li>
+            <li><span data-lang="tr"><strong>Kalıcı yerel önbellek:</strong> Bir sürüm kovası (örneğin <code>u2020_2022</code>) bir kez indirildikten sonra Lexi bunu yerel <code>tools_cache/unity_tmp_fonts/</code> klasöründe saklar ve aynı kovadaki sonraki tüm Unity oyunlarında çevrimdışı anında kullanır.</span></li>
+            <li><span data-lang="tr"><strong><span lang="en">Lexi Pro</span>&rsquo;yu inceleyin:</strong> Tüm Basic ve Pro özelliklerini <a href="/tr/store/#pro">/store/#pro</a> sayfasında karşılaştırın ($19.99 lansman Ömür Boyu, normal $40 veya $6/ay).</span></li>
+          </ul>
+        </section>
+
+        <!-- 6. Manual AutoTranslatorConfig.ini reference -->
+        <section class="g-block g-prose" id="ini-keys" aria-labelledby="ini-keys-h">
+          <h2 id="ini-keys-h"><span data-lang="tr"><code>AutoTranslatorConfig.ini</code> başvurusu: <span lang="en">Fallback</span> ve <span lang="en">Override</span></span></h2>
+          <p data-lang="tr">Ayarları Lexi sizin yerinize yazsın ya da <code>BepInEx\config\AutoTranslatorConfig.ini</code> dosyasını elle inceleyin, Unity yazı tipi gösterimini <code>[Behaviour]</code> altındaki üç anahtar yönetir:</p>
+          <pre class="g-code"><code>[Behaviour]
+<span class="t">; Recommended first: keeps the game's original TMP font and fills only missing glyphs</span>
+FallbackFontTextMeshPro=BepInEx/font/NotoSans-SDF.bundle
+
+<span class="t">; Optional: replaces the entire TMP font if the game's shader or spacing still clips text</span>
+OverrideFontTextMeshPro=
+
+<span class="t">; For classic legacy Unity UI Text components (.ttf or .otf file, or OS font name)</span>
+OverrideFont=</code></pre>
+          <p data-lang="tr"><strong>İpucu:</strong> Yöntem 1 kullanılan Unity 2021+ Mono oyunlarında <code>FallbackFontTextMeshPro</code> dosya yolu yerine doğrudan Windows sistem yazı tipi adını tutar (örneğin <code>FallbackFontTextMeshPro=Segoe UI</code>). Lexi&rsquo;nin <strong>Denetle</strong> paneli <code>BepInEx/font</code>, <code>BepInEx/fonts</code> ve <code>AutoTranslator</code> klasörlerini tarayıp üç etkin anahtarı tek yerde gösterir.</p>
+        </section>
+
+        <!-- 7. Troubleshooting -->
+        <section class="g-block g-prose" id="encoding" aria-labelledby="encoding-h">
+          <h2 id="encoding-h"><span data-lang="tr">Hâlâ boş kutu veya bozuk metin mi var? Hızlı kontrol listesi</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="tr">Bozuk aksanlar (<code>Ã§</code>, <code>ÅŸ</code>)</span></dt>
+              <dd><span data-lang="tr">Bu durum eksik font harfi değil, dosya kodlama uyuşmazlığıdır. Lexi&rsquo;nin Canlı Çeviri Köprüsü panelinde <strong>Denetle</strong>&rsquo;ye tıklayarak <code>BepInEx/Translation</code> altındaki UTF-8 dışı dosyaları tespit edin ve otomatik yedekle UTF-8&rsquo;e çevirin.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="tr"><span lang="en">IL2CPP</span>&rsquo;de kutular gitmiyor</span></dt>
+              <dd><span data-lang="tr">Windows sistem yazı tipleri, motor kod kırpması nedeniyle IL2CPP&rsquo;de sıkça çalışmaz. Yerel Yazı Tipi Seçici (Basic) veya tek tık Noto Sans Paketi (Pro) ile sürüme uygun derlenmiş bir TMP <code>.bundle</code> / <code>.sdf</code> varlığına geçin.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="tr">Kayıtta paket hatası</span></dt>
+              <dd><span data-lang="tr"><code>BepInEx\LogOutput.log</code> dosyasını kontrol edin. Unity 2019 için derlenmiş bir TMP paketini Unity 6 oyununda yüklemek sürüm uyumsuzluğu nedeniyle başarısız olur. Her zaman oyunun kendi Unity kovasını (<code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code> veya <code>u6000</code>) eşleştirin.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="tr">Görsel içindeki yazılar</span></dt>
+              <dd><span data-lang="tr">Menü dokularına, tabelalara veya haritalara çizilmiş yazılar TextMeshPro metni değil görseldir; font yedeği pikselleri değiştirmez. Bunun için XUnity doku çevirisini veya <a href="/tr/live-ocr-image-studio-guide/">Canlı Ekran OCR ve Görsel Stüdyoyu</a> kullanın.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="tr"><span lang="en">BepInEx</span> hiç yüklenmiyor</span></dt>
+              <dd><span data-lang="tr">Hiçbir satır çevrilmiyor ve <code>BepInEx\LogOutput.log</code> oluşmuyorsa ayrıntılı <a href="/tr/bepinex-xunity-autotranslator-not-working/"><span lang="en">BepInEx</span> ve <span lang="en">XUnity.AutoTranslator</span> Çalışmıyor</a> sorun giderme rehberimize bakın.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 8. FAQ -->
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="wrap faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="tr">SSS <span>/</span> <span lang="en">Unity TMP</span> Fontları</span></p>
+              <h2 id="faq-title"><span data-lang="tr">Kısa yanıtlar<em>.</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="tr">Çevrilmiş <span lang="en">Unity</span> oyunlarında Türkçe, Lehçe, Kiril, Vietnamca veya <span lang="en">CJK</span> harfleri yerine neden boş kutular (□□□) çıkıyor?</span></summary>
+                <p data-lang="tr">TextMeshPro (TMP), geliştiricinin derleme sırasında hazırladığı sabit Signed Distance Field (SDF) harf atlaslarını kullanır. Özgün oyun yalnızca İngilizce ASCII veya Japonca harfleri derlediyse, o atlasta bulunmayan ş, ğ, ı, İ, Kiril, Vietnamca veya CJK karakterleri TMP yedek yazı tipi tanımlanana kadar boş kutu (□□□) olarak görünür.</p>
+              </details>
+              <details>
+                <summary><span data-lang="tr"><span lang="en">Unity TextMeshPro</span> boş kutularını ücretsiz <span lang="en">Lexi Basic</span> ile düzeltebilir miyim?</span></summary>
+                <p data-lang="tr">Evet. Lexi Basic, TextMeshPro Yazı Tipi Yardımcısı içinde iki ücretsiz araç sunar: tek tıkla Windows Sistem Yazı Tipi ayarı (dile uyumlu Segoe UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI veya Leelawadee UI — Unity 2021+ Mono için en uygundur) ve diskten herhangi bir <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> veya <code>.otf</code> dosyasını seçip <code>AutoTranslatorConfig.ini</code> yedeğiyle kuran yerel yazı tipi seçici.</p>
+              </details>
+              <details>
+                <summary><span data-lang="tr"><span lang="en">Lexi Pro</span>&rsquo;daki tek tıkla <span lang="en">Noto Sans TMP</span> yazı tipi paketi ne ekler?</span></summary>
+                <p data-lang="tr">Lexi Pro oyunun Unity motor sürümünü otomatik okur, uygun sürüm kovasını seçer (2017&ndash;2018 için <code>u2018</code>, 2019 için <code>u2019</code>, 2020&ndash;2023 için <code>u2020_2022</code> veya Unity 6 için <code>u6000</code>), SHA-256 doğrulamalı açık lisanslı Noto Sans (SIL OFL 1.1) paketini indirir, sonraki oyunlarda çevrimdışı anında kurulum için yerel önbellekte saklar, <code>BepInEx/font/</code> altına kopyalar ve <code>AutoTranslatorConfig.ini</code>&rsquo;yi güvenle günceller.</p>
+              </details>
+              <details>
+                <summary><span data-lang="tr"><span lang="en">Windows</span> sistem yazı tipi <span lang="en">IL2CPP</span> veya eski <span lang="en">Unity</span> oyunumda neden çalışmadı?</span></summary>
+                <p data-lang="tr">IL2CPP derlemeleri derleme sırasında TextMeshPro&rsquo;daki dinamik sistem yazı tipi oluşturma API&rsquo;lerini sıkça kırpar; 2021 öncesi eski Unity sürümlerinde de TMP dinamik OS yazı tipi yedeği güvenilir çalışmaz. Lexi, IL2CPP ve 2021 öncesi sürümleri algılayıp sizi açıkça uyarır; bu oyunlarda sürüme uygun derlenmiş <code>.bundle</code> / <code>.sdf</code> yedek varlığı kullanmalısınız.</p>
+              </details>
+              <details>
+                <summary><span data-lang="tr"><code>FallbackFontTextMeshPro</code> mu yoksa <code>OverrideFontTextMeshPro</code> mu kullanmalıyım?</span></summary>
+                <p data-lang="tr">Önce <code>FallbackFontTextMeshPro</code> ile başlayın. Fallback, oyunun kendi stilize yazı tipini mevcut harfler ve sayılar için korurken yalnızca eksik harfleri yedek yazı tipinden tamamlar. <code>OverrideFontTextMeshPro</code> seçeneğini yalnızca özgün fontun gölgelendiricisi veya satır ölçüleri çevrilmiş metni kesiyorsa açın.</p>
+              </details>
+              <details>
+                <summary><span data-lang="tr"><span lang="en">Lexi</span> neden <code>arialuni</code> / <span lang="en">Arial Unicode MS</span> dosyalarını engelliyor?</span></summary>
+                <p data-lang="tr">Arial Unicode MS (<code>arialuni</code>), topluluk veya ticari paketlerde yasal olarak yeniden dağıtılamayan tescilli ve telifli bir yazı tipidir. Lexi hem Basic hem Pro sürümde <code>arialuni</code> adlarını engeller; yalnızca sistem yazı tiplerini veya Noto Sans (SIL OFL 1.1) gibi açık lisanslı yazı tiplerini destekler.</p>
+              </details>
+              <details>
+                <summary><span data-lang="tr">Boş kutu yerine <code>Ã§</code> veya <code>ÅŸ</code> gibi bozuk karakterler görüyorsam sorun nedir?</span></summary>
+                <p data-lang="tr">Bozuk karakterler (mojibake), eksik yazı tipi değil yanlış dosya kodlaması (UTF-8 dışı kayıt) anlamına gelir. Lexi&rsquo;nin Canlı Çeviri Köprüsü panelinde <strong>Denetle</strong> aracını çalıştırarak kodlama sorunlarını tespit edin ve dosyayı otomatik yedekle UTF-8&rsquo;e dönüştürün.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro ve Bulut Çeviri Paketleri">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="tr"><span lang="en">Lexi Pro</span> ve Bulut Kullanım Paketleri</span></span>
+            <p class="guide-store-cta__h"><span data-lang="tr"><span lang="en">API</span> kurulumu olmadan daha kaliteli çeviri</span></p>
+            <p class="guide-store-cta__p"><span data-lang="tr"><span lang="en">Lexi Basic</span> süresiz ücretsizdir. <span lang="en">AI</span> Stüdyo, Canlı <span lang="en">OCR</span>, Görsel Stüdyo ve çevrimdışı <span lang="en">Whisper</span> için Ömür Boyu <span lang="en">Pro</span>&rsquo;ya geçin ($19.99 lansman, normal $40, +10.000 bonus kredi dâhil) veya $4.99&rsquo;dan başlayan anahtarsız Bulut Çeviri Kullanım Paketlerini alın — <a href="/tr/refund-policy/">14 günlük iade politikamızla</a> güvence altında.</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/tr/store/#pro"><span data-lang="tr"><span lang="en">Basic</span> ve <span lang="en">Pro</span>&rsquo;yu karşılaştır</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/tr/store/#credits"><span data-lang="tr">Bulut Paketleri ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/tr/ai-credits-guide/"><span data-lang="tr"><span lang="en">AI</span> Kredileri nasıl çalışır?</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <!-- 9. Closing CTA -->
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="tr"><span lang="en">Unity</span> yazı tiplerini dakikalar içinde düzeltin<em>.</em></span></h2>
+            <p data-lang="tr">Windows 10/11 ve Linux / Steam Deck (Beta) için Lexi Game Translator™&rsquo;ı ücretsiz indirin &mdash; ücretsiz tek tık Windows sistem yazı tipi, ücretsiz yerel font seçici, SHA-256 yedekleri ve tek tık Noto Sans TMP paketini denemek için 3 günlük ücretsiz Pro denemesi dâhildir.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/tr/download/">
+                <span data-lang="tr"><span lang="en">Lexi Game Translator</span>&rsquo;ı İndir</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="/tr/store/#pro">
+                <span data-lang="tr"><span lang="en">Lexi Pro</span>&rsquo;yu Gör (Tek Tık <span lang="en">Noto Sans</span>)</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="more" href="/tr/unity-translation-guide/">
+                <span data-lang="tr">Tam <span lang="en">Unity</span> çeviri rehberi</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <p class="g-subhead"><span data-lang="tr">İlgili <span lang="en">Unity</span> ve motor rehberleri</span></p>
+            <div class="g-engine-grid">
+              <div class="g-mini-engine">
+                <h3><a href="/tr/unity-translation-guide/"><span data-lang="tr"><span lang="en">Unity</span> oyunu nasıl çevrilir?</span></a></h3>
+                <p data-lang="tr">BepInEx, XUnity.AutoTranslator ve Canlı Köprü ile eksiksiz Mono, IL2CPP ve Unity 6 Otopilot rehberi.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/tr/bepinex-xunity-autotranslator-not-working/"><span data-lang="tr"><span lang="en">BepInEx</span> ve <span lang="en">XUnity.AutoTranslator</span> çalışmıyor</span></a></h3>
+                <p data-lang="tr">Mono/IL2CPP uyumsuzluğu, eksik kayıtlar, Steam Deck <code>WINEDLLOVERRIDES</code> ve hız sınırlarını çözün.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/tr/supported-engines/"><span data-lang="tr">Desteklenen 18 motorun tamamı</span></a></h3>
+                <p data-lang="tr">Ren'Py, RPG Maker, Unity, Unreal Engine, Godot, QSP, SRPG Studio ve diğer 18 motorun hızlı başvuru dizini.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/tr/videos/"><span data-lang="tr">Resmî Video Rehberler Merkezi</span></a></h3>
+                <p data-lang="tr">Unity, Unreal, AI kurulumu, Canlı OCR ve Steam Deck için resmî @Lexiapps YouTube rehberlerini izleyin.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/tr/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/tr/"><span data-lang="tr">Ana Site</span></a></li>
+    <li><a href="/tr/download/"><span data-lang="tr">İndir</span></a></li>
+    <li><a href="/tr/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/tr/install-help/"><span data-lang="tr">Kurulum yardımı</span></a></li>
+    <li><a href="/tr/unity-translation-guide/"><span data-lang="tr"><span lang="en">Unity</span> rehberi</span></a></li>
+    <li><a href="/tr/bepinex-xunity-autotranslator-not-working/"><span data-lang="tr"><span lang="en">BepInEx</span> sorun giderme</span></a></li>
+    <li><a href="/tr/unreal-engine-translation-guide/"><span data-lang="tr"><span lang="en">Unreal Engine</span> rehberi</span></a></li>
+    <li><a href="/tr/renpy-translation-guide/"><span data-lang="tr"><span lang="en">Ren'Py</span> rehberi</span></a></li>
+    <li><a href="/tr/rpg-maker-translation-guide/"><span data-lang="tr"><span lang="en">RPG Maker</span> rehberi</span></a></li>
+    <li><a href="/tr/supported-engines/"><span data-lang="tr">Desteklenen motorlar</span></a></li>
+    <li><a href="/tr/ai-credits-guide/"><span data-lang="tr"><span lang="en">AI</span> Kredileri rehberi</span></a></li>
+    <li><a href="/tr/videos/"><span data-lang="tr">Video rehberler</span></a></li>
+    <li><a href="/tr/guides/"><span data-lang="tr">Tüm rehberler</span></a></li>
+    <li><a href="/tr/store/"><span data-lang="tr">Fiyatlandırma</span></a></li>
+    <li><a href="/lexi-game-translator/terms#turkce"><span data-lang="tr">Kullanım Koşulları</span></a></li>
+    <li><a href="/lexi-game-translator/privacy#turkce"><span data-lang="tr">Gizlilik Politikası</span></a></li>
+    <li><a href="/tr/refund-policy/"><span data-lang="tr">İade Politikası</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="tr">Kapat</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

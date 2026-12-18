@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexi AI Credits &amp; Pro 가이드: 클라우드 팩 대 무료 요금제</title>
+<meta name="description" content="무료 Basic, Lexi Pro(출시 $19.99 / 정상가 $40 또는 월 $6 + 10,000 보너스), 클라우드 번역 사용량 팩 비교: 150자 계산, Whop, PayPal 및 환불.">
+<link rel="canonical" href="https://lexiapps.dev/ko/ai-credits-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/ai-credits-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/ai-credits-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/ai-credits-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/ai-credits-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/ai-credits-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/ai-credits-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/ai-credits-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/ai-credits-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/ai-credits-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/ai-credits-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Lexi AI Credits &amp; Pro 가이드: 클라우드 팩 대 무료 요금제">
+<meta property="og:description" content="무료 Basic, Lexi Pro(출시 $19.99 / 정상가 $40 또는 월 $6 + 10,000 보너스), 클라우드 번역 사용량 팩 비교: 150자 계산, Whop, PayPal 및 환불.">
+<meta property="og:url" content="https://lexiapps.dev/ko/ai-credits-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 앱: 번역된 게임 개요 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lexi AI Credits &amp; Pro 가이드: 클라우드 팩 대 무료 요금제">
+<meta name="twitter:description" content="무료 Basic, Lexi Pro(출시 $19.99 / 정상가 $40 또는 월 $6 + 10,000 보너스), 클라우드 번역 사용량 팩 비교: 150자 계산, Whop, PayPal 및 환불.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Lexi AI Credits 및 Lexi Pro 가이드: 클라우드 번역 사용량 팩, 150자 계산 및 가격",
+      "description": "Lexi Game Translator 가격 완전 가이드: 무료 Basic 등급(기계 번역, 오프라인 CPU MTranServer, BYOK 및 Ollama), 선택형 클라우드 번역 사용량 팩(150자 블록 과금), Lexi Pro 평생 이용 및 월간, Whop 및 PayPal 결제, 14일 환불 정책.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/ai-credits-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/ai-credits-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ko/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "AI 크레딧 및 Pro 가이드",
+          "item": "https://lexiapps.dev/ko/ai-credits-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "5가지 번역 서비스 완벽 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK 및 Lexi AI",
+      "description": "무료 Google + Edge 기계 번역, 오프라인 CPU MTranServer, 로컬 Ollama 모델, BYOK API 키, 키 없는 Lexi AI 클라우드 번역 사용량 팩을 나란히 비교하는 가이드.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep02.webp",
+      "embedUrl": "https://www.youtube.com/embed/YcxRXS6ruF4",
+      "uploadDate": "2026-12-09T06:58:27-08:00",
+      "duration": "PT3M55S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "5가지 번역 서비스 전체 개요",
+          "startOffset": 0,
+          "endOffset": 28,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=0s"
+        },
+        {
+          "@type": "Clip",
+          "name": "무료 웹 기계 번역",
+          "startOffset": 28,
+          "endOffset": 50,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=28s"
+        },
+        {
+          "@type": "Clip",
+          "name": "오프라인 CPU MTranServer",
+          "startOffset": 50,
+          "endOffset": 76,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=50s"
+        },
+        {
+          "@type": "Clip",
+          "name": "로컬 Ollama 및 LM Studio",
+          "startOffset": 76,
+          "endOffset": 116,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=76s"
+        },
+        {
+          "@type": "Clip",
+          "name": "내 API 키 직접 연결 (BYOK)",
+          "startOffset": 116,
+          "endOffset": 170,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=116s"
+        },
+        {
+          "@type": "Clip",
+          "name": "키 없는 Lexi AI 클라우드 팩",
+          "startOffset": 170,
+          "endOffset": 198,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=170s"
+        },
+        {
+          "@type": "Clip",
+          "name": "두 단계 초안-다듬기 워크플로",
+          "startOffset": 198,
+          "endOffset": 235,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=198s"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "클라우드 번역 사용량 팩(Lexi AI Credits)을 쓰려면 Lexi Pro가 필요한가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 클라우드 번역 사용량 팩은 무료 Basic 등급과 Lexi Pro 모두에서 작동해요. 마찬가지로 Lexi Pro를 쓰는 데 클라우드 팩이 꼭 필요하지 않아요 — Pro는 무료 기계 번역, 오프라인 CPU MTranServer, 로컬 Ollama 모델, 내 API 키(BYOK)와 함께 사용할 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi AI Credits는 줄마다 어떻게 계산되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "과금은 150자 블록 단위로 계산해요(유니코드 문자 수 기준, 비어 있지 않은 줄마다 올림). Lexi AI Fast는 150자 블록당 1 크레딧, Lexi AI Quality는 150자 블록당 2 크레딧을 사용해요. 공백만 있는 줄, 용어집 재정의, 번역 메모리 일치 항목은 0 크레딧이에요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "팩을 사기 전에 내 게임으로 Lexi AI Quality를 먼저 테스트해 볼 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. Lexi Game Translator는 앱 안에 무료 10줄 미리보기(회당 최대 1,200자)를 제공하므로 비용을 쓰기 전에 실제 게임 대사에서 원문, 무료 기계 번역, Lexi AI Quality 결과를 직접 비교해 볼 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Pro 월간 요금제에도 10,000 보너스 Lexi AI Credits가 포함되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 10,000 보너스 Lexi AI Credits는 Lexi Pro 평생 이용(출시 가격 $19.99, 출시 이후 정상가 $40)에만 전용으로 포함되며 앱 안의 Lexi AI Credits 메뉴에서 수령할 수 있어요. Lexi Pro 월간(월 $6)은 구독 기간 동안 모든 Pro 기능을 열어 주며 언제든 해지할 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PayPal을 포함해 어떤 결제 수단을 지원하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "/store/의 기본 결제는 공인 판매 대행사(Merchant of Record)인 Whop이 처리하며 카드, Apple Pay, Google Pay, 암호화폐를 지원해요. PayPal을 원하신다면 보조 itch.io 및 Patreon 스토어를 통해 공식 Lexi Pro 라이선스와 클라우드 번역 사용량 팩을 구매하실 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Pro와 클라우드 번역 사용량 팩의 환불 정책은 어떻게 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "모든 구매에는 14일 환불 정책이 적용돼요. 미사용 클라우드 번역 사용량 팩(미등록 코드 또는 사용량이 전혀 없는 팩)은 구매 후 14일 이내에 전액 환불 대상이며, 기술적 결함이나 중복 결제가 발생한 일부 사용 팩도 공정하게 검토해요. 법정 소비자 권리(EU, 영국, 튀르키예)는 언제나 보장돼요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "이미 OpenAI나 Gemini API 키가 있다면 Lexi Pro가 여전히 유용한가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. Basic에서도 내 OpenAI, Gemini, Claude, DeepSeek 또는 로컬 Ollama 모델을 무료로 연결할 수 있고, Lexi Pro는 최적화된 AI Studio 엔진(프리픽스 캐싱, 병렬 레인, 문맥 바이블, 자동 2차 패스 태그 복구)과 50% 저렴한 OpenAI 및 Gemini 비동기 Batch API 작업을 추가해 줘요. 카드 없는 무료 3일 Pro 체험으로 먼저 시험해 보세요."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="주 메뉴">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ko">앱</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ko/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ko">PC 게임을 내 언어로 플레이하세요</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ko/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ko">어떤 앱에서든 타이핑 대신 말하세요</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ko">가이드</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck 및 Linux 가이드</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#game-translator"><span data-lang="ko">가이드 25개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ko/windows-voice-typing-guide/"><span data-lang="ko">Windows 음성 입력</span></a>
+              <a class="dd__item gcard__a" href="/ko/translate-anywhere-windows-guide/"><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ko/voice-dictation-comparison/"><span data-lang="ko">음성 받아쓰기 비교</span></a>
+              <span class="gcard__sub"><span data-lang="ko">도움말</span></span>
+              <a class="dd__item gcard__a" href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a>
+              <a class="dd__item gcard__a" href="/ko/videos/"><span data-lang="ko">영상 튜토리얼</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#dictate"><span data-lang="ko">가이드 3개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ko/store/"><span data-lang="ko">가격</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ko">커뮤니티</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ko">커뮤니티</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ko">강조 색상</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="언어"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">KO</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/ai-credits-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/ai-credits-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/ai-credits-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/ai-credits-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/ai-credits-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/ai-credits-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/ai-credits-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/ai-credits-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/ai-credits-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/ko/download/"><span data-lang="ko">다운로드</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ko">Lexi, 사이트 마스코트</span></span>
+    <span data-msg="kose-close"><span data-lang="ko">Lexi 숨기기</span></span>
+    <span data-msg="kose-show"><span data-lang="ko">Lexi 보이기</span></span>
+    <span data-msg="kose-tools"><span data-lang="ko">Lexi 조작</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ko">Lexi 작게</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ko">Lexi 크게</span></span>
+    <span data-msg="kose-reset"><span data-lang="ko">Lexi를 원래 구석으로</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ko">Lexi 음성 켜기</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ko">Lexi 음성 끄기</span></span>
+    <span data-msg="kose-volume"><span data-lang="ko">Lexi 음성 볼륨</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ko">클릭하면 팁을 볼 수 있어요. 드래그하거나 방향키로 옮길 수 있어요.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ko">다운로드가 시작됐어요!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ko">이 페이지는 길을 잃은 것 같아요! <a href="/ko/">홈페이지</a>로 돌아가요.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 어떤 PC 게임이든 내 언어로 플레이해 볼까요?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 저를 클릭하면 팁을 알려 드려요.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ko">Lexi Game Translator Basic은 계속 무료이며 계정이 필요 없어요.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ko">새 영상과 업데이트 소식을 보려면 팔로우해 주세요!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ko">설치 중에 Windows 경고가 떴나요? <a href="/ko/install-help/">설치 도움말</a> 페이지에서 해결 방법을 확인하세요.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ko">모든 가이드는 상단 메뉴의 '가이드'에 있어요.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ko">조용히 보고 싶으세요? 제 옆의 ✕ 버튼을 누르면 숨겨져요.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ko">저를 화면 어디로든 드래그할 수 있어요. 옆의 버튼으로 제 크기를 바꿀 수 있어요.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <svg class="vh" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="bi-openai" viewBox="0 0 24 24"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+      <symbol id="bi-gemini" viewBox="0 0 24 24"><path fill="currentColor" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol>
+      <symbol id="bi-claude" viewBox="0 0 24 24"><path fill="currentColor" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+      <symbol id="bi-deepseek" viewBox="0 0 24 24"><path fill="currentColor" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></symbol>
+      <symbol id="bi-ollama" viewBox="0 0 24 24"><path fill="currentColor" d="M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z"/></symbol>
+      <symbol id="bi-itch" viewBox="0 0 24 24"><path fill="currentColor" d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.602 2.738 2.738 0 0 1-.463.602 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.793 2.738 2.738 0 0 1-.464-.602zm-2.004 2.59v.002c.795.002 1.5 0 2.373.953.687-.072 1.406-.108 2.125-.107.72 0 1.438.035 2.125.107.873-.953 1.578-.95 2.372-.953.376 0 1.876 0 2.92 2.934l1.123 4.028c.832 2.995-.266 3.068-1.636 3.07-2.03-.075-3.156-1.55-3.156-3.025-1.124.184-2.436.276-3.748.277-1.312 0-2.624-.093-3.748-.277 0 1.475-1.125 2.95-3.156 3.026-1.37-.004-2.468-.077-1.636-3.072l1.122-4.027c1.045-2.934 2.545-2.934 2.92-2.934zM12 12.714c-.002.002-2.14 1.964-2.523 2.662l1.4-.056v1.22c0 .056.56.033 1.123.007.562.026 1.124.05 1.124-.008v-1.22l1.4.055C14.138 14.677 12 12.713 12 12.713z"/></symbol>
+      <symbol id="bi-patreon" viewBox="0 0 24 24"><path fill="currentColor" d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46 3.765.047 4.326-4.804 6.068-7.141 1.24-1.662 2.836-2.132 4.801-2.618 3.376-.836 5.678-3.501 5.673-7.031Z"/></symbol>
+    </defs>
+  </svg>
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ko">AI 크레딧 &amp; Pro 가이드</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> 클라우드 번역 사용량 팩 &amp; Lexi Pro</span></p>
+          <h1 id="g-title"><span data-lang="ko">Lexi AI Credits &amp; Pro 가격 가이드: 클라우드 팩 작동 방식<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko">게임 번역에 단 한 푼도 쓰기 전에 <strong>Basic에서 평생 무료</strong>로 유지되는 기능, 선택형 종량제 <strong>클라우드 번역 사용량 팩(Lexi AI Credits)</strong>이 <code>150</code>자 블록 단위로 어떻게 계산되는지, <strong>Lexi Pro</strong>가 Windows와 Linux / Steam Deck (Beta)에서 무엇을 열어 주는지, 그리고 <a href="/ko/refund-policy/">14일 환불 정책</a>이 모든 주문을 어떻게 보호하는지 확인하세요.</p>
+          <aside class="g-note" style="margin-top:20px;" aria-labelledby="g-tldr-title">
+            <h2 id="g-tldr-title"><span data-lang="ko">빠른 결론: 꼭 결제해야 할까요?</span></h2>
+            <p data-lang="ko"><strong>Lexi Basic은 18개 엔진 전체에서 평생 $0예요</strong>(무료 Google + Edge 체인, GPU 없는 오프라인 CPU <strong>MTranServer</strong>, 내 AI API 키, 15종 로컬 <strong>Ollama</strong> 모델). API 키나 로컬 GPU를 직접 관리하지 않고 Lexi 안에서 바로 키 없는 클라우드 AI를 쓰고 싶을 때만 <strong>클라우드 번역 사용량 팩</strong>(<strong>$4.99</strong>부터)을 구매하세요. AI Studio, 50% Batch API, 실시간 OCR, 이미지 스튜디오, 오프라인 Whisper, 업데이트 마이그레이션이 필요할 때만 <strong>Lexi Pro</strong>(<strong>월 $6</strong> 또는 일회성 출시 가격 <strong>$19.99</strong>, 정상가 <strong>$40</strong>, <strong>+10,000 보너스 크레딧</strong> 포함)로 업그레이드하세요. <a href="/ko/store/#credits">클라우드 팩 보기</a> &middot; <a href="/ko/store/#pro">Basic 대 Pro 비교</a>.</p>
+          </aside>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#paths"><span data-lang="ko">5가지 번역 경로</span></a>
+            <a href="#credit-math"><span data-lang="ko">150자 크레딧 계산</span></a>
+            <a href="#packs"><span data-lang="ko">팩 용량 선택</span></a>
+            <a href="#pro-vs-basic"><span data-lang="ko">Basic 대 Pro</span></a>
+            <a href="#checkout"><span data-lang="ko">Whop 및 PayPal</span></a>
+            <a href="#refunds"><span data-lang="ko">14일 환불</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="YcxRXS6ruF4">
+              <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 02 재생: 5가지 번역 서비스 완벽 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK 및 Lexi AI">
+                <img class="yt-facade__img" src="/img/guides/yt-ep02.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 02 썸네일 — 5가지 번역 서비스 완벽 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK 및 Lexi AI">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="ko">EP 02 · 3:55</span></span>
+            <span><span data-lang="ko">번역 서비스 5종 전체 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK &amp; Lexi AI</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/YcxRXS6ruF4" target="_blank" rel="noopener"><span data-lang="ko">YouTube에서 보기 &rarr;</span></a>
+              <a class="yt-ext-link" href="/ko/videos/"><span data-lang="ko">모든 영상 가이드 &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. All 5 translation paths compared -->
+        <section class="g-block g-prose" id="paths" aria-labelledby="paths-h">
+          <h2 id="paths-h"><span data-lang="ko">Lexi Game Translator™ 안의 5가지 번역 경로 전체</span></h2>
+          <p data-lang="ko"><strong>Lexi Game Translator™</strong>는 사용자를 특정 단일 제공업체에 묶어 두지 않아요. 18개 엔진 전체에서 무료 기계 번역, 오프라인 신경망 모델, 내 AI API 키, 키 없는 <strong>클라우드 번역 사용량 팩</strong>을 자유롭게 섞어 쓸 수 있어요:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="5가지 번역 경로 전체 비교" tabindex="0">
+            <table class="cmp-table" style="min-width:780px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">번역 경로</span></th>
+                  <th scope="col"><span data-lang="ko">등급</span></th>
+                  <th scope="col"><span data-lang="ko">설정 &amp; 하드웨어</span></th>
+                  <th scope="col"><span data-lang="ko">비용</span></th>
+                  <th scope="col"><span data-lang="ko">추천 대상</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ko">1. 무료 웹 기계 번역 (Google + Edge 체인)</span></th>
+                  <td><span data-lang="ko">Basic</span></td>
+                  <td><span data-lang="ko">설정 불필요, 인터넷 필요</span></td>
+                  <td><span data-lang="ko"><strong>$0</strong> (무제한 줄 수)</span></td>
+                  <td><span data-lang="ko">설정 없이 모든 엔진에서 즉시 첫 실행</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">2. 오프라인 CPU MTranServer</span></th>
+                  <td><span data-lang="ko">Basic</span></td>
+                  <td><span data-lang="ko">1클릭 로컬 설치, CPU 전용(GPU 불필요)</span></td>
+                  <td><span data-lang="ko"><strong>$0</strong> (오프라인, 속도 제한 없음)</span></td>
+                  <td><span data-lang="ko">노트북이나 Steam Deck에서 비공개 오프라인 번역</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko"><svg class="brand-ic" aria-hidden="true"><use href="#bi-ollama"/></svg>3. 로컬 AI (Ollama / LM Studio / llama.cpp)</span></th>
+                  <td><span data-lang="ko">Basic</span></td>
+                  <td><span data-lang="ko">15종 모델 카탈로그 + 하드웨어 어드바이저 (4–20 GB VRAM)</span></td>
+                  <td><span data-lang="ko"><strong>$0</strong> (내 GPU에서 실행)</span></td>
+                  <td><span data-lang="ko">게이밍 PC에서 완전 오프라인 고품질 AI 대사 번역</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko"><svg class="brand-ic" aria-hidden="true"><use href="#bi-openai"/></svg><svg class="brand-ic" aria-hidden="true"><use href="#bi-gemini"/></svg><svg class="brand-ic" aria-hidden="true"><use href="#bi-claude"/></svg><svg class="brand-ic" aria-hidden="true"><use href="#bi-deepseek"/></svg>4. 내 API 키 직접 연결 (BYOK)</span></th>
+                  <td><span data-lang="ko">Basic (표준) / Pro (AI Studio + 50% Batch)</span></td>
+                  <td><span data-lang="ko">제공업체 API 키(OpenAI, Gemini, Claude, DeepSeek, Groq, Mistral, OpenRouter)</span></td>
+                  <td><span data-lang="ko"><strong>Lexi 결제 $0</strong> (제공업체에 직접 결제)</span></td>
+                  <td><span data-lang="ko">이미 API 결제를 쓰는 고급 사용자 &amp; 대형 RPG</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><span data-lang="ko">5. 클라우드 번역 사용량 팩 (Lexi AI Credits)</span></th>
+                  <td class="is-lexi"><span data-lang="ko">Basic 및 Pro</span></td>
+                  <td class="is-lexi"><span data-lang="ko">API 키 불필요, GPU 불필요, 앱에서 팩 코드 등록</span></td>
+                  <td class="is-lexi"><span data-lang="ko"><strong>$4.99부터</strong> (일회성 종량제 팩)</span></td>
+                  <td class="is-lexi"><span data-lang="ko">기술 설정 없이 자연스러운 AI 대사 품질</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;" data-lang="ko">무료 오프라인 CPU <strong>MTranServer</strong>, 로컬 <strong>Ollama</strong> 모델 또는 내 API 키를 먼저 설정해 보고 싶나요? 전용 <a href="/ko/ai-ollama-setup-guide/">무료 AI &amp; Ollama 설정 가이드</a>를 읽어 보세요.</p>
+        </section>
+
+        <!-- 2. Exact 150-char credit math -->
+        <section class="g-block g-prose" id="credit-math" aria-labelledby="math-h">
+          <h2 id="math-h"><span data-lang="ko">정확한 크레딧 계산: 150자 블록 과금</span></h2>
+          <p data-lang="ko">클라우드 번역 사용량 팩은 불투명한 토큰 과금 대신 예측 가능하고 투명한 문자 단위 계산을 사용해요. 모든 번역 작업이 시작되기 전에 Lexi가 정확한 예상 크레딧을 화면에 미리 계산해 보여 줘요:</p>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">과금 단위</span></span>
+              <p data-lang="ko"><strong>150자 = 1블록</strong>(비어 있지 않은 줄마다 <code>ceil(characters / 150)</code>). 공백만 있는 줄은 항상 <strong>0 크레딧</strong>이에요.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">Lexi AI Fast (1&times;)</span></span>
+              <p data-lang="ko">150자 블록당 <strong>1 크레딧</strong>. 엄격한 태그 보호, 용어집 강제 적용, 캐릭터 이름 잠금이 포함된 고속 클라우드 AI예요.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">Lexi AI Quality (2&times;)</span></span>
+              <p data-lang="ko">150자 블록당 <strong>2 크레딧</strong>. 문학적인 비주얼 노벨과 RPG 대사에 맞춰 행간의 의미, 화자 말투, 자연스러운 관용 표현을 살려 줘요.</p>
+            </div>
+          </div>
+          <ul class="notes" style="margin-top:18px;">
+            <li><span data-lang="ko"><strong>무료 10줄 품질 미리보기(최대 1,200자):</strong> Lexi 안에서 보유한 게임 폴더를 열고 무료 10줄 미리보기 버튼을 눌러 보세요. Lexi가 실제 게임 대사 10줄을 비용 부담 없이 나란히 번역해 주므로(원문 대 무료 기계 번역 대 Lexi AI Quality) 구매 전에 품질 차이를 직접 확인할 수 있어요.</span></li>
+            <li><span data-lang="ko"><strong>번역 메모리 &amp; 용어집 일치는 0 크레딧:</strong> 반복되는 아이템 이름, UI 버튼, 게임 업데이트 전에 이미 번역해 둔 줄은 로컬 번역 메모리에서 바로 불러오며 0 크레딧이에요.</span></li>
+            <li><span data-lang="ko"><strong>자동 태그 &amp; 자리 표시자 검증:</strong> 서버 측 보호 장치가 Ren'Py <code>{tags}</code> / <code>[variables]</code>, RPG Maker <code>\C[2]</code> / <code>\V[1]</code>, Unity 리치 텍스트, printf 자리 표시자, 잠긴 캐릭터 이름을 자동으로 지켜 줘요.</span></li>
+            <li><span data-lang="ko"><strong>작업 도중 이어받기 보호:</strong> 대형 RPG 번역 도중 팩 허용량이 다 소진되어도 완료된 모든 줄은 이미 로컬 캐시에 저장돼요. 새 팩을 등록하면 다음 미번역 줄부터 이어서 진행하며 이미 끝난 줄에 절대 중복 차감하지 않아요.</span></li>
+            <li><span data-lang="ko"><strong>하이브리드 비용 절약 팁:</strong> 게임 전체를 무료 기계 번역이나 <code>Lexi AI Fast (1&times;)</code>로 초안 번역한 뒤, 품질 및 편집(또는 Lexi Pro의 초안 &rarr; 다듬기 패스)으로 표시된 줄이나 핵심 스토리 대사만 <code>Lexi AI Quality (2&times;)</code>로 다듬으세요.</span></li>
+          </ul>
+        </section>
+
+        <!-- 3. Pack sizing table -->
+        <section class="g-block g-prose" id="packs" aria-labelledby="packs-h">
+          <h2 id="packs-h"><span data-lang="ko">클라우드 번역 사용량 팩 &amp; 게임 규모별 선택</span></h2>
+          <p data-lang="ko">플레이하는 게임 규모에 맞는 일회성 종량제 팩을 고르세요. 구독이 붙지 않으며, <a href="/ko/store/#credits">스토어 페이지의 계산기</a>에서 정확한 예상 크레딧을 직접 시험해 볼 수도 있어요.</p>
+          <div class="cmp-table-wrap" role="region" aria-label="공식 클라우드 번역 사용량 팩" tabindex="0">
+            <table class="cmp-table" style="min-width:680px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">사용량 팩</span></th>
+                  <th scope="col"><span data-lang="ko">총 크레딧</span></th>
+                  <th scope="col"><span data-lang="ko">가격</span></th>
+                  <th scope="col"><span data-lang="ko">보너스</span></th>
+                  <th scope="col"><span data-lang="ko">대략적 용량 (일반 &le;150자 줄 기준)</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ko">스타터 팩</span></th>
+                  <td><span data-lang="ko"><strong>25,000</strong> 크레딧</span></td>
+                  <td><strong>$4.99</strong></td>
+                  <td><span data-lang="ko">기본 팩</span></td>
+                  <td><span data-lang="ko">최대 ~25,000줄 (Fast) &middot; ~12,500줄 (Quality)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><span data-lang="ko">인기 팩 (가장 인기)</span></th>
+                  <td class="is-lexi"><span data-lang="ko"><strong>65,000</strong> 크레딧</span></td>
+                  <td class="is-lexi"><strong>$9.99</strong></td>
+                  <td class="is-lexi"><strong>+30%</strong></td>
+                  <td class="is-lexi"><span data-lang="ko">최대 ~65,000줄 (Fast) &middot; ~32,500줄 (Quality)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">스튜디오 팩 (최고 가성비)</span></th>
+                  <td><span data-lang="ko"><strong>150,000</strong> 크레딧</span></td>
+                  <td><strong>$19.99</strong></td>
+                  <td><strong>+50%</strong></td>
+                  <td><span data-lang="ko">최대 ~150,000줄 (Fast) &middot; ~75,000줄 (Quality)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cmp-table-hint" style="margin-top:10px;"><span data-lang="ko">실제 게임 규모별 예시 (번역 메모리 중복 제거 후 고유 줄 수 기준):</span></p>
+          <div class="cmp-table-wrap" role="region" aria-label="게임 규모별 크레딧 예시" tabindex="0">
+            <table class="cmp-table" style="min-width:680px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">일반적인 게임 규모</span></th>
+                  <th scope="col"><span data-lang="ko">Lexi AI Fast (1&times;)</span></th>
+                  <th scope="col"><span data-lang="ko">Lexi AI Quality (2&times;)</span></th>
+                  <th scope="col"><span data-lang="ko">추천 옵션</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ko">단편 인디 VN / RPG (~8,000줄)</span></th>
+                  <td><span data-lang="ko">~8,000 크레딧</span></td>
+                  <td><span data-lang="ko">~16,000 크레딧</span></td>
+                  <td><span data-lang="ko"><strong>스타터 ($4.99)</strong> 또는 Pro 평생 이용 <strong>+10,000 보너스</strong> (Fast)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">장편 VN (~25,000줄)</span></th>
+                  <td><span data-lang="ko">~25,000 크레딧</span></td>
+                  <td><span data-lang="ko">~50,000 크레딧</span></td>
+                  <td><span data-lang="ko">Fast는 <strong>스타터 ($4.99)</strong> &middot; Quality는 <strong>인기 ($9.99)</strong></span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">대형 50시간 RPG (~65,000줄)</span></th>
+                  <td><span data-lang="ko">~65,000 크레딧</span></td>
+                  <td><span data-lang="ko">~130,000 크레딧</span></td>
+                  <td><span data-lang="ko">Fast는 <strong>인기 ($9.99)</strong> &middot; Quality는 <strong>스튜디오 ($19.99)</strong></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <aside class="g-note" aria-labelledby="closed-loop-h">
+            <h2 id="closed-loop-h"><span data-lang="ko">폐쇄형 소프트웨어 사용량 &amp; 기기 복구</span></h2>
+            <p data-lang="ko"><strong>폐쇄형 사용량 안내:</strong> 클라우드 번역 사용량 팩은 <strong>Lexi Game Translator™</strong> 내부의 종량제 클라우드 AI 번역에만 사용할 수 있는 선택형 단일 목적 폐쇄형 소프트웨어 사용 허용량이에요. 현금 가치가 전혀 없으며 타인에게 양도하거나 현금으로 교환할 수 없어요. 앱 안에서 일회성 <strong>기기 복구 코드</strong>를 보관해 두면 Windows/Linux를 재설치하거나 새 PC로 옮길 때 남은 사용량 단위를 복구할 수 있어요.</p>
+          </aside>
+        </section>
+
+        <!-- 4. Lexi Basic vs Lexi Pro -->
+        <section class="g-block g-prose" id="pro-vs-basic" aria-labelledby="pro-h">
+          <h2 id="pro-h"><span data-lang="ko">Lexi Basic 대 Lexi Pro: 평생 이용 (출시 $19.99) 대 월간 (월 $6)</span></h2>
+          <p data-lang="ko"><strong>Lexi Pro</strong>와 <strong>클라우드 번역 사용량 팩</strong>은 완전히 별개예요. 클라우드 팩을 등록하는 데 Lexi Pro가 필요하지 않으며, Lexi Pro도 클라우드 팩을 요구하지 않아요 — Pro는 무료 기계 번역, 오프라인 CPU MTranServer, 로컬 Ollama, 내 API 키(BYOK)와 함께 작동해요.</p>
+          <div class="cmp-summary">
+            <div class="cmp-summary__card cmp-summary__card--good">
+              <span class="cmp-summary__k"><span data-lang="ko">Pro 평생 이용 &mdash; 출시 $19.99 (정상가 $40)</span></span>
+              <ul>
+                <li><span data-lang="ko"><strong>일회성 결제, 구독 없음:</strong> 월 $6 요금과 비교하면 4개월도 안 되어 본전을 뽑아요.</span></li>
+                <li><span data-lang="ko"><strong>+10,000 보너스 Lexi AI Credits 포함:</strong> Pro 평생 이용 전용 혜택으로 앱 안의 Lexi AI Credits에서 바로 수령해요(Fast 약 ~10,000줄 또는 Quality 약 ~5,000줄 분량).</span></li>
+                <li><span data-lang="ko"><strong>기기 1대 = 라이선스 1개:</strong> Windows 또는 Linux / Steam Deck (Beta) 지원, 활성화 후 오프라인 검증 및 셀프 하드웨어 이전 가능.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-summary__card cmp-summary__card--limit">
+              <span class="cmp-summary__k"><span data-lang="ko">Pro 월간 &mdash; 월 $6 &amp; 3일 무료 체험</span></span>
+              <ul>
+                <li><span data-lang="ko"><strong>유연한 월간 옵션:</strong> 구독하는 동안 모든 Lexi Pro 도구를 전체 이용하고, 언제든 해지할 수 있으며 Basic은 평생 무료로 유지돼요.</span></li>
+                <li><span data-lang="ko"><strong>무료 3일 Pro 체험 (카드 불필요):</strong> 컴퓨터당 클릭 한 번으로 앱 안에서 바로 시작해 AI Studio, 실시간 OCR, 이미지 스튜디오, Whisper, 50% Batch API를 먼저 써 보세요.</span></li>
+                <li><span data-lang="ko"><strong>솔직한 플랫폼 안내:</strong> 연속 실시간 화면 OCR 오버레이, 전역 <code>Alt+Shift+E</code> 빠른 줄 수정, 데스크톱 Qt 이미지 스튜디오는 Windows 전용이에요. Linux / Steam Deck (Beta)는 18개 엔진 전체, AI Studio, 50% Batch API, Whisper, 세이브 비교, 클라우드 팩을 지원해요. macOS와 네이티브 Android APK는 제공하지 않아요.</span></li>
+              </ul>
+            </div>
+          </div>
+          <figure class="g-fig frame">
+            <a class="shot__link" href="/img/guides/08_ai_studio_telemetry.webp" data-lightbox>
+              <img src="/img/guides/08_ai_studio_telemetry.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="프리픽스 캐시 적중률, 측정 절감액, 10줄 품질 비교가 보이는 Lexi Pro AI Studio 원격 측정 패널">
+            </a>
+            <figcaption>
+              <span><span data-lang="ko">Lexi Pro AI Studio는 프리픽스 캐시 절감률, 자동 복구된 줄, 50% 저렴한 OpenAI / Gemini Batch API 작업을 추적해요.</span></span>
+              <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- 5. Official checkout & activation -->
+        <section class="g-block g-prose" id="checkout" aria-labelledby="checkout-h">
+          <h2 id="checkout-h"><span data-lang="ko">공식 결제: Whop 기본 결제 &amp; itch.io / Patreon 경유 PayPal</span></h2>
+          <p data-lang="ko">모든 공식 라이선스와 클라우드 번역 사용량 팩은 <a href="/ko/store/">lexiapps.dev/store/</a>에서 구매할 수 있어요:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">기본 결제 &mdash; Whop (공인 판매 대행사)</span></h3>
+              <p data-lang="ko"><a href="/ko/store/#pro">/store/#pro</a>와 <a href="/ko/store/#credits">/store/#credits</a>의 직접 결제는 공인 판매 대행사(Merchant of Record)인 <strong>Whop</strong>이 처리해요. <strong>카드, Apple Pay, Google Pay, 암호화폐</strong>를 지원하고 부가가치세·판매세와 영수증 발행을 자동 처리하며 결제 직후 <code>LEXI-PRO-...</code> 또는 <code>LEXI-CR-...</code> 활성화 코드를 전달해 줘요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">PayPal &amp; 대체 스토어 (<svg class="brand-ic" aria-hidden="true"><use href="#bi-itch"/></svg>itch.io &amp; <svg class="brand-ic" aria-hidden="true"><use href="#bi-patreon"/></svg>Patreon)</span></h3>
+              <p data-lang="ko">PayPal을 선호하시나요? 공식 라이선스와 클라우드 팩은 동일한 정가로 <a href="https://lexiapps.itch.io/" target="_blank" rel="noopener">itch.io</a>(Pro 평생 이용 및 스타터/인기/스튜디오 팩, 즉시 코드 전달)와 <a href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">Patreon</a>(Pro 월간 및 Pro 평생 이용)에서도 판매돼요.</p>
+            </div>
+          </div>
+          <ol class="g-steps" style="margin-top:22px;">
+            <li class="g-step">
+              <h3><span data-lang="ko">/store/에서 요금제 또는 클라우드 팩 고르기</span></h3>
+              <p data-lang="ko">카드, Apple Pay, Google Pay, 암호화폐는 Whop 결제를 이용하거나, <a href="/ko/store/">/store/</a>의 각 카드 바로 아래에 있는 itch.io / Patreon PayPal 결제 링크를 선택하세요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">활성화 키 또는 팩 코드 복사하기</span></h3>
+              <p data-lang="ko">결제 직후 <code>LEXI-PRO-...</code> 라이선스 키나 <code>LEXI-CR-...</code> 팩 코드가 바로 표시돼요. 영수증 화면을 닫았나요? <a href="/ko/store/thanks/#recover">/store/thanks/#recover</a>에서 주문 ID로 언제든 복구할 수 있어요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">Lexi Game Translator™ 안에서 등록하기</span></h3>
+              <p data-lang="ko">Pro 키는 <strong>정보 &rarr; 라이선스</strong>에 붙여넣고, 클라우드 팩 코드는 <strong>Lexi AI Credits</strong>에서 등록하세요. Pro 평생 이용을 구매했다면 Lexi AI Credits 패널에서 <strong>10,000 Pro 보너스 수령</strong>을 눌러 포함된 보너스를 활성화하세요.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 6. 14-day refund policy -->
+        <section class="g-block g-prose" id="refunds" aria-labelledby="refunds-h">
+          <h2 id="refunds-h"><span data-lang="ko">14일 환불 정책 &amp; 법정 구매자 권리</span></h2>
+          <p data-lang="ko">모든 <strong>Lexi Pro</strong> 구매와 모든 <strong>클라우드 번역 사용량 팩</strong>에는 투명한 <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요:</p>
+          <ul class="notes">
+            <li><span data-lang="ko"><strong>미사용 클라우드 번역 사용량 팩:</strong> 미등록 팩 코드 &mdash; 또는 등록했지만 사용량이 전혀 없는 팩 &mdash; 은 구매 후 <strong>14일 이내 전액 환불</strong> 대상이에요.</span></li>
+            <li><span data-lang="ko"><strong>일부 사용 팩 &amp; 기술적 결함:</strong> 14일 이내에 클라우드 장애, 소프트웨어 결함 또는 중복 결제를 겪었다면 주문 ID와 함께 <a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a>로 이메일을 보내 공정한 전액 또는 비례 환불을 요청하세요.</span></li>
+            <li><span data-lang="ko"><strong>법정 소비자 보호:</strong> EU 지침 2011/83/EU(제16(m)조), 영국 소비자 계약 규정 2013(제37조), 튀르키예 법률 제6502호에 따른 필수 권리는 항상 보호돼요. 답변은 최대 영업일 2일 이내에 드려요.</span></li>
+          </ul>
+        </section>
+
+        <!-- 7. FAQ -->
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="wrap faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="ko">자주 묻는 질문 <span>/</span> AI 크레딧 &amp; Pro</span></p>
+              <h2 id="faq-title"><span data-lang="ko">짧은 답변<em>.</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="ko">클라우드 번역 사용량 팩(Lexi AI Credits)을 쓰려면 Lexi Pro가 필요한가요?</span></summary>
+                <p data-lang="ko">아니요. 클라우드 번역 사용량 팩은 무료 Basic 등급과 Lexi Pro 모두에서 작동해요. 마찬가지로 Lexi Pro를 쓰는 데 클라우드 팩이 꼭 필요하지 않아요 — Pro는 무료 기계 번역, 오프라인 CPU MTranServer, 로컬 Ollama 모델, 내 API 키(BYOK)와 함께 사용할 수 있어요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">Lexi AI Credits는 줄마다 어떻게 계산되나요?</span></summary>
+                <p data-lang="ko">과금은 150자 블록 단위로 계산해요(유니코드 문자 수 기준, 비어 있지 않은 줄마다 올림). Lexi AI Fast는 150자 블록당 1 크레딧, Lexi AI Quality는 150자 블록당 2 크레딧을 사용해요. 공백만 있는 줄, 용어집 재정의, 번역 메모리 일치 항목은 0 크레딧이에요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">팩을 사기 전에 내 게임으로 Lexi AI Quality를 먼저 테스트해 볼 수 있나요?</span></summary>
+                <p data-lang="ko">네. Lexi Game Translator는 앱 안에 무료 10줄 미리보기(회당 최대 1,200자)를 제공하므로 비용을 쓰기 전에 실제 게임 대사에서 원문, 무료 기계 번역, Lexi AI Quality 결과를 직접 비교해 볼 수 있어요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">Lexi Pro 월간 요금제에도 10,000 보너스 Lexi AI Credits가 포함되나요?</span></summary>
+                <p data-lang="ko">아니요. 10,000 보너스 Lexi AI Credits는 Lexi Pro 평생 이용(출시 가격 $19.99, 출시 이후 정상가 $40)에만 전용으로 포함되며 앱 안의 Lexi AI Credits 메뉴에서 수령할 수 있어요. Lexi Pro 월간(월 $6)은 구독 기간 동안 모든 Pro 기능을 열어 주며 언제든 해지할 수 있어요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">PayPal을 포함해 어떤 결제 수단을 지원하나요?</span></summary>
+                <p data-lang="ko"><a href="/ko/store/">/store/</a>의 기본 결제는 공인 판매 대행사(Merchant of Record)인 Whop이 처리하며 카드, Apple Pay, Google Pay, 암호화폐를 지원해요. PayPal을 원하신다면 보조 <a href="https://lexiapps.itch.io/" target="_blank" rel="noopener">itch.io</a> 및 <a href="https://www.patreon.com/cw/LexiApps" target="_blank" rel="noopener">Patreon</a> 스토어를 통해 공식 Lexi Pro 라이선스와 클라우드 번역 사용량 팩을 구매하실 수 있어요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">Lexi Pro와 클라우드 번역 사용량 팩의 환불 정책은 어떻게 되나요?</span></summary>
+                <p data-lang="ko">모든 구매에는 <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요. 미사용 클라우드 번역 사용량 팩(미등록 코드 또는 사용량이 전혀 없는 팩)은 구매 후 14일 이내에 전액 환불 대상이며, 기술적 결함이나 중복 결제가 발생한 일부 사용 팩도 공정하게 검토해요. 법정 소비자 권리(EU, 영국, 튀르키예)는 언제나 보장돼요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">이미 OpenAI나 Gemini API 키가 있다면 Lexi Pro가 여전히 유용한가요?</span></summary>
+                <p data-lang="ko">네. Basic에서도 내 OpenAI, Gemini, Claude, DeepSeek 또는 로컬 Ollama 모델을 무료로 연결할 수 있고, Lexi Pro는 최적화된 AI Studio 엔진(프리픽스 캐싱, 병렬 레인, 문맥 바이블, 자동 2차 패스 태그 복구)과 50% 저렴한 OpenAI 및 Gemini 비동기 Batch API 작업을 추가해 줘요. 카드 없는 무료 3일 Pro 체험으로 먼저 시험해 보세요.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro 및 클라우드 번역 팩">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="ko">Lexi Pro &amp; 클라우드 사용량 팩</span></span>
+            <p class="guide-store-cta__h"><span data-lang="ko">API 설정 없이 더 빠르게 번역하세요</span></p>
+            <p class="guide-store-cta__p"><span data-lang="ko">Lexi Basic은 평생 무료예요. AI Studio, 실시간 OCR, 이미지 스튜디오, 오프라인 Whisper를 쓰려면 Pro 평생 이용(출시 $19.99, 정상가 $40, +10,000 보너스 크레딧 포함)으로 업그레이드하거나, $4.99부터 시작하는 키 없는 클라우드 번역 사용량 팩을 선택하세요 — <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요.</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/ko/store/#pro"><span data-lang="ko">Basic 대 Pro 비교</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ko/store/#credits"><span data-lang="ko">클라우드 팩 ($4.99~)</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 작동 방식</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <!-- 8. Closing CTA -->
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="ko">Basic을 무료로 써 보거나, 스토어에서 맞는 팩을 골라 보세요<em>.</em></span></h2>
+            <p data-lang="ko">Windows 10/11과 Linux / Steam Deck (Beta)용 Lexi Game Translator™를 무료로 다운로드하고, 내 게임에서 무료 10줄 AI 미리보기를 실행하거나, 공식 스토어에서 Lexi Pro와 클라우드 번역 사용량 팩을 살펴보세요.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/ko/store/#credits">
+                <span data-lang="ko">클라우드 팩 &amp; 계산기 보기</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="/ko/store/#pro">
+                <span data-lang="ko">Lexi Pro 요금제</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="more" href="/ko/download/">
+                <span data-lang="ko">무료 Basic 다운로드</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <p class="g-subhead"><span data-lang="ko">관련 가이드</span></p>
+            <div class="g-engine-grid">
+              <div class="g-mini-engine">
+                <h3><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">무료 AI, MTranServer &amp; Ollama 설정</span></a></h3>
+                <p data-lang="ko">내 API 키를 연결하거나, GPU 없는 오프라인 MTranServer를 실행하거나, 15종 로컬 Ollama 모델 중에서 고르세요.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/ko/lexi-game-translator/"><span data-lang="ko">Lexi Game Translator 개요</span></a></h3>
+                <p data-lang="ko">18개 게임 엔진, 백업, 실시간 OCR, 이미지 스튜디오, Whisper 자막 전체 기능 둘러보기.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/ko/videos/"><span data-lang="ko">공식 영상 튜토리얼 허브</span></a></h3>
+                <p data-lang="ko">5가지 번역 서비스, 주요 엔진, 스튜디오 도구를 다루는 단계별 영상 가이드를 시청하세요.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/ko/refund-policy/"><span data-lang="ko">14일 환불 정책</span></a></h3>
+                <p data-lang="ko">라이선스 및 미사용 클라우드 팩 환불 조건과 EU, 영국, 튀르키예 소비자 권리 상세 안내.</p>
+              </div>
+            </div>
+            <p class="brand-note" style="margin-top:22px;"><span data-lang="ko">타사 로고는 각 소유자의 상표입니다. Lexi Apps는 이들과 제휴 관계가 없습니다.</span></p>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드</span></a></li>
+    <li><a href="/ko/videos/"><span data-lang="ko">영상 튜토리얼</span></a></li>
+    <li><a href="/ko/guides/"><span data-lang="ko">모든 가이드</span></a></li>
+    <li><a href="/ko/store/"><span data-lang="ko">가격</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ko">이용약관</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ko">개인정보 처리방침</span></a></li>
+    <li><a href="/ko/refund-policy/"><span data-lang="ko">환불 정책</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

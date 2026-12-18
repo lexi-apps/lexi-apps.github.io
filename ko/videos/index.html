@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 튜토리얼 — Lexi Game Translator 마스터클래스</title>
+<meta name="description" content="18개 PC 게임 엔진, AI·Ollama 설정, Unity/Unreal 자동 파일럿, 실시간 OCR, 이미지 스튜디오, Steam Deck 공식 @Lexiapps YouTube 가이드 영상.">
+<link rel="canonical" href="https://lexiapps.dev/ko/videos/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/videos/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/videos/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/videos/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/videos/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/videos/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/videos/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/videos/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/videos/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/videos/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/videos/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="영상 튜토리얼 — Lexi Game Translator 마스터클래스">
+<meta property="og:description" content="18개 PC 게임 엔진, AI·Ollama 설정, Unity/Unreal 자동 파일럿, 실시간 OCR, 이미지 스튜디오, Steam Deck 공식 @Lexiapps YouTube 가이드 영상.">
+<meta property="og:url" content="https://lexiapps.dev/ko/videos/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 앱: 번역된 게임 개요 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="영상 튜토리얼 — Lexi Game Translator 마스터클래스">
+<meta name="twitter:description" content="18개 PC 게임 엔진, AI·Ollama 설정, Unity/Unreal 자동 파일럿, 실시간 OCR, 이미지 스튜디오, Steam Deck 공식 @Lexiapps YouTube 가이드 영상.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "name": "Lexi Game Translator 공식 영상 튜토리얼 허브",
+      "description": "주제별로 정리된 공식 @Lexiapps YouTube 가이드 영상: 입문자 설정, 5가지 번역 서비스 전체, QA와 용어집, Unity, Unreal Engine, HTML/Twine, 7개 인디 엔진, 실시간 화면 OCR, 이미지 스튜디오, 세이브 편집기, Whisper 자막, JoiPlay, Steam Deck.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/videos/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/videos/",
+      "mainEntity": {
+        "@id": "https://lexiapps.dev/ko/videos/#video-list"
+      },
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "영상 튜토리얼",
+          "item": "https://lexiapps.dev/ko/videos/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://lexiapps.dev/ko/videos/#video-list",
+      "name": "Lexi Game Translator 공식 마스터클래스 에피소드",
+      "numberOfItems": 11,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep01"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep02"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep03"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep06"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep07"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep08"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep09"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep10"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 9,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep11"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 10,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep12"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "item": {
+            "@id": "https://lexiapps.dev/ko/videos/#ep13"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep01",
+      "name": "입문자 완전 가이드 — 18개 엔진 및 안전 백업",
+      "description": "Lexi Game Translator 단계별 입문: 깔끔한 설치, 18개 엔진 자동 감지, 시뮬레이션(Dry Run) 미리보기, 잠금 SHA-256 백업, 업데이트 마이그레이션, 상태 점검 및 Basic 대 Pro.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep01.webp",
+      "embedUrl": "https://www.youtube.com/embed/rb6II-suVDg",
+      "uploadDate": "2026-12-09T06:57:00-08:00",
+      "duration": "PT3M23S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "설치 및 작업 공간 개요",
+          "startOffset": 13,
+          "endOffset": 52,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=13s"
+        },
+        {
+          "@type": "Clip",
+          "name": "게임 선택 및 첫 번역 실행",
+          "startOffset": 52,
+          "endOffset": 110,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=52s"
+        },
+        {
+          "@type": "Clip",
+          "name": "잠금 SHA-256 백업 및 복원",
+          "startOffset": 110,
+          "endOffset": 138,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=110s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Basic 대 Lexi Pro 개요",
+          "startOffset": 175,
+          "endOffset": 203,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=175s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep02",
+      "name": "5가지 번역 서비스 완벽 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK 및 Lexi AI",
+      "description": "Google + Edge 무료 기계 번역, GPU 없는 오프라인 CPU MTranServer, 로컬 Ollama 및 LM Studio 모델, 내 API 키(BYOK), 키 없는 Lexi AI 클라우드 팩을 비교해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep02.webp",
+      "embedUrl": "https://www.youtube.com/embed/YcxRXS6ruF4",
+      "uploadDate": "2026-12-09T06:58:27-08:00",
+      "duration": "PT3M55S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "무료 Google 및 Edge 웹 기계 번역",
+          "startOffset": 28,
+          "endOffset": 50,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=28s"
+        },
+        {
+          "@type": "Clip",
+          "name": "오프라인 CPU MTranServer 설정",
+          "startOffset": 50,
+          "endOffset": 76,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=50s"
+        },
+        {
+          "@type": "Clip",
+          "name": "로컬 Ollama 15종 모델 카탈로그",
+          "startOffset": 76,
+          "endOffset": 116,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=76s"
+        },
+        {
+          "@type": "Clip",
+          "name": "내 API 키 직접 연결 (BYOK)",
+          "startOffset": 116,
+          "endOffset": 170,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=116s"
+        },
+        {
+          "@type": "Clip",
+          "name": "키 없는 Lexi AI 클라우드 팩",
+          "startOffset": 170,
+          "endOffset": 198,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=170s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep03",
+      "name": "품질 검사, 줄 편집기, 용어집, VNDB, 퍼지 TM 및 팀 내보내기",
+      "description": "자동 태그 검사, 실시간 텍스트 상자 초과 미터, 품질 정제기, 보호되는 캐릭터 이름, 스포일러 없는 VNDB 메타데이터 가져오기, 퍼지 TM, CSV/Excel/PO 내보내기로 대사를 다듬어요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep03.webp",
+      "embedUrl": "https://www.youtube.com/embed/FBd2Nki2gCQ",
+      "uploadDate": "2026-12-09T06:59:38-08:00",
+      "duration": "PT3M21S",
+      "inLanguage": "ko"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep06",
+      "name": "Unity Mono, IL2CPP 및 Unity 6 — 자동 파일럿, 실시간 브리지, TMP 글꼴 및 텍스처",
+      "description": "BepInEx + XUnity.AutoTranslator 자동 파일럿, 패키징 에셋 사전 추출, 실시간 브리지, TextMeshPro 대체 글꼴, 텍스처로 Unity Mono, IL2CPP, Unity 6 게임을 자동 번역해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:00-08:00",
+      "duration": "PT3M48S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Mono 대 IL2CPP 감지",
+          "startOffset": 17,
+          "endOffset": 44,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=17s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Unity 자동 파일럿 및 실시간 브리지",
+          "startOffset": 44,
+          "endOffset": 125,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=44s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TextMeshPro 대체 글꼴",
+          "startOffset": 125,
+          "endOffset": 161,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s"
+        },
+        {
+          "@type": "Clip",
+          "name": "텍스처 탐색 및 깔끔한 제거",
+          "startOffset": 161,
+          "endOffset": 228,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=161s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep07",
+      "name": "Unreal Engine 4 및 5 — Pak, Oodle, IoStore, UE4SS 실시간 브리지 및 글꼴",
+      "description": ".locres 추출, 별도 ~mods 패치, Oodle/IoStore 처리, UE4SS 실시간 브리지, 자동 대체 글꼴 설정으로 Unreal Engine 4 및 5 게임을 번역해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep07.webp",
+      "embedUrl": "https://www.youtube.com/embed/JTtM_07ayRU",
+      "uploadDate": "2026-12-09T07:10:00-08:00",
+      "duration": "PT4M9S",
+      "inLanguage": "ko"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep08",
+      "name": "HTML 및 Twine 게임 — SugarCube·Harlowe 매크로 보호, UTF-8 및 세이브 편집기",
+      "description": "매크로, 변수, 스타일을 안전하게 지키면서 UTF-8 복구와 SugarCube 세이브 편집으로 독립 HTML 및 Twine 게임(SugarCube, Harlowe)을 번역해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep08.webp",
+      "embedUrl": "https://www.youtube.com/embed/Ty1ad3rPXOE",
+      "uploadDate": "2026-12-09T07:11:49-08:00",
+      "duration": "PT2M55S",
+      "inLanguage": "ko"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep09",
+      "name": "인디 엔진 7종 더 보기 — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG 및 QSP",
+      "description": "Godot 3 및 4, TyranoBuilder, KiriKiri, WOLF RPG Editor, GameMaker, SRPG Studio, QSP를 하나의 워크플로로 다루는 챕터별 가이드.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep09.webp",
+      "embedUrl": "https://www.youtube.com/embed/SCcB0KDtt2I",
+      "uploadDate": "2026-12-09T07:13:14-08:00",
+      "duration": "PT4M37S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Godot 3 및 4 (.pck 및 override.cfg)",
+          "startOffset": 24,
+          "endOffset": 68,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=24s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TyranoBuilder 및 TyranoScript",
+          "startOffset": 68,
+          "endOffset": 98,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=68s"
+        },
+        {
+          "@type": "Clip",
+          "name": "KiriKiri / KAG3 (.ks 및 .xp3)",
+          "startOffset": 98,
+          "endOffset": 130,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=98s"
+        },
+        {
+          "@type": "Clip",
+          "name": "WOLF RPG Editor (Data.wolf)",
+          "startOffset": 130,
+          "endOffset": 157,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=130s"
+        },
+        {
+          "@type": "Clip",
+          "name": "GameMaker (data.win STRG)",
+          "startOffset": 157,
+          "endOffset": 185,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=157s"
+        },
+        {
+          "@type": "Clip",
+          "name": "SRPG Studio 및 QSP",
+          "startOffset": 185,
+          "endOffset": 250,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=185s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep10",
+      "name": "실시간 화면 OCR 마스터클래스 — Multi-ROI, RapidOCR, 클립보드, Yomitan 및 Anki",
+      "description": "읽기 전용 투명 실시간 화면 OCR 오버레이, Multi-ROI 캡처 영역, RapidOCR, 클립보드 브리지, Yomitan/Anki 학습 도구로 Windows의 모든 게임 창을 번역해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep10.webp",
+      "embedUrl": "https://www.youtube.com/embed/mDI4fysshnI",
+      "uploadDate": "2026-12-09T07:14:30-08:00",
+      "duration": "PT3M31S",
+      "inLanguage": "ko"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep11",
+      "name": "이미지 & 메뉴 스튜디오 — OCR 상자, HD LaMa 인페인팅, 프리셋 및 Vision AI",
+      "description": "OCR 텍스트 상자 감지, 로컬 HD LaMa 배경 정리, 타이포그래피 프리셋, 일괄 내보내기로 게임 메뉴, 맵, 표지판, 게임 내 아트워크 속 텍스트를 오프라인 번역해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep11.webp",
+      "embedUrl": "https://www.youtube.com/embed/ntEF3Rksvro",
+      "uploadDate": "2026-12-09T07:16:00-08:00",
+      "duration": "PT3M35S",
+      "inLanguage": "ko"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep12",
+      "name": "안전한 세이브 편집기, 세이브 비교, RPG Maker F10 플레이테스트 도우미 및 오프라인 Whisper 자막",
+      "description": "SHA-256 백업과 세이브 비교로 오프라인 싱글 플레이 게임 세이브를 살펴보고 편집하며, 복구 가능한 RPG Maker F10 플레이테스트 도우미를 쓰고, 로컬 Whisper로 컷신 자막을 오프라인 생성해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep12.webp",
+      "embedUrl": "https://www.youtube.com/embed/-1eikRepeJw",
+      "uploadDate": "2026-12-09T07:17:26-08:00",
+      "duration": "PT4M9S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "안전한 세이브 편집기 및 세이브 비교",
+          "startOffset": 14,
+          "endOffset": 97,
+          "url": "https://www.youtube.com/watch?v=-1eikRepeJw&t=14s"
+        },
+        {
+          "@type": "Clip",
+          "name": "RPG Maker F10 플레이테스트 도우미",
+          "startOffset": 97,
+          "endOffset": 152,
+          "url": "https://www.youtube.com/watch?v=-1eikRepeJw&t=97s"
+        },
+        {
+          "@type": "Clip",
+          "name": "오프라인 Whisper 컷신 및 오디오 자막",
+          "startOffset": 176,
+          "endOffset": 232,
+          "url": "https://www.youtube.com/watch?v=-1eikRepeJw&t=176s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/ko/videos/#ep13",
+      "name": "스마트 패치, 업데이트 마이그레이션, 일괄 대기열, Android JoiPlay 및 Steam Deck",
+      "description": "휴대용 스마트 패치 .zip 패키지를 내보내고, 게임 업데이트 후 번역을 이어받으며, 여러 게임을 대기열에 올리고, 로컬 Wi-Fi QR로 Android JoiPlay에 전송하고, Steam Deck / Linux에서 플레이해요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep13.webp",
+      "embedUrl": "https://www.youtube.com/embed/w-jkfXq10rk",
+      "uploadDate": "2026-12-09T07:18:20-08:00",
+      "duration": "PT3M38S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "공유용 스마트 패치 및 업데이트 마이그레이션",
+          "startOffset": 12,
+          "endOffset": 92,
+          "url": "https://www.youtube.com/watch?v=w-jkfXq10rk&t=12s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Android JoiPlay 내보내기 및 Wi-Fi QR 전송",
+          "startOffset": 116,
+          "endOffset": 143,
+          "url": "https://www.youtube.com/watch?v=w-jkfXq10rk&t=116s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Steam Deck 및 Linux Proton 워크플로",
+          "startOffset": 143,
+          "endOffset": 190,
+          "url": "https://www.youtube.com/watch?v=w-jkfXq10rk&t=143s"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="주 메뉴">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ko">앱</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ko/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ko">PC 게임을 내 언어로 플레이하세요</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ko/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ko">어떤 앱에서든 타이핑 대신 말하세요</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ko">가이드</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck 및 Linux 가이드</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#game-translator"><span data-lang="ko">가이드 25개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ko/windows-voice-typing-guide/"><span data-lang="ko">Windows 음성 입력</span></a>
+              <a class="dd__item gcard__a" href="/ko/translate-anywhere-windows-guide/"><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ko/voice-dictation-comparison/"><span data-lang="ko">음성 받아쓰기 비교</span></a>
+              <span class="gcard__sub"><span data-lang="ko">도움말</span></span>
+              <a class="dd__item gcard__a" href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a>
+              <a class="dd__item gcard__a is-on" href="/ko/videos/" aria-current="page"><span data-lang="ko">영상 튜토리얼</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#dictate"><span data-lang="ko">가이드 3개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ko/store/"><span data-lang="ko">가격</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ko">커뮤니티</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ko">커뮤니티</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ko">강조 색상</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="언어"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">KO</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/videos/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/videos/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/videos/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/videos/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/videos/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/videos/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/videos/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/videos/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/videos/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/ko/download/"><span data-lang="ko">다운로드</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ko">Lexi, 사이트 마스코트</span></span>
+    <span data-msg="kose-close"><span data-lang="ko">Lexi 숨기기</span></span>
+    <span data-msg="kose-show"><span data-lang="ko">Lexi 보이기</span></span>
+    <span data-msg="kose-tools"><span data-lang="ko">Lexi 조작</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ko">Lexi 작게</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ko">Lexi 크게</span></span>
+    <span data-msg="kose-reset"><span data-lang="ko">Lexi를 원래 구석으로</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ko">Lexi 음성 켜기</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ko">Lexi 음성 끄기</span></span>
+    <span data-msg="kose-volume"><span data-lang="ko">Lexi 음성 볼륨</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ko">클릭하면 팁을 볼 수 있어요. 드래그하거나 방향키로 옮길 수 있어요.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ko">다운로드가 시작됐어요!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ko">이 페이지는 길을 잃은 것 같아요! <a href="/ko/">홈페이지</a>로 돌아가요.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 어떤 PC 게임이든 내 언어로 플레이해 볼까요?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 저를 클릭하면 팁을 알려 드려요.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ko">Lexi Game Translator Basic은 계속 무료이며 계정이 필요 없어요.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ko">새 영상과 업데이트 소식을 보려면 팔로우해 주세요!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ko">설치 중에 Windows 경고가 떴나요? <a href="/ko/install-help/">설치 도움말</a> 페이지에서 해결 방법을 확인하세요.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ko">모든 가이드는 상단 메뉴의 '가이드'에 있어요.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ko">조용히 보고 싶으세요? 제 옆의 ✕ 버튼을 누르면 숨겨져요.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ko">저를 화면 어디로든 드래그할 수 있어요. 옆의 버튼으로 제 크기를 바꿀 수 있어요.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><span><span data-lang="ko">영상 튜토리얼</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">공식 <span lang="en">@Lexiapps</span> <span>/</span> 영상 튜토리얼 허브</span></p>
+          <h1 id="g-title"><span data-lang="ko">Lexi Game Translator 영상 튜토리얼<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko">18개 PC 게임 엔진 전체, 무료 및 로컬 AI 번역 서비스, 품질 관리, Unity &amp; Unreal 자동 파일럿, 실시간 화면 OCR, 이미지 스튜디오, 오프라인 Whisper 자막, Steam Deck / JoiPlay를 다루는 <a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">@Lexiapps</a>의 공식 단계별 가이드를 시청하세요. 모든 임베드 영상은 <code>youtube-nocookie.com</code> 기반의 개인정보 우선 클릭 재생 방식이에요.</p>
+          <nav class="g-toc" aria-label="영상 카테고리">
+            <a href="#featured"><span data-lang="ko">여기서 시작</span></a>
+            <a href="#services-qa"><span data-lang="ko">AI &amp; 품질</span></a>
+            <a href="#engines"><span data-lang="ko">게임 엔진</span></a>
+            <a href="#studio-portable"><span data-lang="ko">스튜디오 &amp; 휴대용</span></a>
+          </nav>
+        </header>
+
+        <!-- FEATURED_VIDEO_SLOT: Swap this single block when Long #01 flagship walkthrough publishes -->
+        <section class="g-block" id="featured" aria-labelledby="featured-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="ko">추천 가이드 &middot; 여기서 시작</span></p>
+          <h2 id="featured-h"><span data-lang="ko">입문자 완전 가이드 (18개 엔진 &amp; 안전 백업)</span></h2>
+          <figure class="g-video-fig" data-guide-video="1">
+            <div class="yt-wrap">
+              <div class="yt-facade" data-yt-id="rb6II-suVDg">
+                <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 01 재생: 초보자 완전 입문 가이드 — 18개 엔진 및 안전한 백업">
+                  <img class="yt-facade__img" src="/img/guides/yt-ep01.webp" width="1280" height="720" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 01 썸네일 — 초보자 완전 입문 가이드 — 18개 엔진 및 안전한 백업">
+                  <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                </button>
+              </div>
+            </div>
+            <figcaption>
+              <span class="g-video-badge"><span data-lang="ko">01화 &middot; 3:23</span></span>
+              <span><span data-lang="ko">설치, 18개 엔진 자동 감지, 시뮬레이션(Dry Run) 미리보기, 잠금 SHA-256 백업 및 Basic 대 Pro.</span></span>
+              <span class="yt-meta-links">
+                <a class="yt-ext-link" href="/ko/lexi-game-translator/"><span data-lang="ko">앱 개요 &rarr;</span></a>
+                <a class="yt-ext-link" href="/ko/install-help/"><span data-lang="ko">설치 도움말 &rarr;</span></a>
+                <a class="yt-ext-link" href="https://youtu.be/rb6II-suVDg" target="_blank" rel="noopener"><span data-lang="ko">YouTube에서 보기 &rarr;</span></a>
+              </span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Category 1: Translation Services, AI & Quality Control -->
+        <section class="g-block" id="services-qa" aria-labelledby="services-qa-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="ko">카테고리 01 &middot; 번역 엔진 &amp; 품질</span></p>
+          <h2 id="services-qa-h"><span data-lang="ko">5가지 번역 서비스 전체, Ollama, 용어집 &amp; QA</span></h2>
+          <div class="g-video-grid">
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="YcxRXS6ruF4">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 02 재생: 5가지 번역 서비스 완벽 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK 및 Lexi AI">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep02.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 02 썸네일 — 5가지 번역 서비스 완벽 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK 및 Lexi AI">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">02화 &middot; 3:55</span></span>
+                <span><span data-lang="ko">번역 서비스 5종 전체 비교: 무료, 오프라인 CPU, 로컬 Ollama, BYOK &amp; Lexi AI</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/YcxRXS6ruF4" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="FBd2Nki2gCQ">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 03 재생: 품질 검사, 줄 편집기, 용어집, VNDB, 퍼지 TM 및 팀 내보내기">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep03.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 03 썸네일 — 품질 검사, 줄 편집기, 용어집, VNDB, 퍼지 TM 및 팀 내보내기">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">03화 &middot; 3:21</span></span>
+                <span><span data-lang="ko">품질 관리, 줄 편집기, 용어집, VNDB, 퍼지 TM &amp; 팀 내보내기</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/translate-japanese-games-to-english/"><span data-lang="ko">품질 &amp; 일본어 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/FBd2Nki2gCQ" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- Category 2: Game Engine Deep Dives -->
+        <section class="g-block" id="engines" aria-labelledby="engines-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="ko">카테고리 02 &middot; 게임 엔진</span></p>
+          <h2 id="engines-h"><span data-lang="ko">Unity, Unreal Engine, Twine &amp; 인디 엔진 심화 가이드</span></h2>
+          <div class="g-video-grid">
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="Pglot52cb9c">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 06 재생: Unity Mono, IL2CPP 및 Unity 6 — 자동 파일럿, 라이브 브리지, TMP 글꼴 및 텍스처">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 06 썸네일 — Unity Mono, IL2CPP 및 Unity 6 — 자동 파일럿, 라이브 브리지, TMP 글꼴 및 텍스처">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">06화 &middot; 3:48</span></span>
+                <span><span data-lang="ko">Unity Mono, IL2CPP &amp; Unity 6 — 자동 파일럿, 실시간 브리지, TMP 글꼴 &amp; 텍스처</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/unity-tmp-font-guide/"><span data-lang="ko">TMP 글꼴 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="JTtM_07ayRU">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 07 재생: Unreal Engine 4 및 5 — Pak, Oodle, IoStore, UE4SS 라이브 브리지 및 글꼴">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep07.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 07 썸네일 — Unreal Engine 4 및 5 — Pak, Oodle, IoStore, UE4SS 라이브 브리지 및 글꼴">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">07화 &middot; 4:09</span></span>
+                <span><span data-lang="ko">Unreal Engine 4 &amp; 5 — Pak, Oodle, IoStore, UE4SS 실시간 브리지 &amp; 글꼴</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/JTtM_07ayRU" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="Ty1ad3rPXOE">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 08 재생: HTML 및 Twine 게임 — SugarCube·Harlowe 매크로 보호, UTF-8 및 세이브 편집기">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep08.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 08 썸네일 — HTML 및 Twine 게임 — SugarCube·Harlowe 매크로 보호, UTF-8 및 세이브 편집기">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">08화 &middot; 2:55</span></span>
+                <span><span data-lang="ko">HTML &amp; Twine 게임 — SugarCube &amp; Harlowe 매크로 보호, UTF-8 &amp; 세이브 편집기</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/twine-translation-guide/"><span data-lang="ko">Twine 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/Ty1ad3rPXOE" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="SCcB0KDtt2I">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 09 재생: 추가 7개 인디 엔진 — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG 및 QSP">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep09.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 09 썸네일 — 추가 7개 인디 엔진 — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG 및 QSP">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">09화 &middot; 4:37</span></span>
+                <span><span data-lang="ko">인디 엔진 7종 더 보기 — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG &amp; QSP</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/supported-engines/"><span data-lang="ko">18개 엔진 모두 보기 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/qsp-translation-guide/"><span data-lang="ko">QSP 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/srpg-studio-translation-guide/"><span data-lang="ko">SRPG 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/SCcB0KDtt2I" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+          <aside class="g-note" style="margin-top:22px;" aria-labelledby="written-engines-h">
+            <h2 id="written-engines-h"><span data-lang="ko">Ren'Py나 RPG Maker 가이드를 찾고 계신가요?</span></h2>
+            <p data-lang="ko"><a href="/ko/renpy-translation-guide/">Ren'Py (RPA &amp; RPYC)</a>와 <a href="/ko/rpg-maker-translation-guide/">RPG Maker (2000~MZ)</a>의 전체 일러스트 문서를 읽거나 <a href="/ko/supported-engines/">지원 엔진</a>에서 모든 엔진 문서를 살펴보세요.</p>
+          </aside>
+        </section>
+
+        <!-- Category 3: Studio Tools, Subtitles & Portable Play -->
+        <section class="g-block" id="studio-portable" aria-labelledby="studio-portable-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="ko">카테고리 03 &middot; 스튜디오 도구 &amp; 휴대용 플레이</span></p>
+          <h2 id="studio-portable-h"><span data-lang="ko">실시간 OCR, 이미지 스튜디오, 세이브 편집기, Whisper &amp; Steam Deck</span></h2>
+          <div class="g-video-grid">
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="mDI4fysshnI">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 10 재생: 실시간 화면 OCR 마스터클래스 — Multi-ROI, RapidOCR, 클립보드, Yomitan 및 Anki">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep10.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 10 썸네일 — 실시간 화면 OCR 마스터클래스 — Multi-ROI, RapidOCR, 클립보드, Yomitan 및 Anki">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">10화 &middot; 3:31</span></span>
+                <span><span data-lang="ko">실시간 화면 OCR 마스터클래스 — Multi-ROI, RapidOCR, 클립보드, Yomitan &amp; Anki</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 OCR 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/mDI4fysshnI" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="ntEF3Rksvro">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 11 재생: 이미지 및 메뉴 스튜디오 — OCR 박스, HD LaMa 지우기, 프리셋 및 Vision AI">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep11.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 11 썸네일 — 이미지 및 메뉴 스튜디오 — OCR 박스, HD LaMa 지우기, 프리셋 및 Vision AI">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">11화 &middot; 3:35</span></span>
+                <span><span data-lang="ko">이미지 &amp; 메뉴 스튜디오 — OCR 박스, HD LaMa 지우기, 프리셋 &amp; Vision AI</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">이미지 스튜디오 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/ntEF3Rksvro" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="-1eikRepeJw">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 12화 재생: 안전한 세이브 편집기, 세이브 비교, RPG Maker F10 플레이테스트 도우미 및 오프라인 Whisper 자막">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep12.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 12화 영상 썸네일 — 안전한 세이브 편집기, 세이브 비교, RPG Maker F10 플레이테스트 도우미 및 오프라인 Whisper 자막">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">12화 &middot; 4:09</span></span>
+                <span><span data-lang="ko">안전한 세이브 편집기, 세이브 비교, RPG Maker F10 플레이테스트 도우미 &amp; 오프라인 Whisper 자막</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/save-editor-guide/"><span data-lang="ko">세이브 편집기 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/game-video-audio-subtitle-guide/"><span data-lang="ko">Whisper 가이드 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/rpg-maker-playtest-helper-guide/"><span data-lang="ko">F10 도우미 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/-1eikRepeJw" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="w-jkfXq10rk">
+                  <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 13화 재생: 스마트 패치, 업데이트 마이그레이션, 일괄 대기열, Android JoiPlay 및 Steam Deck">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep13.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 13화 영상 썸네일 — 스마트 패치, 업데이트 마이그레이션, 일괄 대기열, Android JoiPlay 및 Steam Deck">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="ko">13화 &middot; 3:38</span></span>
+                <span><span data-lang="ko">스마트 패치, 업데이트 마이그레이션, 일괄 대기열, Android JoiPlay &amp; Steam Deck</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck &rarr;</span></a>
+                  <a class="yt-ext-link" href="/ko/joiplay-android-translation-guide/"><span data-lang="ko">JoiPlay &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/w-jkfXq10rk" target="_blank" rel="noopener"><span data-lang="ko">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro 및 클라우드 번역 팩">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="ko">Lexi Pro &amp; 클라우드 사용량 팩</span></span>
+            <p class="guide-store-cta__h"><span data-lang="ko">API 설정 없이 더 빠르게 번역하세요</span></p>
+            <p class="guide-store-cta__p"><span data-lang="ko">Lexi Basic은 평생 무료예요. AI Studio, 실시간 OCR, 이미지 스튜디오, 오프라인 Whisper를 쓰려면 Pro 평생 이용(출시 $19.99, 정상가 $40, +10,000 보너스 크레딧 포함)으로 업그레이드하거나, $4.99부터 시작하는 키 없는 클라우드 번역 사용량 팩을 선택하세요 — <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요.</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/ko/store/#pro"><span data-lang="ko">Basic 대 Pro 비교</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ko/store/#credits"><span data-lang="ko">클라우드 팩 ($4.99~)</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 작동 방식</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="ko">YouTube에서 <span lang="en">@Lexiapps</span>를 팔로우하고 Lexi를 무료로 체험하세요<em>.</em></span></h2>
+            <p data-lang="ko">Windows 10/11과 Linux / Steam Deck (Beta)용 Lexi Game Translator™를 무료로 다운로드하거나, 영상과 함께 모든 단계별 문서 가이드를 살펴보세요.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/ko/download/">
+                <span data-lang="ko">Lexi Game Translator 다운로드</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener">
+                <span data-lang="ko">@Lexiapps YouTube 채널 열기</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <a class="more" href="/ko/guides/">
+                <span data-lang="ko">모든 문서 가이드 보기</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드</span></a></li>
+    <li><a href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 가이드</span></a></li>
+    <li><a href="/ko/guides/"><span data-lang="ko">모든 가이드</span></a></li>
+    <li><a href="/ko/store/"><span data-lang="ko">가격</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ko">이용약관</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ko">개인정보 처리방침</span></a></li>
+    <li><a href="/ko/refund-policy/"><span data-lang="ko">환불 정책</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

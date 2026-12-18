@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRPG Studio 게임 번역 방법 (data.dts) — 가이드</title>
+<meta name="description" content="Windows와 Linux/Steam Deck에서 SRPG Studio 전략 RPG를 무료 번역해요. data.dts, project.dat, Localization, Shift-JIS/UTF-8, 이름 용어집 및 백업.">
+<link rel="canonical" href="https://lexiapps.dev/ko/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/srpg-studio-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="SRPG Studio 게임 번역 방법 (data.dts) — 가이드">
+<meta property="og:description" content="Windows와 Linux/Steam Deck에서 SRPG Studio 전략 RPG를 무료 번역해요. data.dts, project.dat, Localization, Shift-JIS/UTF-8, 이름 용어집 및 백업.">
+<meta property="og:url" content="https://lexiapps.dev/ko/srpg-studio-translation-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SRPG Studio 전략 RPG를 스캔하고 번역하는 Lexi Game Translator 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SRPG Studio 게임 번역 방법 (data.dts) — 가이드">
+<meta name="twitter:description" content="Windows와 Linux/Steam Deck에서 SRPG Studio 전략 RPG를 무료 번역해요. data.dts, project.dat, Localization, Shift-JIS/UTF-8, 이름 용어집 및 백업.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "SRPG Studio 게임 번역 방법 (data.dts, project.dat 및 Localization)",
+      "description": "Lexi Game Translator로 Windows와 Linux / Steam Deck (Beta)에서 SRPG Studio 전략 RPG 게임을 무료 번역하는 단계별 가이드: Localization 폴더, Plugin/Script .js UI, Material 파일, 내장 data.dts 및 표준 RC4 project.dat 패치, Shift-JIS/UTF-8 처리, 보호되는 이름, 바이트 단위 SHA-256 백업.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/srpg-studio-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/srpg-studio-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ko/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SRPG Studio 번역 가이드",
+          "item": "https://lexiapps.dev/ko/srpg-studio-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator는 어떤 SRPG Studio 파일과 아카이브를 번역할 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 공식 SRPG Studio 및 SRPG-ToolBox Localization/ 또는 patch/ 파일(.json, .txt, .csv), 일반 Plugin/*.js 및 Script/*.js UI 테이블, Material/ 텍스트 파일, 그리고 내장 data.dts (SDTS) 아카이브 항목(data.dts!/Script/, data.dts!/Material/, 비암호화 또는 표준 SRPG Studio RC4 방식의 읽기 가능한 data.dts!/project.dat 스토리·데이터베이스 스트림 포함)을 순수 Python으로 자체 번역해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows와 Linux / Steam Deck에서 SRPG Studio 번역은 무료인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 전체 SRPG Studio 감지, 스캔, 제어 코드 보호, 보호되는 캐릭터 이름 감지, 용어집, 원자적 data.dts 패치, SHA-256 검증 백업은 Lexi Basic에서 평생 무료예요. Windows 10/11(64비트)과 AppImage 또는 포터블 .tar.gz를 통한 네이티브 Linux / Steam Deck (Beta) 모두에서 사용할 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi는 SRPG Studio의 Shift-JIS, UTF-8, UTF-16LE 인코딩을 어떻게 처리하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "일반 Localization, Plugin, Script, Material 파일은 UTF-8, UTF-8 BOM, UTF-16LE/BE, Shift-JIS (cp932), cp1252, cp1251에서 자동 디코딩돼요. 저장 시 텍스트가 기존 인코딩에 맞으면 유지하고, 대상 언어에 추가 문자(예: 한글이나 터키어 ğ, ş, ı, İ, 키릴 문자)가 필요하면 Shift-JIS나 8비트 파일을 BOM 포함 UTF-8로 자동 업그레이드해요. 내장 data.dts Script 항목과 project.dat 문자열은 본래의 UTF-16LE 형식을 유지해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "용어집과 용어 일관성 기능은 유닛, 클래스, 무기, 스킬 이름을 어떻게 일관되게 유지하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 JSON speaker/name 필드와 대사 접두사에서 캐릭터와 유닛 이름을 자동 추출해(Victory, Defeat, Objective, Turn 같은 비화자 전술 라벨은 걸러냄) 영웅 이름이 일관되게 유지되도록 해요. 클래스, 무기, 아이템, 스킬 번역은 용어집(Basic에서 무료)에 고정하고, 용어 일관성 검사기로 맵 간 용어 불일치를 잡아낼 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SRPG Studio 게임의 project.dat에 사용자 정의 암호화가 걸려 있으면 어떻게 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi는 사용자 정의 암호화를 풀려고 시도하지 않아요. 읽기 전용 스캔 중에 project.dat(및 language.dat)가 표준 SRPG Studio RC4인지 사용자 정의 키인지 확인해요. project.dat가 사용자 정의로 암호화되어 있고 Localization/ 폴더도 없다면 Script/*.js 인터페이스 문자열만 직접 패치할 수 있다고 미리 알려 줘요. Windows에서는 도구 -> 실시간 화면 OCR을 사용해 data.dts를 수정하지 않고 전투 대사를 화면에서 실시간 번역할 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "data.dts를 패치할 때 백업과 복원은 어떻게 작동하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "data.dts나 일반 파일을 수정하기 전에 Lexi는 모든 원본 일반 파일을 백업하고, 수정되는 아카이브 항목(Script, Material, project.dat 및 중복 아카이브 슬롯)을 모두 .lexi_dts_patch.json 매니페스트와 함께 dts_entries/data.dts/ 아래에 저장해요. 백업 및 메모리에서 복원을 누르면 SHA-256 검증을 거쳐 원본 data.dts를 바이트 단위까지 동일하게 복구해요."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "SRPG Studio 및 QSP 가이드: data.dts 아카이브 패치, project.dat 처리, 보호되는 캐릭터 이름",
+      "description": "Lexi Game Translator 마스터클래스 에피소드 09 영상: SRPG Studio 및 QSP 가이드(03:05부터 시작).",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep09.webp",
+      "embedUrl": "https://www.youtube.com/embed/SCcB0KDtt2I",
+      "uploadDate": "2026-12-09T07:13:14-08:00",
+      "duration": "PT4M37S",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Godot 3 및 4",
+          "startOffset": 24,
+          "endOffset": 68,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=24s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TyranoBuilder 및 TyranoScript",
+          "startOffset": 68,
+          "endOffset": 98,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=68s"
+        },
+        {
+          "@type": "Clip",
+          "name": "KiriKiri (KAG)",
+          "startOffset": 98,
+          "endOffset": 130,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=98s"
+        },
+        {
+          "@type": "Clip",
+          "name": "WOLF RPG Editor",
+          "startOffset": 130,
+          "endOffset": 157,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=130s"
+        },
+        {
+          "@type": "Clip",
+          "name": "GameMaker",
+          "startOffset": 157,
+          "endOffset": 185,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=157s"
+        },
+        {
+          "@type": "Clip",
+          "name": "SRPG Studio 및 QSP",
+          "startOffset": 185,
+          "endOffset": 250,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=185s"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="주 메뉴">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ko">앱</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ko/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ko">PC 게임을 내 언어로 플레이하세요</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ko/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ko">어떤 앱에서든 타이핑 대신 말하세요</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ko">가이드</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck 및 Linux 가이드</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#game-translator"><span data-lang="ko">가이드 25개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ko/windows-voice-typing-guide/"><span data-lang="ko">Windows 음성 입력</span></a>
+              <a class="dd__item gcard__a" href="/ko/translate-anywhere-windows-guide/"><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ko/voice-dictation-comparison/"><span data-lang="ko">음성 받아쓰기 비교</span></a>
+              <span class="gcard__sub"><span data-lang="ko">도움말</span></span>
+              <a class="dd__item gcard__a" href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a>
+              <a class="dd__item gcard__a" href="/ko/videos/"><span data-lang="ko">영상 튜토리얼</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#dictate"><span data-lang="ko">가이드 3개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ko/store/"><span data-lang="ko">가격</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ko">커뮤니티</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ko">커뮤니티</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ko">강조 색상</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="언어"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">KO</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/srpg-studio-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/srpg-studio-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/srpg-studio-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/srpg-studio-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/srpg-studio-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/srpg-studio-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/srpg-studio-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/srpg-studio-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/srpg-studio-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/ko/download/"><span data-lang="ko">다운로드</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ko">Lexi, 사이트 마스코트</span></span>
+    <span data-msg="kose-close"><span data-lang="ko">Lexi 숨기기</span></span>
+    <span data-msg="kose-show"><span data-lang="ko">Lexi 보이기</span></span>
+    <span data-msg="kose-tools"><span data-lang="ko">Lexi 조작</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ko">Lexi 작게</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ko">Lexi 크게</span></span>
+    <span data-msg="kose-reset"><span data-lang="ko">Lexi를 원래 구석으로</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ko">Lexi 음성 켜기</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ko">Lexi 음성 끄기</span></span>
+    <span data-msg="kose-volume"><span data-lang="ko">Lexi 음성 볼륨</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ko">클릭하면 팁을 볼 수 있어요. 드래그하거나 방향키로 옮길 수 있어요.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ko">다운로드가 시작됐어요!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ko">이 페이지는 길을 잃은 것 같아요! <a href="/ko/">홈페이지</a>로 돌아가요.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 어떤 PC 게임이든 내 언어로 플레이해 볼까요?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 저를 클릭하면 팁을 알려 드려요.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ko">Lexi Game Translator Basic은 계속 무료이며 계정이 필요 없어요.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ko">새 영상과 업데이트 소식을 보려면 팔로우해 주세요!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ko">설치 중에 Windows 경고가 떴나요? <a href="/ko/install-help/">설치 도움말</a> 페이지에서 해결 방법을 확인하세요.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ko">모든 가이드는 상단 메뉴의 '가이드'에 있어요.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ko">조용히 보고 싶으세요? 제 옆의 ✕ 버튼을 누르면 숨겨져요.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ko">저를 화면 어디로든 드래그할 수 있어요. 옆의 버튼으로 제 크기를 바꿀 수 있어요.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ko">SRPG Studio 번역 가이드</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> SRPG Studio <span>/</span> data.dts, project.dat &amp; Localization</span></p>
+          <h1 id="g-title"><span data-lang="ko">SRPG Studio 게임, 단계별로 번역하는 방법<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko"><strong>SRPG Studio</strong>는 <code>data.dts</code> 아카이브, <code>Localization/</code> 폴더, 사용자 정의 <code>Plugin/*.js</code> 스크립트로 배포되는 수백 종의 파이어 엠블렘 스타일 전략 RPG를 구동하는 엔진이에요. 이 가이드에서는 <strong>Lexi Game Translator</strong>가 <strong>Windows</strong>와 <strong>Linux / Steam Deck (Beta)</strong>에서 Shift-JIS/UTF-8/UTF-16LE 처리, 제어 코드 보호, 보호되는 유닛 이름, 바이트 단위 SHA-256 백업으로 SRPG Studio 게임을 무료 번역하는 방법을 설명해요.</p>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#files"><span data-lang="ko">파일 &amp; data.dts</span></a>
+            <a href="#codes"><span data-lang="ko">코드 &amp; 인코딩</span></a>
+            <a href="#steps"><span data-lang="ko">단계별 안내</span></a>
+            <a href="#consistency"><span data-lang="ko">용어집 &amp; 이름</span></a>
+            <a href="#limits"><span data-lang="ko">솔직한 한계</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="SCcB0KDtt2I" data-yt-start="185">
+              <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 에피소드 09 재생: 추가 7개 인디 엔진 — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG 및 QSP">
+                <img class="yt-facade__img" src="/img/guides/yt-ep09.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 에피소드 09 영상 썸네일 — SRPG Studio 및 QSP 가이드">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="ko">EP 09 · 4:37</span></span>
+            <span><span data-lang="ko">SRPG Studio &amp; QSP 가이드 영상(03:05부터 시작): data.dts 아카이브 패치, project.dat 및 보호되는 캐릭터 이름.</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/SCcB0KDtt2I?t=185" target="_blank" rel="noopener"><span data-lang="ko">YouTube에서 보기 &rarr;</span></a>
+              <a class="yt-ext-link" href="/ko/supported-engines/"><span data-lang="ko">18개 엔진 모두 보기 &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Supported SRPG Studio files & data.dts archives -->
+        <section class="g-block g-prose" aria-labelledby="files">
+          <h2 id="files"><span data-lang="ko">지원하는 SRPG Studio 파일 &amp; <code>data.dts</code> 아카이브</span></h2>
+          <p data-lang="ko">Lexi는 <code>data.dts</code>(<code>SDTS</code>) 아카이브, <code>.srpgs</code> 프로젝트 파일, <code>runtime.rts</code>, <code>Localization/</code>/<code>Script/</code>/<code>Plugin/</code>과 함께 있는 <code>project.dat</code>, 또는 SRPG <code>game.ini</code>로 SRPG Studio를 감지해요. 모든 과정이 외부 언패커 없이 순수 Python으로 실행돼요:</p>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">1. <code>Localization/</code> 및 <code>patch/</code></span></span>
+              <p data-lang="ko">공식 SRPG Studio 및 SRPG-ToolBox 현지화 폴더(<code>.json</code>, <code>.txt</code>, <code>.csv</code>)예요. JSON에서는 <code>"speaker"</code> 메타데이터가 별도 줄로 떨어지지 않고 대사 문맥으로 연결된 채 유지돼요.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">2. 일반 <code>Plugin/</code>, <code>Script/</code> &amp; <code>Material/</code></span></span>
+              <p data-lang="ko"><code>Plugin/**/*.js</code>와 <code>Script/**/*.js</code> UI 문자열 테이블(<code>StringTable.*</code>, 명령·창 제목, 안전한 대사 리터럴 — 코드·경로·비교식은 보호됨) 및 <code>Material/</code>의 JSON, TXT, CSV, JS 파일이에요.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="ko">3. 내장 <code>data.dts</code> (<code>SDTS</code>)</span></span>
+              <p data-lang="ko"><code>data.dts!/Script/...</code>, <code>data.dts!/Material/...</code> 및 — 이를 덮어쓰는 <code>Localization/</code> 폴더가 없을 때 — 읽기 가능한 <code>data.dts!/project.dat</code> 스토리·데이터베이스 문자열(비암호화 및 표준 SRPG Studio RC4 모두)을 패치해요.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Control codes & Shift-JIS / UTF-8 / UTF-16LE handling -->
+        <section class="g-block g-prose" aria-labelledby="codes">
+          <h2 id="codes"><span data-lang="ko">제어 코드 보호 &amp; Shift-JIS / UTF-8 / UTF-16LE 인코딩</span></h2>
+          <p data-lang="ko">전략 RPG 이벤트 대사는 유닛 이름, 클래스, 아이템, 무기, 스킬, 색상, 음성 클립을 동적으로 불러오기 위해 인라인 SRPG Studio 이스케이프 코드를 써요:</p>
+          <pre class="g-code"><code><span class="t">\vo[ch01_04]</span><span class="t">\c[2]</span><span class="t">\tu[1]</span><span class="t">\c[0]</span> equipped <span class="t">\tw[5]</span> and gained <span class="t">\v[3]</span> EXP.<span class="t">\n</span>Press confirm to deploy.</code></pre>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">전술 제어 코드 손상 없음</span></h3>
+              <p data-lang="ko">Lexi는 <code>\tu[n]</code>, <code>\tc[n]</code>, <code>\ti[n]</code>, <code>\tw[n]</code>, <code>\ts[n]</code>, <code>\tf[n]</code>, <code>\c[n]</code>/<code>\C[n]</code>, <code>\v[n]</code>, <code>\va[n]</code>, <code>\vo[...]</code>, <code>\w[n]</code>, <code>\a[n]</code>, <code>\s[n]</code>, <code>\f[n]</code>, <code>\p[n]</code>, <code>\n</code>, <code>\r</code>, <code>\b</code>, <code>\e</code>, <code>%s</code>/<code>%d</code>, <code>{0}</code>, <code>[...]</code>(단일 백슬래시와 JS 이중 백슬래시 모두)을 보호해요. 필수 토큰이 빠진 줄은 쓰기 전에 거부돼요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Shift-JIS (CP932), UTF-8 &amp; UTF-16LE 안전 지원</span></h3>
+              <p data-lang="ko">일반 파일과 <code>Material/</code> 파일은 UTF-8, UTF-8 BOM, UTF-16LE/BE, <strong>Shift-JIS (<code>cp932</code>)</strong>, <code>cp1252</code>, <code>cp1251</code>에서 자동 디코딩돼요. 구형 Shift-JIS나 8비트 파일이 대상 문자(한글이나 터키어 <code>ğ ş ı İ</code>, 키릴 문자 등)를 담을 수 없으면 Lexi가 <strong>BOM 포함 UTF-8</strong>로 깔끔하게 업그레이드해요. 내장 <code>data.dts</code> <code>Script</code>와 <code>project.dat</code> 페이로드는 원래의 UTF-16LE 구조를 유지해요(16바이트 프로젝트 ID 헤더도 그대로 보존해요).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="ko">SRPG Studio 게임 단계별 번역 방법 (Windows &amp; Linux / Steam Deck)</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">Lexi를 설치하고 SRPG Studio 폴더 또는 <code>data.dts</code>를 끌어다 놓기</span></h3>
+              <p data-lang="ko"><a href="/ko/download/">다운로드 페이지</a>에서 Windows 10/11(64비트) 또는 Linux / Steam Deck(Beta — 안전한 로컬 <code>--web</code> 모드의 ~65 MB AppImage 또는 ~68 MB <code>.tar.gz</code>)용 <strong>Lexi Game Translator</strong>를 받으세요. 게임 폴더(또는 <code>data.dts</code> 파일)를 Lexi에 끌어다 놓으면 SRPG Studio를 감지하고 <code>project.dat</code>가 공개 상태인지 표준 RC4 암호화인지 점검한 뒤 읽기 전용으로 항목 수를 세어요.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="감지된 게임 엔진, 스캔 항목 수, 번역 버튼이 보이는 Lexi Game Translator 개요 화면">
+                </a>
+                <figcaption>
+                  <span data-lang="ko">개요 화면 — 읽기 전용 스캔과 사전 암호화 진단으로 SRPG Studio 자동 감지</span>
+                  <span class="g-zoom-hint"><span data-lang="ko">클릭하면 확대돼요</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">대상 언어, 번역 엔진 &amp; 용어집 선택하기</span></h3>
+              <p data-lang="ko"><strong>30+개 지원 언어</strong>에서 대상 언어를 고르세요(일본어 원문은 오프라인에서 자동 감지돼요). Basic(평생 무료)에서는 키 없는 <strong>Google + Microsoft Edge</strong> 체인, GPU 없는 오프라인 <strong>MTranServer</strong>, 내 API 키(BYOK), 오프라인 <strong>Ollama / LM Studio / llama.cpp</strong>를 쓸 수 있어요. 선택형 키 없는 <strong>클라우드 번역 사용량 팩</strong>이나 <strong>Lexi Pro</strong>의 AI Studio 엔진을 사용하면 전략 RPG 특유의 대사와 세계관 어조가 더 또렷해져요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">번역 누르기 — 바이트 단위 SHA-256 백업이 포함된 원자적 <code>data.dts</code> 패치</span></h3>
+              <p data-lang="ko">단 한 바이트도 바꾸기 전에 Lexi는 수정하는 모든 일반 파일을 복사하고, 패치되는 모든 원본 아카이브 항목(<code>Script/</code>, <code>Material/</code>, <code>project.dat</code> 및 <code>.lexi_dts_dups.json</code>에 기록된 중복 아카이브 항목)을 <code>.lexi_dts_patch.json</code> 매니페스트와 함께 <code>dts_entries/data.dts/</code> 아래에 저장해요. <code>project.dat</code>가 표준 SRPG Studio RC4를 썼다면 UTF-16LE 문자열을 갱신한 뒤 표준 RC4를 깔끔하게 다시 적용해요. <strong>백업 및 메모리 &rarr; 복원</strong>을 누르면 원본 <code>data.dts</code>가 바이트 단위까지 동일하게 복구돼요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">게임 실행 및 플레이 (Windows 또는 Proton 기반 Steam Deck)</span></h3>
+              <p data-lang="ko">Windows에서 바로 실행하거나, Steam Deck / Linux에서는 <strong>Proton Experimental</strong>로 번역된 Windows SRPG Studio 빌드를 실행하세요(포터블 아카이브 전송과 네이티브 Linux <code>--web</code> 번역은 <a href="/ko/steam-deck-game-translation-guide/">Steam Deck &amp; Linux 가이드</a> 참고). 무기나 클래스 이름이 전투 능력치 창에서 너무 길게 줄바꿈되면 <strong>품질 및 편집</strong>에서 깔끔하게 줄이세요.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Glossary, protected character names & term consistency -->
+        <section class="g-block g-prose" aria-labelledby="consistency">
+          <h2 id="consistency"><span data-lang="ko">클래스, 무기, 스킬 &amp; 영웅 이름을 일관되게 유지하기</span></h2>
+          <p data-lang="ko">전략 RPG에서는 같은 유닛 이름, 클래스, 무기, 스킬이 수십 개의 맵, 이벤트 스크립트, 능력치 창에 반복해서 등장해요. 용어를 고정하지 않으면 기계 번역기가 비슷한 단어를 오가며("기병" 대 "기사", "철 창" 대 "철 스피어") 번역이 흔들리기 쉬워요:</p>
+          <div class="g-gallery">
+            <figure class="frame">
+              <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+              <a class="shot__link" href="/img/guides/12_glossary_names.webp" data-lightbox>
+                <img src="/img/guides/12_glossary_names.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="캐릭터, 클래스, 무기 이름을 고정하는 Lexi Game Translator 용어집 및 보호되는 이름 화면">
+              </a>
+              <figcaption>
+                <span class="g-gallery__title"><span data-lang="ko">자동 보호되는 이름 &amp; 용어집</span></span>
+                <span data-lang="ko">Lexi는 SRPG JSON <code>speaker</code>/<code>name</code> 필드와 <code>.txt</code> 화자 줄에서 캐릭터 이름을 읽어 오면서 전술 UI 헤더(<code>Warning</code>, <code>Victory</code>, <code>Defeat</code>, <code>Objective</code>, <code>Turn</code>)는 걸러내므로 UI 헤더는 번역되고 영웅 이름은 그대로 보존돼요.</span>
+              </figcaption>
+            </figure>
+            <figure class="frame">
+              <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+              <a class="shot__link" href="/img/guides/14_term_consistency.webp" data-lightbox>
+                <img src="/img/guides/14_term_consistency.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="파일 간 일관되지 않은 RPG 클래스와 무기 번역을 표시하는 Lexi Game Translator 용어 일관성 검사기 화면">
+              </a>
+              <figcaption>
+                <span class="g-gallery__title"><span data-lang="ko">용어 일관성 검사기</span></span>
+                <span data-lang="ko">Basic에서 프로젝트 전체를 스캔해 챕터마다 서로 다르게 번역된 무기, 스킬, 진영을 찾아내고, Pro에서는 이를 깔끔하게 통일할 수 있어요.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 5. Honest limits -->
+        <section class="g-block g-prose" aria-labelledby="limits">
+          <h2 id="limits"><span data-lang="ko">SRPG Studio 게임의 솔직한 한계</span></h2>
+          <ul class="notes">
+            <li><span data-lang="ko"><strong>사용자 정의 암호화된 <code>project.dat</code> 또는 <code>language.dat</code>:</strong> Lexi는 공개 파일과 표준 SRPG Studio RC4 아카이브만 읽으며, 사용자 정의 암호화를 풀려고 시도하지 않아요. 게임이 사용자 정의 암호화 키를 쓰고 <code>Localization/</code> 폴더도 제공하지 않으면 <code>Script/*.js</code> UI 문자열만 직접 번역할 수 있다고 미리 안내해요. Windows에서는 <strong>도구 &rarr; 실시간 화면 OCR</strong>(<a href="/ko/live-ocr-image-studio-guide/">실시간 OCR 가이드</a>)을 사용해 <code>data.dts</code>를 건드리지 않고 스토리 대사를 화면에서 실시간 번역하세요.</span></li>
+            <li><span data-lang="ko"><strong>UI 그래픽에 그려진 텍스트:</strong> <code>Graphics/</code>나 <code>UI/</code> 이미지에 구워진 타이틀 로고, 전투 페이즈 배너, 능력치 라벨은 텍스트 문자열이 아니라 픽셀이에요. 일반 UI 이미지는 Windows의 <strong>이미지 스튜디오</strong>로 번역할 수 있어요.</span></li>
+            <li><span data-lang="ko"><strong>좁은 능력치 창 너비:</strong> SRPG Studio의 상태 화면, 무기 열, 명령 메뉴는 고정된 좁은 폭을 써요. <strong>용어집</strong>과 <strong>품질 및 편집</strong>으로 무기, 스킬, 클래스 이름을 간결하게 유지하세요.</span></li>
+            <li><span data-lang="ko"><strong>게임 내 언어 전환 없음:</strong> SRPG Studio는 백업을 만든 뒤 파일을 직접 번역해요. 원래 언어로 돌아가려면 번역 메모리는 유지한 채 <strong>백업 및 메모리 &rarr; 복원</strong>을 사용하세요.</span></li>
+          </ul>
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="ko">개인 사용과 공유</span></h2>
+            <p data-lang="ko">SRPG Studio 게임은 개인 플레이 용도로 번역하세요. 게임의 스토리, 데이터베이스, 아트는 개발자의 저작물이므로, 번역 패치를 공개 공유하기 전에 허락을 받으세요.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="ko">자주 묻는 질문 <span>/</span> SRPG Studio 번역</span></p>
+          <h2 id="faq-title"><span data-lang="ko">짧은 답변<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="ko">Lexi Game Translator는 어떤 SRPG Studio 파일과 아카이브를 번역할 수 있나요?</span></summary>
+            <p data-lang="ko">Lexi는 공식 SRPG Studio 및 SRPG-ToolBox <code>Localization/</code> 또는 <code>patch/</code> 파일(<code>.json</code>, <code>.txt</code>, <code>.csv</code>), 일반 <code>Plugin/*.js</code> 및 <code>Script/*.js</code> UI 테이블, <code>Material/</code> 텍스트 파일, 그리고 내장 <code>data.dts</code>(<code>SDTS</code>) 아카이브 항목(<code>data.dts!/Script/</code>, <code>data.dts!/Material/</code>, 비암호화 또는 표준 SRPG Studio RC4 방식의 읽기 가능한 <code>data.dts!/project.dat</code> 스토리·데이터베이스 스트림 포함)을 순수 Python으로 자체 번역해요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">Windows와 Linux / Steam Deck에서 SRPG Studio 번역은 무료인가요?</span></summary>
+            <p data-lang="ko">네. 전체 SRPG Studio 감지, 스캔, 제어 코드 보호, 보호되는 캐릭터 이름 감지, 용어집, 원자적 <code>data.dts</code> 패치, SHA-256 검증 백업은 Lexi Basic에서 평생 무료예요. Windows 10/11(64비트)과 AppImage 또는 포터블 <code>.tar.gz</code>를 통한 네이티브 Linux / Steam Deck (Beta) 모두에서 사용할 수 있어요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">Lexi는 SRPG Studio의 Shift-JIS, UTF-8, UTF-16LE 인코딩을 어떻게 처리하나요?</span></summary>
+            <p data-lang="ko">일반 <code>Localization</code>, <code>Plugin</code>, <code>Script</code>, <code>Material</code> 파일은 UTF-8, UTF-8 BOM, UTF-16LE/BE, Shift-JIS(<code>cp932</code>), <code>cp1252</code>, <code>cp1251</code>에서 자동 디코딩돼요. 저장 시 텍스트가 기존 인코딩에 맞으면 유지하고, 대상 언어에 추가 문자(예: 한글이나 터키어 <code>ğ</code>, <code>ş</code>, <code>ı</code>, <code>İ</code>, 키릴 문자)가 필요하면 Shift-JIS나 8비트 파일을 BOM 포함 UTF-8로 자동 업그레이드해요. 내장 <code>data.dts</code> Script 항목과 <code>project.dat</code> 문자열은 본래의 UTF-16LE 형식을 유지해요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">용어집과 용어 일관성 기능은 유닛, 클래스, 무기, 스킬 이름을 어떻게 일관되게 유지하나요?</span></summary>
+            <p data-lang="ko">Lexi는 JSON <code>speaker</code>/<code>name</code> 필드와 대사 접두사에서 캐릭터와 유닛 이름을 자동 추출해(Victory, Defeat, Objective, Turn 같은 비화자 전술 라벨은 걸러냄) 영웅 이름이 일관되게 유지되도록 해요. 클래스, 무기, 아이템, 스킬 번역은 <strong>용어집</strong>(Basic에서 무료)에 고정하고, <strong>용어 일관성 검사기</strong>로 맵 간 용어 불일치를 잡아낼 수 있어요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko">SRPG Studio 게임의 <code>project.dat</code>에 사용자 정의 암호화가 걸려 있으면 어떻게 하나요?</span></summary>
+            <p data-lang="ko">Lexi는 사용자 정의 암호화를 풀려고 시도하지 않아요. 읽기 전용 스캔 중에 <code>project.dat</code>(및 <code>language.dat</code>)가 표준 SRPG Studio RC4인지 사용자 정의 키인지 확인해요. <code>project.dat</code>가 사용자 정의로 암호화되어 있고 <code>Localization/</code> 폴더도 없다면 <code>Script/*.js</code> 인터페이스 문자열만 직접 패치할 수 있다고 미리 알려 줘요. Windows에서는 <strong>도구 &rarr; 실시간 화면 OCR</strong>을 사용해 <code>data.dts</code>를 수정하지 않고 전투 대사를 화면에서 실시간 번역할 수 있어요.</p>
+          </details>
+          <details>
+            <summary><span data-lang="ko"><code>data.dts</code>를 패치할 때 백업과 복원은 어떻게 작동하나요?</span></summary>
+            <p data-lang="ko"><code>data.dts</code>나 일반 파일을 수정하기 전에 Lexi는 모든 원본 일반 파일을 백업하고, 수정되는 아카이브 항목(<code>Script</code>, <code>Material</code>, <code>project.dat</code> 및 중복 아카이브 슬롯)을 모두 <code>.lexi_dts_patch.json</code> 매니페스트와 함께 <code>dts_entries/data.dts/</code> 아래에 저장해요. <strong>백업 및 메모리</strong>에서 <strong>복원</strong>을 누르면 SHA-256 검증을 거쳐 원본 <code>data.dts</code>를 바이트 단위까지 동일하게 복구해요.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Store CTA & Final CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+<aside class="guide-store-cta" aria-label="Lexi Pro 및 클라우드 번역 팩">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="ko">Lexi Pro &amp; 클라우드 사용량 팩</span></span>
+    <p class="guide-store-cta__h"><span data-lang="ko">API 설정 없이 더 빠르게 번역하세요</span></p>
+    <p class="guide-store-cta__p"><span data-lang="ko">Lexi Basic은 평생 무료예요. AI Studio, 실시간 OCR, 이미지 스튜디오, 오프라인 Whisper를 쓰려면 Pro 평생 이용(출시 $19.99, 정상가 $40, +10,000 보너스 크레딧 포함)으로 업그레이드하거나, $4.99부터 시작하는 키 없는 클라우드 번역 사용량 팩을 선택하세요 — <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/ko/store/#pro"><span data-lang="ko">Basic 대 Pro 비교</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/ko/store/#credits"><span data-lang="ko">클라우드 팩 ($4.99~)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 작동 방식</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="ko">SRPG Studio 캠페인을 번역할 준비가 되셨나요<em>?</em></span></h2>
+          <p data-lang="ko">Lexi Game Translator는 Windows 10/11과 Linux / Steam Deck (Beta)용으로 무료 다운로드할 수 있어요 — 네이티브 data.dts 및 Localization 지원, 제어 코드 보호, 보호되는 캐릭터 이름, SHA-256 백업, 18개 엔진 지원.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="/ko/download/">
+              <span data-lang="ko">무료 다운로드</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/ko/supported-engines/">
+              <span data-lang="ko">18개 엔진 전체 보기</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/ko/store/#pro">
+              <span data-lang="ko">Lexi Pro 보기</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="ko">더 많은 전략 &amp; 인디 RPG 가이드</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker 게임 번역하는 방법</span></a></h3>
+              <p data-lang="ko">제어 코드 보호, 플러그인 지원, 백업을 갖춘 MV, MZ, VX Ace, VX, XP 및 2000/2003 번역 가이드.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG 게임 번역하는 방법</span></a></h3>
+              <p data-lang="ko">Data.wolf 아카이브, .mps 맵, 데이터베이스, Shift-JIS 처리 및 자동 SHA-256 복원.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/supported-engines/"><span data-lang="ko">지원하는 18개 엔진 전체</span></a></h3>
+              <p data-lang="ko">지원되는 모든 엔진의 폴더 식별 파일, 번역 가능 파일 유형, 솔직한 한계를 비교하세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 화면 OCR &amp; 이미지 스튜디오</span></a></h3>
+              <p data-lang="ko">사용자 정의 암호화 게임용 읽기 전용 Windows 오버레이와 UI 배너용 오프라인 이미지 스튜디오.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/godot-translation-guide/"><span data-lang="ko">Godot 가이드</span></a></li>
+    <li><a href="/ko/gamemaker-translation-guide/"><span data-lang="ko">GameMaker 가이드</span></a></li>
+    <li><a href="/ko/twine-translation-guide/"><span data-lang="ko">Twine 가이드</span></a></li>
+    <li><a href="/ko/game-video-audio-subtitle-guide/"><span data-lang="ko">게임 자막 (Whisper)</span></a></li>
+    <li><a href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></a></li>
+    <li><a href="/ko/save-editor-guide/"><span data-lang="ko">세이브 편집기 및 도구</span></a></li>
+    <li><a href="/ko/store/"><span data-lang="ko">가격</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ko">이용약관</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ko">개인정보 처리방침</span></a></li>
+    <li><a href="/ko/refund-policy/"><span data-lang="ko">환불 정책</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

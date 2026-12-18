@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unity TextMeshPro 네모 깨짐(□□□) 및 글꼴 누락 해결</title>
+<meta name="description" content="XUnity TMP 대체 글꼴 설정으로 Unity Mono 및 IL2CPP 게임의 네모 깨짐(□□□)과 누락된 한글·CJK·터키어·키릴·폴란드어·베트남어 문자를 해결해요.">
+<link rel="canonical" href="https://lexiapps.dev/ko/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Unity TextMeshPro 네모 깨짐(□□□) 및 글꼴 누락 해결">
+<meta property="og:description" content="XUnity TMP 대체 글꼴 설정으로 Unity Mono 및 IL2CPP 게임의 네모 깨짐(□□□)과 누락된 한글·CJK·터키어·키릴·폴란드어·베트남어 문자를 해결해요.">
+<meta property="og:url" content="https://lexiapps.dev/ko/unity-tmp-font-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 앱: 번역된 게임 개요 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Unity TextMeshPro 네모 깨짐(□□□) 및 글꼴 누락 해결">
+<meta name="twitter:description" content="XUnity TMP 대체 글꼴 설정으로 Unity Mono 및 IL2CPP 게임의 네모 깨짐(□□□)과 누락된 한글·CJK·터키어·키릴·폴란드어·베트남어 문자를 해결해요.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Unity TextMeshPro 네모 상자(□□□), 누락된 문자 및 대체 글꼴 해결",
+      "description": "XUnity.AutoTranslator와 Lexi Game Translator의 TextMeshPro 글꼴 도우미를 사용해 Unity Mono 및 IL2CPP 게임의 네모 깨짐(□□□)과 누락된 한글·CJK·터키어·키릴·폴란드어·베트남어 문자를 해결하는 단계별 가이드.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/unity-tmp-font-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/unity-tmp-font-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Unity 번역 가이드",
+          "item": "https://lexiapps.dev/ko/unity-translation-guide/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Unity TextMeshPro 글꼴 가이드",
+          "item": "https://lexiapps.dev/ko/unity-tmp-font-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Unity TextMeshPro (TMP) 대체 글꼴 가이드 — 06화",
+      "description": "02:05부터 시작하는 영상 가이드로, Lexi Game Translator에서 Unity TextMeshPro 대체 글꼴 감지, Mono 대 IL2CPP 처리, AutoTranslatorConfig.ini 설정을 보여 줘요.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:00-08:00",
+      "duration": "PT3M48S",
+      "inLanguage": "ko",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "TextMeshPro 대체 글꼴 및 INI 설정",
+          "startOffset": 125,
+          "endOffset": 161,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "번역된 Unity 게임에서 한글·CJK·터키어·폴란드어·키릴·베트남어 문자 대신 빈 네모(□□□)가 뜨는 이유는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TextMeshPro(TMP)는 개발자가 미리 구워 둔 정적 SDF(Signed Distance Field) 글꼴 아틀라스를 사용해요. 원본 게임이 영문 ASCII나 일본어 글리프만 구워 두었다면, 그 아틀라스에 없는 라틴 악센트, 키릴, 베트남어, 한글·CJK 문자는 TMP 대체 글꼴을 설정하기 전까지 빈 네모(□□□)로 표시돼요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "무료 Lexi Basic에서 Unity TextMeshPro 네모 깨짐을 해결할 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. Lexi Basic은 TextMeshPro 글꼴 도우미 안에 두 가지 무료 도구를 포함해요: 1클릭 Windows OS 시스템 글꼴 설정(언어별 Segoe UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI, Leelawadee UI — Unity 2021+ Mono에 최적)과 디스크의 .sdf, .bundle, .ttf, .otf 파일을 선택하는 무료 로컬 글꼴 선택기이며 AutoTranslatorConfig.ini의 SHA-256 자동 백업도 지원해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Pro의 1클릭 Noto Sans TMP 글꼴 팩은 무엇을 추가하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Pro는 게임의 Unity 엔진 세대를 자동으로 읽어 알맞은 버킷(2017–2018용 u2018, 2019용 u2019, 2020–2023용 u2020_2022, Unity 6용 u6000)을 선택하고, SHA-256 검증을 거친 오픈 라이선스 Noto Sans(SIL OFL 1.1) 패키지를 다운로드해 이후 게임에서도 오프라인으로 재사용할 수 있도록 로컬에 캐시한 뒤 BepInEx/font/에 설치하고 AutoTranslatorConfig.ini를 안전하게 업데이트해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "왜 IL2CPP나 구형 Unity 게임에서는 Windows OS 시스템 글꼴이 작동하지 않나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IL2CPP 빌드는 컴파일 시 TextMeshPro에서 동적 OS 글꼴 생성 API를 제거하는 경우가 많고, 2021 이전 구형 Unity 빌드는 안정적인 동적 OS 글꼴 대체 기능을 갖추지 못했어요. Lexi는 IL2CPP와 2021 이전 Unity 빌드를 감지해 경고하므로 대신 버킷에 맞춰 컴파일된 .bundle / .sdf 대체 에셋을 사용할 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "FallbackFontTextMeshPro와 OverrideFontTextMeshPro 중 무엇을 써야 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "FallbackFontTextMeshPro부터 시작하세요. Fallback은 게임이 지원하는 모든 글자와 숫자에 원래 스타일 글꼴을 유지하면서 빠진 글리프만 대체 글꼴로 그려 줘요. OverrideFontTextMeshPro는 원래 글꼴의 셰이더나 줄 간격이 번역된 텍스트를 여전히 잘라내거나 충돌할 때만 사용하세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi는 왜 arialuni / Arial Unicode MS 글꼴 파일을 차단하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Arial Unicode MS(arialuni)는 저작권이 있는 독점 글꼴이라 커뮤니티나 상업용 번들에 합법적으로 재배포할 수 없어요. Lexi는 Basic과 Pro 모두에서 독점 arialuni 파일명을 차단하고, 오직 OS 시스템 글꼴이나 Noto Sans(SIL OFL 1.1) 같은 오픈 라이선스 글꼴만 사용해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "네모 상자 대신 Ã§나 ÅŸ 같은 깨진 문자가 보이면 어떻게 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "문자가 깨지는 현상(모지바케)은 글꼴 글리프 누락이 아니라 번역 텍스트 파일이 UTF-8이 아닌 인코딩으로 저장됐다는 뜻이에요. Lexi의 실시간 번역 브리지 패널에서 검사를 실행하면 인코딩 문제를 찾아 자동 백업과 함께 안전하게 UTF-8로 변환해 줘요."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="주 메뉴">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ko">앱</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ko/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ko">PC 게임을 내 언어로 플레이하세요</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ko/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ko">어떤 앱에서든 타이핑 대신 말하세요</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ko">가이드</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck 및 Linux 가이드</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#game-translator"><span data-lang="ko">가이드 25개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ko/windows-voice-typing-guide/"><span data-lang="ko">Windows 음성 입력</span></a>
+              <a class="dd__item gcard__a" href="/ko/translate-anywhere-windows-guide/"><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ko/voice-dictation-comparison/"><span data-lang="ko">음성 받아쓰기 비교</span></a>
+              <span class="gcard__sub"><span data-lang="ko">도움말</span></span>
+              <a class="dd__item gcard__a" href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a>
+              <a class="dd__item gcard__a" href="/ko/videos/"><span data-lang="ko">영상 튜토리얼</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#dictate"><span data-lang="ko">가이드 3개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ko/store/"><span data-lang="ko">가격</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ko">커뮤니티</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ko">커뮤니티</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ko">강조 색상</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="언어"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">KO</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/unity-tmp-font-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/unity-tmp-font-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/unity-tmp-font-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/unity-tmp-font-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/unity-tmp-font-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/unity-tmp-font-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/unity-tmp-font-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/unity-tmp-font-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/unity-tmp-font-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/ko/download/"><span data-lang="ko">다운로드</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ko">Lexi, 사이트 마스코트</span></span>
+    <span data-msg="kose-close"><span data-lang="ko">Lexi 숨기기</span></span>
+    <span data-msg="kose-show"><span data-lang="ko">Lexi 보이기</span></span>
+    <span data-msg="kose-tools"><span data-lang="ko">Lexi 조작</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ko">Lexi 작게</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ko">Lexi 크게</span></span>
+    <span data-msg="kose-reset"><span data-lang="ko">Lexi를 원래 구석으로</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ko">Lexi 음성 켜기</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ko">Lexi 음성 끄기</span></span>
+    <span data-msg="kose-volume"><span data-lang="ko">Lexi 음성 볼륨</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ko">클릭하면 팁을 볼 수 있어요. 드래그하거나 방향키로 옮길 수 있어요.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ko">다운로드가 시작됐어요!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ko">이 페이지는 길을 잃은 것 같아요! <a href="/ko/">홈페이지</a>로 돌아가요.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 어떤 PC 게임이든 내 언어로 플레이해 볼까요?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 저를 클릭하면 팁을 알려 드려요.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ko">Lexi Game Translator Basic은 계속 무료이며 계정이 필요 없어요.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ko">새 영상과 업데이트 소식을 보려면 팔로우해 주세요!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ko">설치 중에 Windows 경고가 떴나요? <a href="/ko/install-help/">설치 도움말</a> 페이지에서 해결 방법을 확인하세요.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ko">모든 가이드는 상단 메뉴의 '가이드'에 있어요.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ko">조용히 보고 싶으세요? 제 옆의 ✕ 버튼을 누르면 숨겨져요.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ko">저를 화면 어디로든 드래그할 수 있어요. 옆의 버튼으로 제 크기를 바꿀 수 있어요.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 번역 가이드</span></a><span aria-hidden="true">/</span><span><span data-lang="ko">Unity TextMeshPro 글꼴 가이드</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> Unity Mono &amp; IL2CPP <span>/</span> TextMeshPro 글꼴</span></p>
+          <h1 id="g-title"><span data-lang="ko">Unity TextMeshPro 네모 깨짐(□□□) &amp; 문자 누락 해결<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko">Unity 게임을 번역했는데 빈 네모(<code>□□□</code>)가 뜨거나 한글·CJK·터키어·키릴·폴란드어·베트남어 문자가 빠졌나요? 이 가이드에서는 <strong>TextMeshPro (TMP)</strong> 정적 SDF 글꼴 아틀라스가 새 글리프를 표시하지 못하는 이유를 설명하고, <strong>Lexi Game Translator™</strong>의 세 가지 해결책 &mdash; 무료 1클릭 Windows OS 글꼴, 무료 로컬 <code>.bundle</code> / <code>.sdf</code> / <code>.ttf</code> 파일, 그리고 Lexi Pro의 1클릭 버킷별 <strong>Noto Sans (SIL OFL)</strong> 팩을 모두 보여 드려요.</p>
+          <aside class="g-note" style="margin-top:20px;" aria-labelledby="g-tldr-title">
+            <h2 id="g-tldr-title"><span data-lang="ko">빠른 해결: 어떤 Unity TMP 글꼴 방식을 골라야 할까요?</span></h2>
+            <p data-lang="ko"><strong>Unity 2021+ Mono 게임인가요?</strong> 먼저 Lexi Basic의 무료 <strong>1클릭 Windows OS 시스템 글꼴</strong>을 써 보세요(별도 다운로드 없이 <code>FallbackFontTextMeshPro</code>에 <code>Segoe UI</code>, <code>Yu Gothic UI</code>, <code>Malgun Gothic</code> 또는 <code>Microsoft YaHei UI</code> 설정). <strong>IL2CPP나 2021 이전 Unity인가요?</strong> Lexi Basic의 무료 <strong>로컬 글꼴 선택기</strong>로 일치하는 컴파일된 <code>.bundle</code> / <code>.sdf</code> 파일을 지정하거나, 게임 버킷(<code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code> 또는 <code>u6000</code>)에 맞춰 자동 제공되는 <strong>Lexi Pro의 1클릭 Noto Sans (SIL OFL) 글꼴 팩</strong>을 사용하세요. 플러그인이 아예 로드되지 않나요? <a href="/ko/bepinex-xunity-autotranslator-not-working/">BepInEx &amp; XUnity 문제 해결</a>을 참고하세요.</p>
+          </aside>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#why-boxes"><span data-lang="ko">□□□ 원인</span></a>
+            <a href="#compare-methods"><span data-lang="ko">3가지 해결책 비교</span></a>
+            <a href="#os-font"><span data-lang="ko">Windows OS 글꼴</span></a>
+            <a href="#custom-font"><span data-lang="ko">로컬 사용자 글꼴</span></a>
+            <a href="#noto-pack"><span data-lang="ko">Pro Noto Sans 팩</span></a>
+            <a href="#ini-keys"><span data-lang="ko">INI 키</span></a>
+            <a href="#encoding"><span data-lang="ko">문제 해결</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="Pglot52cb9c" data-yt-start="125">
+              <button type="button" class="yt-facade__btn" aria-label="YouTube 마스터클래스 06화 02:05부터 재생: Unity TextMeshPro (TMP) 글꼴 및 실시간 브리지">
+                <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 마스터클래스 06화 영상 썸네일 — Unity Mono, IL2CPP 및 Unity 6 TMP 글꼴 가이드">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="ko">06화 &middot; 02:05 TMP 글꼴</span></span>
+            <span><span data-lang="ko">Unity Mono, IL2CPP &amp; Unity 6 가이드 영상(TextMeshPro 대체 글꼴 설정 구간으로 바로 이동).</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c?t=125" target="_blank" rel="noopener"><span data-lang="ko">YouTube에서 보기 &rarr;</span></a>
+              <a class="yt-ext-link" href="/ko/unity-translation-guide/"><span data-lang="ko">전체 Unity 가이드 &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why empty boxes happen -->
+        <section class="g-block g-prose" id="why-boxes" aria-labelledby="why-boxes-h">
+          <h2 id="why-boxes-h"><span data-lang="ko">Unity에서 네모 상자(□□□)가 뜨거나 특수 문자가 빠지는 이유</span></h2>
+          <p data-lang="ko">Unity 게임은 완전히 다른 두 가지 시스템으로 텍스트를 그리며, 누락된 글자를 처리하는 방식도 각각 달라요:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">TextMeshPro (TMP) &mdash; 정적 SDF 아틀라스</span></h3>
+              <p data-lang="ko">최신 Unity 게임 대부분은 <strong>TextMeshPro</strong>를 사용해요. 개발자가 게임을 빌드할 때 TMP는 예상되는 문자만 정적 SDF(Signed Distance Field) 텍스처 아틀라스에 구워 넣는데, 영어 ASCII만 있거나 일본어만 들어 있는 경우가 많아요. 그래서 <strong>터키어</strong>(<code>ğ ş ı İ ö ü ç</code>), <strong>폴란드어</strong>(<code>ą ć ę ł ń ó ś ź ż</code>), <strong>키릴 문자</strong>(<code>Ж Щ Я</code>), <strong>베트남어</strong>(<code>ă â đ ê ô ơ ư</code>) 또는 <strong>CJK</strong>(<code>日本語 한국어 中文</code>)로 번역하면 없는 글리프가 빈 네모(<code>□□□</code>)로 나오거나 사라져요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">구형 Unity UI (<code>Text</code>) &mdash; <code>.ttf</code> / <code>.otf</code></span></h3>
+              <p data-lang="ko">구형 Unity 게임이나 단순한 HUD 오버레이는 표준 TrueType·OpenType 글꼴(<code>.ttf</code> / <code>.otf</code>)을 쓰는 클래식 Unity UI <code>Text</code> 구성 요소를 사용해요. 이 경우에는 <code>AutoTranslatorConfig.ini</code>에서 <code>FallbackFontTextMeshPro</code>가 아니라 <code>OverrideFont</code>가 적용돼요.</p>
+            </div>
+          </div>
+          <p style="margin-top:16px;" data-lang="ko"><strong>중요 확인:</strong> 빈 네모 <code>□□□</code> 대신 <code>Ã§</code>나 <code>ÅŸ</code>처럼 깨진 기호가 나온다면 글꼴 문제가 아니라 번역 파일이 UTF-8 인코딩이 아니라는 뜻이에요. 아래의 <a href="#encoding">UTF-8 인코딩 확인</a>을 보세요.</p>
+        </section>
+
+        <!-- 2. Compare all 3 methods -->
+        <section class="g-block g-prose" id="compare-methods" aria-labelledby="compare-h">
+          <h2 id="compare-h"><span data-lang="ko">Basic 대 Pro: Unity TMP 글꼴 해결책 3가지 전체 비교</span></h2>
+          <p data-lang="ko">Lexi Game Translator의 <strong>실시간 번역 브리지</strong> 패널 안에 있는 내장 <strong>TextMeshPro 글꼴 도우미</strong>는 게임의 Unity 엔진 세대, Mono 대 IL2CPP 런타임, <code>BepInEx/font</code>의 기존 글꼴, 활성 INI 키를 자동 검사한 뒤 세 가지 깔끔한 옵션을 제공해요:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Unity TextMeshPro 글꼴 해결 방법 비교" tabindex="0">
+            <table class="cmp-table" style="min-width:760px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">Lexi 내 방식</span></th>
+                  <th scope="col"><span data-lang="ko">등급</span></th>
+                  <th scope="col"><span data-lang="ko">Mono 대 IL2CPP</span></th>
+                  <th scope="col"><span data-lang="ko">작성되는 파일 &amp; INI 키</span></th>
+                  <th scope="col"><span data-lang="ko">추천 용도</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ko">1. 1클릭 Windows OS 시스템 글꼴</span></th>
+                  <td><span data-lang="ko"><strong>Basic (무료)</strong></span></td>
+                  <td><span data-lang="ko"><strong>Unity 2021+ Mono</strong>에 최적(IL2CPP 및 2021 이전 주의사항 솔직히 안내)</span></td>
+                  <td><span data-lang="ko">글꼴 다운로드 불필요, <code>FallbackFontTextMeshPro</code> 기록(선택적 재정의)</span></td>
+                  <td><span data-lang="ko">최신 Mono 게임에서 다운로드 없이 즉시 해결</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">2. 로컬 사용자 글꼴 선택기</span></th>
+                  <td><span data-lang="ko"><strong>Basic (무료)</strong></span></td>
+                  <td><span data-lang="ko"><strong>Mono &amp; IL2CPP</strong>(일치하게 컴파일된 <code>.bundle</code> / <code>.sdf</code> 사용 시)</span></td>
+                  <td><span data-lang="ko">로컬 <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code>, <code>.otf</code>(&le;64 MB)를 <code>BepInEx/font/</code>에 복사 + INI 갱신</span></td>
+                  <td><span data-lang="ko">사용자 정의 스타일 글꼴 또는 직접 만든 Unity AssetBundle</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><span data-lang="ko">3. 1클릭 오픈 라이선스 Noto Sans 글꼴 팩</span></th>
+                  <td class="is-lexi"><span data-lang="ko"><strong>Lexi Pro</strong> (3일 무료 체험)</span></td>
+                  <td class="is-lexi"><span data-lang="ko">Unity 버킷 자동 일치: <code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code>, <code>u6000</code></span></td>
+                  <td class="is-lexi"><span data-lang="ko">SHA-256 검증 SIL OFL 1.1 Noto Sans 로컬 캐시, <code>BepInEx/font/</code> 설치 + INI 갱신</span></td>
+                  <td class="is-lexi"><span data-lang="ko">Unity 2017–Unity 6 전반에서 손쉬운 다국어 글리프 지원</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;" data-lang="ko"><strong>세 가지 방법 모두에 SHA-256 설정 보호:</strong> <code>AutoTranslatorConfig.ini</code>를 수정하거나 <code>BepInEx/font/</code>의 기존 글꼴을 바꾸기 전에 Lexi가 게임 백업 폴더에 SHA-256 검증 백업을 저장하므로 언제든 깔끔하게 복구할 수 있어요.</p>
+        </section>
+
+        <!-- 3. Method 1: 1-Click Windows OS System Font -->
+        <section class="g-block g-prose" id="os-font" aria-labelledby="os-font-h">
+          <h2 id="os-font-h"><span data-lang="ko">방법 1 &mdash; 1클릭 Windows OS 시스템 글꼴 (Basic에서 무료)</span></h2>
+          <p data-lang="ko">XUnity.AutoTranslator를 쓰는 최신 <strong>Unity 2021+ Mono</strong> 빌드에서는 외부 글꼴 패키지를 찾아다닐 필요가 없어요. Lexi의 <strong>TextMeshPro 글꼴 도우미</strong>에서 Windows OS 글꼴 버튼을 클릭하면 대상 언어에 맞는 깔끔한 Windows 시스템 글꼴을 자동으로 선택해 줘요:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="대상 언어별 추천 Windows OS 글꼴" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">대상 언어</span></th>
+                  <th scope="col"><span data-lang="ko">자동 선택 Windows OS 글꼴</span></th>
+                  <th scope="col"><span data-lang="ko">기록되는 INI 키</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ko">터키어, 유럽 라틴어(폴란드어, 체코어, 프랑스어, 독일어, 스페인어), 키릴 문자, 베트남어, 아랍어, 히브리어, 페르시아어, 우르두어</span></th>
+                  <td><code>Segoe UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Segoe UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">일본어 (<code>ja</code>)</span></th>
+                  <td><code>Yu Gothic UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Yu Gothic UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">한국어 (<code>ko</code>)</span></th>
+                  <td><code>Malgun Gothic</code></td>
+                  <td><code>FallbackFontTextMeshPro=Malgun Gothic</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">중국어 간체 &amp; 번체 (<code>zh-hans</code>, <code>zh-hant</code>)</span></th>
+                  <td><code>Microsoft YaHei UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Microsoft YaHei UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ko">태국어 (<code>th</code>)</span></th>
+                  <td><code>Leelawadee UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Leelawadee UI</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:16px;" data-lang="ko"><strong>솔직한 IL2CPP &amp; 구형 Unity 한계:</strong> Lexi가 <strong>IL2CPP</strong> 게임이나 <strong>2021 이전 Unity</strong> 빌드에 OS 글꼴을 기록할 때는 명확한 경고를 띄워요. IL2CPP 빌드는 TextMeshPro에서 동적 OS 글꼴 생성 API를 제거하는 경우가 많고, 2021 이전 구형 빌드는 동적 OS 대체를 안정적으로 지원하지 않거든요. 게임을 다시 실행한 뒤에도 네모가 남으면 아래 방법 2나 방법 3으로 전환하세요.</p>
+        </section>
+
+        <!-- 4. Method 2: Local Custom Font Picker -->
+        <section class="g-block g-prose" id="custom-font" aria-labelledby="custom-font-h">
+          <h2 id="custom-font-h"><span data-lang="ko">방법 2 &mdash; 내 로컬 글꼴 파일 선택 (Basic에서 무료)</span></h2>
+          <p data-lang="ko">게임의 Unity 세대에 맞춰 컴파일된 Unity TMP AssetBundle(<code>.bundle</code> / <code>.sdf</code>)이나 클래식 Unity UI 게임용 <code>.ttf</code> / <code>.otf</code> 글꼴이 이미 있나요? Lexi Basic이 파일 배치와 INI 연결을 안전하게 처리해 줘요:</p>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">TextMeshPro 글꼴 도우미 &rarr; 로컬 글꼴 선택 열기</span></h3>
+              <p data-lang="ko">유효한 <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> 또는 <code>.otf</code> 파일(최대 64 MB)을 선택하세요. Lexi가 파일명을 검증하며 안전하지 않은 경로와 독점 <code>arialuni</code> / Arial Unicode MS 패키지는 거부해요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko"><code>BepInEx/font/</code> 자동 복사 &amp; SHA-256 백업</span></h3>
+              <p data-lang="ko">Lexi가 파일을 <code>BepInEx/font/&lt;filename&gt;</code>에 원자적으로 복사하고, 교체되는 글꼴 파일과 <code>AutoTranslatorConfig.ini</code>를 SHA-256 체크섬과 함께 백업한 뒤 알맞은 INI 키를 자동 설정해요(<code>.sdf</code>/<code>.bundle</code>에는 <code>FallbackFontTextMeshPro</code>, <code>.ttf</code>/<code>.otf</code>에는 <code>OverrideFont</code>).</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">실시간 브리지로 게임 다시 실행하기</span></h3>
+              <p data-lang="ko">XUnity.AutoTranslator는 게임이 시작될 때 <code>AutoTranslatorConfig.ini</code>를 읽으므로, 글꼴을 바꾼 뒤 게임을 한 번 재시작하면 한글·CJK·터키어·키릴·폴란드어·베트남어 문자가 깔끔하게 표시돼요.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 5. Method 3: Pro 1-Click Open-License Noto Sans Font Pack -->
+        <section class="g-block g-prose" id="noto-pack" aria-labelledby="noto-pack-h">
+          <h2 id="noto-pack-h"><span data-lang="ko">방법 3 &mdash; 1클릭 오픈 라이선스 Noto Sans 글꼴 팩 (Lexi Pro)</span></h2>
+          <p data-lang="ko">서로 다른 Unity 세대에 맞춰 TextMeshPro 글꼴을 직접 컴파일하거나 찾아다니는 데는 시간이 오래 걸리고, 잘못된 Unity 메이저 세대 번들을 넣으면 로드 오류가 나요. <strong>Lexi Pro</strong>(카드 없이 무료 3일 Pro 체험으로도 테스트 가능)는 오픈 라이선스 <strong>Noto Sans (SIL OFL 1.1)</strong> 패키지로 이 과정을 처음부터 끝까지 자동화해요:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Lexi Pro Noto Sans TMP 글꼴 팩이 지원하는 Unity 버킷" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">Unity 버킷 ID</span></th>
+                  <th scope="col"><span data-lang="ko">감지되는 Unity 세대</span></th>
+                  <th scope="col"><span data-lang="ko">글꼴 패밀리 &amp; 라이선스</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>u2018</code></th>
+                  <td><span data-lang="ko">Unity 2017 &ndash; 2018</span></td>
+                  <td><span data-lang="ko">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u2019</code></th>
+                  <td><span data-lang="ko">Unity 2019</span></td>
+                  <td><span data-lang="ko">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><code>u2020_2022</code></th>
+                  <td class="is-lexi"><span data-lang="ko">Unity 2020 &ndash; 2023</span></td>
+                  <td class="is-lexi"><span data-lang="ko">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u6000</code></th>
+                  <td><span data-lang="ko">Unity 6 (6000.x)</span></td>
+                  <td><span data-lang="ko">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="notes" style="margin-top:16px;">
+            <li><span data-lang="ko"><strong>엄격한 SHA-256 &amp; 오픈 라이선스 검증:</strong> 모든 다운로드는 HTTPS를 통해 64자리 SHA-256 체크섬으로 검증되고 오픈 라이선스 SPDX 허용 목록(<code>OFL-1.1</code>, <code>SIL-OFL-1.1</code>, <code>APACHE-2.0</code>, <code>MIT</code>, <code>UBUNTU-FONT-1.0</code>)과 대조돼요. 독점 <code>arialuni</code> 글꼴은 철저히 차단돼요.</span></li>
+            <li><span data-lang="ko"><strong>영구 로컬 캐시:</strong> 특정 버킷(예: <code>u2020_2022</code>)을 한 번 내려받으면 Lexi가 로컬 <code>tools_cache/unity_tmp_fonts/</code> 폴더에 저장해 두고, 같은 버킷의 이후 모든 Unity 게임에서 오프라인으로 즉시 재사용해요.</span></li>
+            <li><span data-lang="ko"><strong>Lexi Pro 살펴보기:</strong> <a href="/ko/store/#pro">/store/#pro</a>에서 Basic과 Pro의 모든 기능을 비교하세요(평생 이용 출시 $19.99, 정상가 $40, 또는 월 $6).</span></li>
+          </ul>
+        </section>
+
+        <!-- 6. Manual AutoTranslatorConfig.ini reference -->
+        <section class="g-block g-prose" id="ini-keys" aria-labelledby="ini-keys-h">
+          <h2 id="ini-keys-h"><span data-lang="ko"><code>AutoTranslatorConfig.ini</code> 참조: Fallback 대 Override</span></h2>
+          <p data-lang="ko">Lexi가 설정을 자동으로 쓰든 <code>BepInEx\config\AutoTranslatorConfig.ini</code>를 직접 확인하든, <code>[Behaviour]</code> 아래의 세 가지 키가 Unity 글꼴 렌더링을 제어해요:</p>
+          <pre class="g-code"><code>[Behaviour]
+<span class="t">; Recommended first: keeps the game's original TMP font and fills only missing glyphs</span>
+FallbackFontTextMeshPro=BepInEx/font/NotoSans-SDF.bundle
+
+<span class="t">; Optional: replaces the entire TMP font if the game's shader or spacing still clips text</span>
+OverrideFontTextMeshPro=
+
+<span class="t">; For classic legacy Unity UI Text components (.ttf or .otf file, or OS font name)</span>
+OverrideFont=</code></pre>
+          <p data-lang="ko"><strong>팁:</strong> 방법 1을 쓰는 Unity 2021+ Mono 게임에서는 <code>FallbackFontTextMeshPro</code>에 파일 경로 대신 Windows OS 글꼴 이름(예: <code>FallbackFontTextMeshPro=Segoe UI</code>)이 직접 들어가요. Lexi의 <strong>검사</strong> 패널은 <code>BepInEx/font</code>, <code>BepInEx/fonts</code>, <code>AutoTranslator</code>를 스캔하고 세 가지 활성 키를 나란히 보여 줘요.</p>
+        </section>
+
+        <!-- 7. Troubleshooting -->
+        <section class="g-block g-prose" id="encoding" aria-labelledby="encoding-h">
+          <h2 id="encoding-h"><span data-lang="ko">여전히 네모나 깨진 글자가 보이나요? 빠른 체크리스트</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="ko">깨진 문자 (<code>Ã§</code>, <code>ÅŸ</code>)</span></dt>
+              <dd><span data-lang="ko">글꼴 글리프 누락이 아니라 파일 인코딩 불일치예요. Lexi의 실시간 번역 브리지 패널에서 <strong>검사</strong>를 클릭해 <code>BepInEx/Translation</code> 아래의 비 UTF-8 파일을 찾고 자동 백업과 함께 안전하게 UTF-8로 변환하세요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">IL2CPP에서 네모가 계속 보임</span></dt>
+              <dd><span data-lang="ko">엔진 코드 제거 때문에 IL2CPP에서는 Windows OS 시스템 글꼴이 실패하는 경우가 많아요. Lexi의 로컬 글꼴 선택기(Basic)나 1클릭 Noto Sans 글꼴 팩(Pro)을 통해 일치하게 컴파일된 TMP <code>.bundle</code> / <code>.sdf</code> 에셋으로 전환하세요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">로그에 번들 오류 발생</span></dt>
+              <dd><span data-lang="ko"><code>BepInEx\LogOutput.log</code>를 확인하세요. Unity 6 게임 안에서 Unity 2019 TMP 번들을 불러오면 직렬화 에셋 불일치로 실패해요. 항상 게임의 정확한 Unity 버킷(<code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code> 또는 <code>u6000</code>)에 맞추세요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">이미지 속 텍스트</span></dt>
+              <dd><span data-lang="ko">메뉴 텍스처, 표지판, 맵에 구워진 텍스트는 TextMeshPro 텍스트가 아니라 아트워크이므로 대체 글꼴로 픽셀을 바꿀 수 없어요. 대신 XUnity 텍스처 번역이나 <a href="/ko/live-ocr-image-studio-guide/">실시간 화면 OCR &amp; 이미지 스튜디오</a>를 사용하세요.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="ko">BepInEx가 아예 로드되지 않음</span></dt>
+              <dd><span data-lang="ko">번역되는 줄이 하나도 없고 <code>BepInEx\LogOutput.log</code>도 생기지 않는다면 전용 <a href="/ko/bepinex-xunity-autotranslator-not-working/">BepInEx &amp; XUnity.AutoTranslator 작동 안 됨</a> 문제 해결 가이드를 확인하세요.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 8. FAQ -->
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="wrap faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="ko">자주 묻는 질문 <span>/</span> Unity TMP 글꼴</span></p>
+              <h2 id="faq-title"><span data-lang="ko">짧은 답변<em>.</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="ko">번역된 Unity 게임에서 한글·CJK·터키어·폴란드어·키릴·베트남어 문자 대신 빈 네모(□□□)가 뜨는 이유는 무엇인가요?</span></summary>
+                <p data-lang="ko">TextMeshPro(TMP)는 개발자가 미리 구워 둔 정적 SDF(Signed Distance Field) 글꼴 아틀라스를 사용해요. 원본 게임이 영문 ASCII나 일본어 글리프만 구워 두었다면, 그 아틀라스에 없는 라틴 악센트, 키릴, 베트남어, 한글·CJK 문자는 TMP 대체 글꼴을 설정하기 전까지 빈 네모(□□□)로 표시돼요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">무료 Lexi Basic에서 Unity TextMeshPro 네모 깨짐을 해결할 수 있나요?</span></summary>
+                <p data-lang="ko">네. Lexi Basic은 TextMeshPro 글꼴 도우미 안에 두 가지 무료 도구를 포함해요: 1클릭 Windows OS 시스템 글꼴 설정(언어별 Segoe UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI, Leelawadee UI — Unity 2021+ Mono에 최적)과 디스크의 <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code>, <code>.otf</code> 파일을 선택하는 무료 로컬 글꼴 선택기이며 <code>AutoTranslatorConfig.ini</code>의 SHA-256 자동 백업도 지원해요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">Lexi Pro의 1클릭 Noto Sans TMP 글꼴 팩은 무엇을 추가하나요?</span></summary>
+                <p data-lang="ko">Lexi Pro는 게임의 Unity 엔진 세대를 자동으로 읽어 알맞은 버킷(2017&ndash;2018용 <code>u2018</code>, 2019용 <code>u2019</code>, 2020&ndash;2023용 <code>u2020_2022</code>, Unity 6용 <code>u6000</code>)을 선택하고, SHA-256 검증을 거친 오픈 라이선스 Noto Sans(SIL OFL 1.1) 패키지를 다운로드해 이후 게임에서도 오프라인으로 재사용할 수 있도록 로컬에 캐시한 뒤 <code>BepInEx/font/</code>에 설치하고 <code>AutoTranslatorConfig.ini</code>를 안전하게 업데이트해요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">왜 IL2CPP나 구형 Unity 게임에서는 Windows OS 시스템 글꼴이 작동하지 않나요?</span></summary>
+                <p data-lang="ko">IL2CPP 빌드는 컴파일 시 TextMeshPro에서 동적 OS 글꼴 생성 API를 제거하는 경우가 많고, 2021 이전 구형 Unity 빌드는 안정적인 동적 OS 글꼴 대체 기능을 갖추지 못했어요. Lexi는 IL2CPP와 2021 이전 Unity 빌드를 감지해 경고하므로 대신 버킷에 맞춰 컴파일된 <code>.bundle</code> / <code>.sdf</code> 대체 에셋을 사용할 수 있어요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko"><code>FallbackFontTextMeshPro</code>와 <code>OverrideFontTextMeshPro</code> 중 무엇을 써야 하나요?</span></summary>
+                <p data-lang="ko"><code>FallbackFontTextMeshPro</code>부터 시작하세요. Fallback은 게임이 지원하는 모든 글자와 숫자에 원래 스타일 글꼴을 유지하면서 빠진 글리프만 대체 글꼴로 그려 줘요. <code>OverrideFontTextMeshPro</code>는 원래 글꼴의 셰이더나 줄 간격이 번역된 텍스트를 여전히 잘라내거나 충돌할 때만 사용하세요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">Lexi는 왜 <code>arialuni</code> / Arial Unicode MS 글꼴 파일을 차단하나요?</span></summary>
+                <p data-lang="ko">Arial Unicode MS(<code>arialuni</code>)는 저작권이 있는 독점 글꼴이라 커뮤니티나 상업용 번들에 합법적으로 재배포할 수 없어요. Lexi는 Basic과 Pro 모두에서 독점 <code>arialuni</code> 파일명을 차단하고, 오직 OS 시스템 글꼴이나 Noto Sans(SIL OFL 1.1) 같은 오픈 라이선스 글꼴만 사용해요.</p>
+              </details>
+              <details>
+                <summary><span data-lang="ko">네모 상자 대신 <code>Ã§</code>나 <code>ÅŸ</code> 같은 깨진 문자가 보이면 어떻게 하나요?</span></summary>
+                <p data-lang="ko">문자가 깨지는 현상(모지바케)은 글꼴 글리프 누락이 아니라 번역 텍스트 파일이 UTF-8이 아닌 인코딩으로 저장됐다는 뜻이에요. Lexi의 실시간 번역 브리지 패널에서 <strong>검사</strong>를 실행하면 인코딩 문제를 찾아 자동 백업과 함께 안전하게 UTF-8로 변환해 줘요.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro 및 클라우드 번역 팩">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="ko">Lexi Pro &amp; 클라우드 사용량 팩</span></span>
+            <p class="guide-store-cta__h"><span data-lang="ko">API 설정 없이 더 빠르게 번역하세요</span></p>
+            <p class="guide-store-cta__p"><span data-lang="ko">Lexi Basic은 평생 무료예요. AI Studio, 실시간 OCR, 이미지 스튜디오, 오프라인 Whisper를 쓰려면 Pro 평생 이용(출시 $19.99, 정상가 $40, +10,000 보너스 크레딧 포함)으로 업그레이드하거나, $4.99부터 시작하는 키 없는 클라우드 번역 사용량 팩을 선택하세요 — <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요.</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/ko/store/#pro"><span data-lang="ko">Basic 대 Pro 비교</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/ko/store/#credits"><span data-lang="ko">클라우드 팩 ($4.99~)</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 작동 방식</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <!-- 9. Closing CTA -->
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="ko">몇 분 만에 Unity 글꼴을 깔끔하게 해결하세요<em>.</em></span></h2>
+            <p data-lang="ko">Windows 10/11과 Linux / Steam Deck (Beta)용 Lexi Game Translator™를 무료로 다운로드하세요 &mdash; 무료 1클릭 Windows OS 글꼴 설정, 무료 로컬 글꼴 선택기, SHA-256 백업, 그리고 1클릭 Noto Sans TMP 팩을 테스트해 볼 수 있는 3일 무료 Pro 체험이 포함되어 있어요.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/ko/download/">
+                <span data-lang="ko">Lexi Game Translator 다운로드</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="/ko/store/#pro">
+                <span data-lang="ko">Lexi Pro 보기 (1클릭 Noto Sans)</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="more" href="/ko/unity-translation-guide/">
+                <span data-lang="ko">전체 Unity 번역 가이드</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <p class="g-subhead"><span data-lang="ko">관련 Unity &amp; 엔진 가이드</span></p>
+            <div class="g-engine-grid">
+              <div class="g-mini-engine">
+                <h3><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 게임 번역하는 방법</span></a></h3>
+                <p data-lang="ko">BepInEx, XUnity.AutoTranslator, 실시간 브리지를 활용한 완전한 Mono, IL2CPP &amp; Unity 6 자동 파일럿 가이드.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/ko/bepinex-xunity-autotranslator-not-working/"><span data-lang="ko">BepInEx &amp; XUnity.AutoTranslator 작동 안 됨</span></a></h3>
+                <p data-lang="ko">Mono 대 IL2CPP 불일치, 로그 누락, Steam Deck <code>WINEDLLOVERRIDES</code>, 속도 제한 해결.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/ko/supported-engines/"><span data-lang="ko">지원하는 18개 엔진 전체</span></a></h3>
+                <p data-lang="ko">Ren'Py, RPG Maker, Unity, Unreal Engine, Godot, QSP, SRPG Studio 등을 다루는 빠른 참조 색인.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/ko/videos/"><span data-lang="ko">공식 영상 튜토리얼 허브</span></a></h3>
+                <p data-lang="ko">Unity, Unreal, AI 설정, 실시간 OCR, Steam Deck을 다루는 공식 @Lexiapps YouTube 가이드를 시청하세요.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/bepinex-xunity-autotranslator-not-working/"><span data-lang="ko">BepInEx 문제 해결</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 가이드</span></a></li>
+    <li><a href="/ko/videos/"><span data-lang="ko">영상 튜토리얼</span></a></li>
+    <li><a href="/ko/guides/"><span data-lang="ko">모든 가이드</span></a></li>
+    <li><a href="/ko/store/"><span data-lang="ko">가격</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ko">이용약관</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ko">개인정보 처리방침</span></a></li>
+    <li><a href="/ko/refund-policy/"><span data-lang="ko">환불 정책</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

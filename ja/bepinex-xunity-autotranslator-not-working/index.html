@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BepInEx &amp; XUnity.AutoTranslator が動かない？原因と解決ガイド</title>
+<meta name="description" content="BepInEx が読み込まれない・XUnity.AutoTranslator が翻訳しない原因と解決法：Mono と IL2CPP、winhttp.dll、Steam Deck の WINEDLLOVERRIDES、429 制限、TMP 豆腐文字。">
+<link rel="canonical" href="https://lexiapps.dev/ja/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/bepinex-xunity-autotranslator-not-working/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/bepinex-xunity-autotranslator-not-working/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="BepInEx &amp; XUnity.AutoTranslator が動かない？原因と解決ガイド">
+<meta property="og:description" content="BepInEx が読み込まれない・XUnity.AutoTranslator が翻訳しない原因と解決法：Mono と IL2CPP、winhttp.dll、Steam Deck の WINEDLLOVERRIDES、429 制限、TMP 豆腐文字。">
+<meta property="og:url" content="https://lexiapps.dev/ja/bepinex-xunity-autotranslator-not-working/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BepInEx と XUnity.AutoTranslator の構成を診断する Lexi Game Translator の Unity オートパイロット">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BepInEx &amp; XUnity.AutoTranslator が動かない？原因と解決ガイド">
+<meta name="twitter:description" content="BepInEx が読み込まれない・XUnity.AutoTranslator が翻訳しない原因と解決法：Mono と IL2CPP、winhttp.dll、Steam Deck の WINEDLLOVERRIDES、429 制限、TMP 豆腐文字。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "BepInEx & XUnity.AutoTranslator が動かない？完全トラブルシューティングガイド",
+      "description": "Unity ゲームで BepInEx が読み込まれない・XUnity.AutoTranslator が翻訳しないときの結論先出し解決ガイド：Mono と IL2CPP・x86/x64 の不一致、winhttp.dll と doorstop_config.ini、Steam Deck の WINEDLLOVERRIDES、TMP 文字欠け、HTTP 429 レート制限、Windows ライブ画面 OCR 代替手段。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/bepinex-xunity-autotranslator-not-working/",
+      "mainEntityOfPage": "https://lexiapps.dev/ja/bepinex-xunity-autotranslator-not-working/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ja/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ja/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "BepInEx & XUnity トラブルシューティング",
+          "item": "https://lexiapps.dev/ja/bepinex-xunity-autotranslator-not-working/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "BepInEx が LogOutput.log や config フォルダを作成しないのはなぜですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ゲームを起動しても BepInEx/LogOutput.log が生成されない場合、Unity Doorstop（winhttp.dll）が読み込まれていません。四つの原因を確認してください：winhttp.dll と doorstop_config.ini がゲームの .exe のすぐ隣にない、x86 と x64 のアーキテクチャが違うビルドを入れた、Steam Deck / Linux Proton に WINEDLLOVERRIDES=\"winhttp=n,b\" %command% が設定されていない、またはウイルス対策ソフトやアンチチートが winhttp.dll をブロックしている。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Unity ゲームに BepInEx 5（Mono）と BepInEx 6（IL2CPP）のどちらが必要か見分ける方法は？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": ".exe の隣にあるゲームフォルダを開きます。GameAssembly.dll があるか、＜Game＞_Data の中に il2cpp_data フォルダがあれば IL2CPP であり、BepInEx 6 IL2CPP bleeding-edge ビルドと XUnity.AutoTranslator-BepInEx-IL2CPP が必要です。代わりに ＜Game＞_Data/Managed/Assembly-CSharp.dll や MonoBleedingEdge があれば Mono であり、安定版 BepInEx 5 と XUnity.AutoTranslator-BepInEx を使用します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam Deck や Linux Proton で BepInEx が読み込まれないのはなぜですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wine と Proton は既定で内蔵の winhttp.dll を優先し、ゲームフォルダ内のローカル winhttp.dll を無視します。Steam でゲームを開き、「プロパティ -> 一般 -> 起動オプション」へ進み、WINEDLLOVERRIDES=\"winhttp=n,b\" %command% を貼り付けてください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator は ReiPatcher、MelonLoader、IPA をインストールしますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。Lexi Game Translator が導入するのは、ご承認後に SHA-256 で検証した公式の BepInEx 5（Mono）または BepInEx 6（IL2CPP）と、対応する XUnity.AutoTranslator パッケージのみです。ReiPatcher、MelonLoader、IPA はインストールせず、ReiPatcher と BepInEx の混在も避けます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "XUnity.AutoTranslator がプレイ途中で翻訳を止めるのはなぜですか（HTTP 429）？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "XUnity 内蔵の GoogleTranslateV2 や BingTranslate の Web エンドポイントは、メニューや会話の高速表示で公開レート制限（HTTP 429）に達します。TemplateAllNumberAway=True と EnableBatching=True を有効化し、静的テキストを事前にシードしておくか、CustomTranslate を Lexi のローカルライブブリッジ経由にしてオフライン CPU MTranServer、ローカル Ollama、キー不要の Google + Edge フォールバックチェーン、または自動調整付きクラウド翻訳利用パックを使用してください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "BepInEx が Unity ゲームにまったくフックできない場合はどうすればいいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "アンチチート（EasyAntiCheat、BattlEye、Vanguard、GameGuard、XIGNCODE）がプラグインローダーを遮断する場合、高度にストリップされた IL2CPP ビルドでテキストフックが欠落している場合、または文字がテクスチャに描き込まれている場合は、Lexi の「アンインストール」で記録済みのランタイムファイルをすべてクリーンに削除し、Windows ライブ画面 OCR（読み取り専用の画面オーバーレイ、ゲームファイル変更なし）または画像内文字向けの画像スタジオへ切り替えてください。"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Unity Mono・IL2CPP・Unity 6 — オートパイロット、ライブブリッジ、TMP フォント、テクスチャ",
+      "description": "Lexi Game Translator マスタークラス エピソード 06 動画：Unity Mono・IL2CPP・Unity 6 — オートパイロット、ライブブリッジ、TMP フォント、テクスチャ。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:47-08:00",
+      "duration": "PT3M48S",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Mono・IL2CPP の判別",
+          "startOffset": 17,
+          "endOffset": 44,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=17s"
+        },
+        {
+          "@type": "Clip",
+          "name": "オートパイロット導入と事前シード",
+          "startOffset": 44,
+          "endOffset": 99,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=44s"
+        },
+        {
+          "@type": "Clip",
+          "name": "ライブブリッジ翻訳",
+          "startOffset": 99,
+          "endOffset": 125,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=99s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TextMeshPro フォントヘルパー",
+          "startOffset": 125,
+          "endOffset": 161,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s"
+        },
+        {
+          "@type": "Clip",
+          "name": "テクスチャとクリーンアンインストール",
+          "startOffset": 161,
+          "endOffset": 228,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=161s"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホーム" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="メインナビゲーション">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ja">アプリ</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ja/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ja">PCゲームをあなたの言語で遊べます</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ja/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ja">どのアプリでも、タイプする代わりに話すだけ</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ja">ガイド</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/kirikiri-translation-guide/"><span data-lang="ja">KiriKiri ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/steam-deck-game-translation-guide/"><span data-lang="ja">Steam Deck・Linux ガイド</span></a>
+              <a class="dd__item gcard__all" href="/ja/guides/#game-translator"><span data-lang="ja">全 25 本のガイド</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ja/windows-voice-typing-guide/"><span data-lang="ja">Windows音声入力</span></a>
+              <a class="dd__item gcard__a" href="/ja/translate-anywhere-windows-guide/"><span data-lang="ja">どこでも翻訳（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/ja/voice-dictation-comparison/"><span data-lang="ja">音声入力ツールの比較</span></a>
+              <span class="gcard__sub"><span data-lang="ja">ヘルプ</span></span>
+              <a class="dd__item gcard__a" href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a>
+              <a class="dd__item gcard__a" href="/ja/videos/"><span data-lang="ja">動画チュートリアル</span></a>
+              <a class="dd__item gcard__all" href="/ja/guides/#dictate"><span data-lang="ja">全3本のガイド</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ja/store/"><span data-lang="ja">料金</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ja">コミュニティ</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ja">コミュニティ</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ja">アクセントカラー</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="言語"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">JA</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/bepinex-xunity-autotranslator-not-working/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/bepinex-xunity-autotranslator-not-working/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/bepinex-xunity-autotranslator-not-working/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/bepinex-xunity-autotranslator-not-working/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/bepinex-xunity-autotranslator-not-working/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/bepinex-xunity-autotranslator-not-working/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/bepinex-xunity-autotranslator-not-working/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/bepinex-xunity-autotranslator-not-working/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/bepinex-xunity-autotranslator-not-working/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/ja/download/"><span data-lang="ja">ダウンロード</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ja">Lexi（サイトのマスコット）</span></span>
+    <span data-msg="kose-close"><span data-lang="ja">Lexi を隠す</span></span>
+    <span data-msg="kose-show"><span data-lang="ja">Lexi を表示</span></span>
+    <span data-msg="kose-tools"><span data-lang="ja">Lexi の操作</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ja">Lexi を小さくする</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ja">Lexi を大きくする</span></span>
+    <span data-msg="kose-reset"><span data-lang="ja">Lexi を元の隅に戻す</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ja">Lexi の音声をオンにする</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ja">Lexi の音声をミュートにする</span></span>
+    <span data-msg="kose-volume"><span data-lang="ja">Lexi の音声ボリューム</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ja">クリックでヒントを表示。ドラッグするか矢印キーで動かせます。</span></span>
+    <span data-msg="kose-dl"><span data-lang="ja">ダウンロードが始まりました！</span></span>
+    <span data-msg="kose-lost"><span data-lang="ja">このページは迷子になったみたい！<a href="/ja/">ホーム</a>に戻りましょう。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ja">こんにちは！Lexi です。どんなPCゲームも、あなたの言語で遊んでみませんか？</span></span>
+    <span data-msg="kose-hi"><span data-lang="ja">こんにちは！Lexi です。クリックするとヒントをお見せします。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ja">Lexi Game Translator Basic はずっと無料で、アカウントも不要です。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ja">新しい動画や最新情報をお届けします！ぜひフォローしてくださいね。</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ja">インストール中に Windows の警告が出ましたか？<a href="/ja/install-help/">インストールヘルプ</a>のページで対処法を確認できます。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ja">すべてのガイドは上部メニューの「ガイド」にあります。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ja">静かにしたいときは、私の横の ✕ ボタンで隠せます。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ja">私は画面のどこへでもドラッグできます。横のボタンで大きさを変えられます。</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ja">BepInEx &amp; XUnity トラブルシューティング</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">トラブルシューティング <span>/</span> Unity <span>/</span> BepInEx 5/6 &amp; XUnity.AutoTranslator</span></p>
+          <h1 id="g-title"><span data-lang="ja">BepInEx &amp; XUnity.<wbr>AutoTranslator が動かない？解決方法<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="ja"><strong>BepInEx</strong> や <strong>XUnity.AutoTranslator</strong> が動かないトラブルのほぼすべては、六つの原因に行き着きます：<strong>Mono と IL2CPP</strong> または <strong>32 ビットと 64 ビット</strong>の不一致、Doorstop（<code>winhttp.dll</code>）の読み込み失敗、Steam Deck / Linux での <code>WINEDLLOVERRIDES="winhttp=n,b"</code> 未設定、<code>AutoTranslatorConfig.ini</code> の設定ミス、TextMeshPro のグリフ不足（<code>□□□</code>）、または HTTP <code>429</code> レート制限です。下の表から当てはまる症状を見つけて、すぐ対処法へ進んでください。</p>
+          <nav class="g-toc" aria-label="このページの内容">
+            <a href="#diagnose"><span data-lang="ja">クイック診断</span></a>
+            <a href="#mismatch"><span data-lang="ja">Mono と IL2CPP</span></a>
+            <a href="#doorstop"><span data-lang="ja">Doorstop・Steam Deck</span></a>
+            <a href="#config"><span data-lang="ja">XUnity 設定 &amp; Unity 6</span></a>
+            <a href="#fonts-429"><span data-lang="ja">豆腐文字（□□□）&amp; 429</span></a>
+            <a href="#lexi-ocr"><span data-lang="ja">Lexi &amp; OCR 代替手段</span></a>
+            <a href="#faq"><span data-lang="ja">よくある質問</span></a>
+          </nav>
+        </header>
+
+        <!-- 1. Answer-first diagnostic table -->
+        <section class="g-block g-prose" aria-labelledby="diagnose" style="max-width:1240px;">
+          <h2 id="diagnose"><span data-lang="ja">クイック診断：症状から的確な解決策を特定</span></h2>
+          <p class="cmp-table-hint"><span data-lang="ja">ヒント：狭い画面では横にスクロールできます。まず <code>BepInEx\LogOutput.log</code> が存在するか確認してください — それだけで Doorstop の問題か XUnity の問題かを即座に切り分けられます。</span></p>
+          <div class="cmp-table-wrap" role="region" aria-label="BepInEx と XUnity.AutoTranslator の診断表" tabindex="0">
+            <table class="cmp-table" style="min-width:860px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ja">症状</span></th>
+                  <th scope="col"><span data-lang="ja">最も考えられる原因</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="ja">具体的な解決策</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ja"><code>LogOutput.log</code> も <code>BepInEx\config\</code> も作られない</span></th>
+                  <td><span data-lang="ja">Doorstop（<code>winhttp.dll</code>）が一切読み込まれていない：x86/x64 ビルド違い、入れ子フォルダへの解凍、<code>doorstop_config.ini</code> 無効化、ウイルス対策による隔離、またはアンチチート。</span></td>
+                  <td class="is-lexi"><span data-lang="ja"><code>winhttp.dll</code>、<code>doorstop_config.ini</code>、<code>BepInEx\</code> をゲーム <code>.exe</code> のすぐ隣に置き、x86 と x64 を一致させたうえで <a href="#doorstop">Doorstop 修復手順</a>を確認してください。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">Steam Deck または Linux（Proton / Wine）で BepInEx が読み込まれない</span></th>
+                  <td><span data-lang="ja">Proton がゲームフォルダ内の Doorstop プロキシ DLL ではなく内蔵の <code>winhttp.dll</code> を読み込んでいる。</span></td>
+                  <td class="is-lexi"><span data-lang="ja">Steam &rarr; プロパティ &rarr; 起動オプションに <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> を貼り付けます（<a href="#doorstop">詳細は下記</a>）。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">BepInEx は動くが、XUnity が翻訳しない・起動時にクラッシュする</span></th>
+                  <td><span data-lang="ja">Mono と IL2CPP のパッケージ不一致、ReiPatcher と BepInEx ファイルの混在、または Unity 6 IL2CPP での <code>ForceUIResizing=True</code> / <code>EnableIMGUI=True</code>。</span></td>
+                  <td class="is-lexi"><span data-lang="ja">BepInEx 5 + Mono 版 XUnity または BepInEx 6 + IL2CPP 版 XUnity を正しく組み合わせ、競合ローダーを削除して <a href="#config">Unity 6 セーフプロファイル</a>を適用してください。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">ゲームは起動するが、セリフが原文のまま変わらない</span></th>
+                  <td><span data-lang="ja"><code>AutoTranslatorConfig.ini</code> の <code>Language</code> / <code>FromLanguage</code> 指定ミス、閉じた古い <code>[Custom] Url</code>、テキストフレームワーク無効、または未フックの IL2CPP 文字列。</span></td>
+                  <td class="is-lexi"><span data-lang="ja"><code>AutoTranslatorConfig.ini</code> を修正し、<code>Alt+T</code> / <code>Alt+U</code> を試し、パック済みアセットを読み取り専用で事前シードするか <a href="#config">Lexi ライブブリッジ</a>を実行してください。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">翻訳された文字が空の四角（<code>□□□</code>）や文字化けになる</span></th>
+                  <td><span data-lang="ja">ゲームの TextMeshPro フォントに翻訳先文字がないか、<code>BepInEx\Translation\...\Text\*.txt</code> が UTF-8 ではなく CP1254/CP1252/UTF-16 で保存されている。</span></td>
+                  <td class="is-lexi"><span data-lang="ja">ファイルを UTF-8 へ変換し、<a href="#fonts-429">TMP フォントヘルパー</a>または <a href="/ja/unity-tmp-font-guide/">Unity TMP フォントガイド</a>で TMP フォールバックフォントを設定してください。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ja">最初は翻訳されるが、ゲーム途中で止まる（HTTP <code>429</code>）</span></th>
+                  <td><span data-lang="ja">XUnity 内蔵の Google/Bing Web エンドポイントが、UI や数値の連続リクエストで公開レート制限に達した。</span></td>
+                  <td class="is-lexi"><span data-lang="ja"><code>TemplateAllNumberAway=True</code> の有効化＋静的テキスト事前シードを行うか、オフライン MTranServer / ローカル Ollama / ライブブリッジへ切り替えてください（<a href="#fonts-429">解決策を見る</a>）。</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="Pglot52cb9c">
+              <button type="button" class="yt-facade__btn" aria-label="YouTube 講座エピソード 06 を再生：Unity Mono・IL2CPP・Unity 6 — オートパイロット、ライブブリッジ、TMPフォント、テクスチャ">
+                <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 講座エピソード 06 サムネイル — Unity Mono・IL2CPP・Unity 6 — オートパイロット、ライブブリッジ、TMPフォント、テクスチャ">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="ja">EP 06 · 3:48</span></span>
+            <span><span data-lang="ja">Unity Mono・IL2CPP &amp; Unity 6 — オートパイロット、ライブブリッジ、TMP フォント＆テクスチャ</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c" target="_blank" rel="noopener"><span data-lang="ja">YouTube で見る &rarr;</span></a>
+              <a class="yt-ext-link" href="/ja/unity-translation-guide/"><span data-lang="ja">Unity ガイド全文 &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 2. Mono vs IL2CPP and x86 vs x64 mismatch -->
+        <section class="g-block g-prose" aria-labelledby="mismatch">
+          <h2 id="mismatch"><span data-lang="ja">解決策 1 — Mono と IL2CPP および 32 ビットと 64 ビットのパッケージを確認</span></h2>
+          <p data-lang="ja"><strong>BepInEx</strong> が無言で失敗したり <strong>XUnity.AutoTranslator</strong> が一切読み込まれない最も多い原因は、誤ったランタイムの組み合わせを入れていることです。Unity ゲームは異なる二つのスクリプトバックエンドで出荷されており、それぞれ専用の BepInEx 世代と対応する XUnity zip が必要です：</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">Mono ゲーム &rarr; BepInEx 5 + Mono 版 XUnity</span></h3>
+              <p data-lang="ja"><strong>フォルダの目印：</strong><code>.exe</code> の隣に <code>&lt;Game&gt;_Data\Managed\Assembly-CSharp.dll</code>、<code>MonoBleedingEdge\</code>、または <code>Mono\</code> がある。<br><strong>必要な組み合わせ：</strong>安定版 <strong>BepInEx 5</strong>（ゲームの <code>.exe</code> に合わせて x64 または x86）+ <code>XUnity.AutoTranslator-BepInEx</code>。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">IL2CPP ゲーム &rarr; BepInEx 6 + IL2CPP 版 XUnity</span></h3>
+              <p data-lang="ja"><strong>フォルダの目印：</strong><code>.exe</code> の隣に <code>GameAssembly.dll</code> があるか、<code>&lt;Game&gt;_Data\il2cpp_data\</code> がある。<br><strong>必要な組み合わせ：</strong><strong>BepInEx 6 IL2CPP bleeding-edge ビルド</strong>（Unity 2019〜Unity 6 対応の x64 または x86）+ <code>XUnity.AutoTranslator-BepInEx-IL2CPP</code>。</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="ja"><strong>32 ビットと 64 ビットも必ず確認：</strong>32 ビット版 Unity ゲームに 64 ビット版 <code>winhttp.dll</code> を入れた場合（またはその逆）、エラーメッセージもログ出力も一切出ません。<code>&lt;Game&gt;_Data\Plugins\x86_64\</code> と <code>x86\</code>、または <code>UnityCrashHandler64.exe</code> と <code>UnityCrashHandler32.exe</code> を確認してください。Lexi はゲーム実行ファイルの PE ヘッダーを直接読み取るため推測に頼りません。</p>
+          <aside class="g-note" aria-labelledby="loader-scope-title">
+            <h2 id="loader-scope-title"><span data-lang="ja">重要：BepInEx 5/6 + XUnity のみを使用（ローダーを混在させない）</span></h2>
+            <p data-lang="ja"><strong>Lexi Game Translator がセットアップするのは BepInEx 5/6 + XUnity.AutoTranslator のみです</strong> — <strong>ReiPatcher</strong>、<strong>MelonLoader</strong>、<strong>IPA</strong> はインストール<strong>しません</strong>。同じゲームフォルダで以前に ReiPatcher、MelonLoader、IPA を試したことがある場合は、BepInEx を入れる前にそれらの残留ファイルを削除してください。XUnity.AutoTranslator の README でも ReiPatcher と BepInEx の併用を避けるよう明記されています。</p>
+          </aside>
+        </section>
+
+        <!-- 3. Doorstop, winhttp.dll & Steam Deck / Linux -->
+        <section class="g-block" aria-labelledby="doorstop">
+          <h2 id="doorstop"><span data-lang="ja">解決策 2 — Doorstop（<code>winhttp.dll</code>）、<code>doorstop_config.ini</code> &amp; Steam Deck / Linux</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ja">ファイルがゲーム <code>.exe</code> のすぐ隣にあるか確認</span></h3>
+              <p data-lang="ja">手動解凍すると、解凍ソフトが余分な親フォルダ（<code>BepInEx_win_x64\winhttp.dll</code> など）を作ってしまうことがよくあります。Unity Doorstop は、<code>winhttp.dll</code>・<code>doorstop_config.ini</code>・<code>BepInEx\</code> フォルダが <code>&lt;Game&gt;.exe</code> や <code>UnityPlayer.dll</code> と<strong>まったく同じルートフォルダ</strong>にあるときにだけ動作します。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja"><code>doorstop_config.ini</code> と <code>BepInEx\LogOutput.log</code> を確認</span></h3>
+              <p data-lang="ja">テキストエディターで <code>doorstop_config.ini</code> を開き、<code>enabled = true</code> になっていること、および <code>target_assembly</code> が <code>BepInEx\core\</code> 内の実在する DLL を指していることを確認してください。一度ゲームを起動し、<code>BepInEx\LogOutput.log</code> が生成されるか見ます。Windows でそれでも生成されない場合は Windows セキュリティやウイルス対策ソフトの隔離履歴に <code>winhttp.dll</code> が入っていないか確認し、古い Mono ゲームでは短い ASCII のみのフォルダパス（例：<code>C:\Games\MyGame\</code>）を試してください。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">Steam Deck &amp; Linux（Proton / Wine）：<code>WINEDLLOVERRIDES</code> を追加</span></h3>
+              <p data-lang="ja">Steam Deck やデスクトップ Linux で Windows 版 Unity ゲームを Proton または Wine で動かす場合、互換レイヤーは既定で内蔵 <code>winhttp.dll</code> を読み込み、ゲームフォルダ内の Doorstop DLL を無視します。Steam でゲームを開き、<strong>プロパティ &rarr; 一般 &rarr; 起動オプション</strong>に次を貼り付けてください：</p>
+              <pre class="g-code"><code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code></pre>
+              <p data-lang="ja"><code>n,b</code> は Wine/Proton に対し、ゲームの隣にある<em>ネイティブ（native）</em>な <code>winhttp.dll</code> を優先して読み込み、なければ<em>内蔵（builtin）</em>へフォールバックするよう指示します。Lexi の Linux / Steam Deck 事前チェックツールは <code>winhttp.dll</code> または <code>BepInEx\</code> を検出するとこの正確なコマンドを自動生成します — Proton の詳細は <a href="/ja/steam-deck-game-translation-guide/">Steam Deck &amp; Linux ガイド</a>をご覧ください。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ja">アンチチートの有無を確認（シングルプレイヤー専用）</span></h3>
+              <p data-lang="ja">アンチチートドライバー（<strong>EasyAntiCheat</strong>、<strong>BattlEye</strong>、<strong>Vanguard</strong>、<strong>GameGuard</strong>、<strong>XIGNCODE</strong>）は仕様上 <code>winhttp.dll</code> のような DLL プロキシをブロックします。Lexi はゲームフォルダ内からこれらをスキャンし、アンチチートが見つかった場合は自動の BepInEx/XUnity インストールを拒否します — MOD ローダーはオフラインのシングルプレイヤーゲーム専用です。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. XUnity.AutoTranslator config, Unity 6 IL2CPP, Addressables & hotkeys -->
+        <section class="g-block g-prose" aria-labelledby="config">
+          <h2 id="config"><span data-lang="ja">解決策 3 — <code>AutoTranslatorConfig.ini</code>、Unity 6 IL2CPP、未翻訳テキスト</span></h2>
+          <p data-lang="ja"><code>BepInEx\LogOutput.log</code> 上で BepInEx が正常起動し <code>XUnity.AutoTranslator</code> も読み込まれているのに会話が翻訳されない、あるいは UI がクラッシュする場合は、<code>BepInEx\config\AutoTranslatorConfig.ini</code> を開いて次の項目を確認してください：</p>
+          <pre class="g-code"><code><span class="t">[Service]</span>
+Endpoint=CustomTranslate
+FallbackEndpoint=GoogleTranslateV2
+
+<span class="t">[General]</span>
+Language=en
+FromLanguage=ja
+
+<span class="t">[Behaviour]</span>
+EnableBatching=True
+TemplateAllNumberAway=True
+ForceUIResizing=False
+
+<span class="t">[TextFrameworks]</span>
+EnableUGUI=True
+EnableTextMeshPro=True
+<span class="t">; Unity 6 IL2CPP safe profile:</span>
+EnableIMGUI=False</code></pre>
+          <ul class="notes">
+            <li><span data-lang="ja"><strong><code>Language</code> と <code>FromLanguage</code> を確認：</strong>両者が同じ値になっている場合（または <code>FromLanguage</code> がゲームの原文と合わない場合）、XUnity は行を無視します。<code>FromLanguage=ja</code>（または <code>zh</code>、<code>ko</code>、<code>en</code>、Lexi ライブブリッジ経由なら <code>auto</code>）とし、<code>Language</code> には翻訳先コード（<code>en</code> や <code>tr</code> など）を設定してください。</span></li>
+            <li><span data-lang="ja"><strong>閉じた古いブリッジ URL（<code>ConnectionRefused</code>）：</strong>ローカルブリッジが動いていないのに <code>Endpoint=CustomTranslate</code> が前回セッションの <code>http://127.0.0.1:...</code> ポートを指したままだとライブ翻訳が停止します。Lexi の<strong>ライブブリッジ付きでゲームを起動</strong>から立ち上げればセッション URL が自動更新され、ライブブリッジ終了時には <code>[Custom] Url=</code> がきれいにリセットされるためオフラインプレイで無効ポートに当たることはありません。</span></li>
+            <li><span data-lang="ja"><strong>Unity 6 IL2CPP セーフプロファイル：</strong><strong>Unity 6</strong> の IL2CPP ビルドでは、<code>ForceUIResizing=True</code>、<code>EnableUIResizing=True</code>、または <code>EnableIMGUI=True</code> を有効にしたままだと TextMeshPro パネルが崩れたりゲームがクラッシュすることがあります。Lexi は Unity 6 IL2CPP を自動検出し、<code>EnableUGUI=True</code> と <code>EnableTextMeshPro=True</code> を維持したまま <code>ForceUIResizing=False</code>、<code>EnableUIResizing=False</code>、<code>EnableIMGUI=False</code> を設定します。</span></li>
+            <li><span data-lang="ja"><strong>Addressables &amp; Unity Localization：</strong><code>StreamingAssets/aa/</code>（<code>catalog.bin</code>/<code>.bundle</code>）や <code>Unity.Localization</code> を使うゲームでは、<code>[ResourceRedirector] EnableTextAssetRedirector=False</code> のままにし、アセットバンドルを書き換えず読み取り専用でパック内テキストを事前シードしてください。</span></li>
+            <li><span data-lang="ja"><strong>便利な XUnity ゲーム内ショートカット＆Mono 互換モード：</strong><code>Alt+0</code> で XUnity UI 自体が反応するか確認でき、<code>Alt+T</code> で原文／訳文切替、<code>Alt+R</code> で編集済み <code>.txt</code> 再読み込み、<code>Alt+U</code> で見落とし UI コンポーネントのスキャン、<code>Alt+F</code> でフォント上書き切替が行えます。<strong>Mono</strong> ゲームで起動はするのに翻訳適用時に崩れる場合は、<code>[Behaviour]</code> の <code>TextGetterCompatibilityMode=True</code> を試してください（IL2CPP では非対応）。</span></li>
+          </ul>
+        </section>
+
+        <!-- 5. Missing glyphs (□□□) and HTTP 429 rate limits -->
+        <section class="g-block g-prose" aria-labelledby="fonts-429">
+          <h2 id="fonts-429"><span data-lang="ja">解決策 4 — 文字欠け（<code>□□□</code>）、文字コードエラー、HTTP <code>429</code> レート制限</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">豆腐文字（<code>□□□</code>）と日本語・CJK・トルコ語・キリル文字の文字化け</span></h3>
+              <p data-lang="ja">文字が崩れる原因は別々の二つがあります：(1) <code>BepInEx\Translation\&lt;lang&gt;\Text\</code> や <code>AutoTranslatorConfig.ini</code> が UTF-8 以外（<code>cp1254</code>、<code>cp1252</code>、<code>utf-16</code>）で保存されている — UTF-8 に変換してください。(2) ゲームの <strong>TextMeshPro（TMP）</strong>フォントアトラスに翻訳先文字が含まれていない。Lexi Basic（無料）では 1 クリックの <strong>Windows システムフォント</strong>機能（<code>Segoe UI</code>、<code>Yu Gothic UI</code>、<code>Malgun Gothic</code>、<code>Microsoft YaHei UI</code> — Unity 2021+ Mono に最適）かローカルの <code>.sdf</code> / <code>.bundle</code> / <code>.ttf</code> / <code>.otf</code> 選択が使えます。<strong>Lexi Pro</strong> ではゲームの Unity 区分（<code>u2018</code>、<code>u2019</code>、<code>u2020_2022</code>、<code>u6000</code>）に適合したオープンライセンス <strong>SIL OFL Noto Sans</strong> フォールバックを SHA-256 検証付きでダウンロードできます。全手順は <a href="/ja/unity-tmp-font-guide/">Unity TMP フォントガイド</a>をご覧ください。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ja">HTTP <code>429 Too Many Requests</code> とプレイ途中の停止</span></h3>
+              <p data-lang="ja">XUnity 既定の <code>GoogleTranslateV2</code> と <code>BingTranslate</code> エンドポイントは未翻訳の文字列が出るたびに公開 Web 翻訳へ直接問い合わせます。インベントリ・ステータス・ログを素早く開くと HTTP <code>429</code> の制限に引っかかり翻訳が完全に止まります。三つの対策で 429 を根本的に防げます：<code>TemplateAllNumberAway=True</code> と <code>EnableBatching=True</code> を有効化する、起動前にパック済みゲームテキストを <code>BepInEx\Translation\</code> へ<strong>事前シード</strong>して静的会話の通信をなくす、そしてライブテキストを <strong>Lexi ライブブリッジ</strong>経由にして GPU 不要のオフライン <strong>MTranServer</strong>、ローカル <strong>Ollama</strong>（レート制限なし・Basic で無料）、キー不要の Google + Edge フォールバックチェーン、または自動バックオフ付き<strong>クラウド翻訳利用パック</strong>を使うことです。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Honest Lexi workflow & Windows Live Screen OCR fallback -->
+        <section class="g-block g-prose" aria-labelledby="lexi-ocr">
+          <h2 id="lexi-ocr"><span data-lang="ja">手動の切り分けを省略：Lexi Unity オートパイロット &amp; Windows ライブ画面 OCR 代替手段</span></h2>
+          <p data-lang="ja">PE ヘッダー、BepInEx の zip、INI フラグ、文字コード不一致を手作業で診断したくない場合、<strong>Lexi Game Translator</strong> が BepInEx + XUnity の全工程を自動化します — さらに実行時フック自体が不可能なゲーム向けの誠実な代替手段も備えています：</p>
+          <div class="g-gallery">
+            <figure class="frame">
+              <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+              <a class="shot__link" href="/img/guides/04_unity_autopilot.webp" data-lightbox>
+                <img src="/img/guides/04_unity_autopilot.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Mono または IL2CPP ビルドを検査し、承認後に BepInEx と XUnity を導入してライブブリッジを起動する Lexi Game Translator の Unity オートパイロット">
+              </a>
+              <figcaption>
+                <span class="g-gallery__title"><span data-lang="ja">Unity オートパイロット＆クリーンアンインストール</span></span>
+                <span data-lang="ja">Mono/IL2CPP、x86/x64、Unity 6、Addressables、アンチチートを自動判別し、SHA-256 を検証。追加した全ファイルを <code>.lexi_unity_runtime_manifest.json</code> に記録するため、アンインストールで翻訳を残したままきれいに元へ戻せます。</span>
+              </figcaption>
+            </figure>
+            <figure class="frame">
+              <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+              <a class="shot__link" href="/img/guides/09_live_ocr.webp" data-lightbox>
+                <img src="/img/guides/09_live_ocr.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Windows 上でフックできないゲームウィンドウを読み取り専用オーバーレイで翻訳する Lexi Game Translator のライブ画面 OCR">
+              </a>
+              <figcaption>
+                <span class="g-gallery__title"><span data-lang="ja">Windows ライブ画面 OCR 代替手段</span></span>
+                <span data-lang="ja">アンチチート、ストリップ済み IL2CPP フック、または描き込みテキストによって XUnity がフックできない場合でも、ライブ画面 OCR は Windows 上で DLL を一切インジェクトせずゲームウィンドウから直接翻訳します。</span>
+              </figcaption>
+            </figure>
+          </div>
+          <ul class="notes" style="margin-top:24px;">
+            <li><span data-lang="ja"><strong>アンインストールからクリーンにやり直す：</strong>手動導入や壊れた BepInEx 構成がクラッシュを起こしている場合は、オートパイロットによる新規の SHA-256 検証済み導入を行う前に、Lexi の<strong>アンインストール</strong>を実行（または <code>BepInEx\Translation\</code> を残したまま <code>winhttp.dll</code>・<code>doorstop_config.ini</code>・<code>BepInEx\core\</code> を削除）してください。ステップ別の全手順は <a href="/ja/unity-translation-guide/">Unity 翻訳ガイド完全版</a>をご覧ください。</span></li>
+            <li><span data-lang="ja"><strong>それでもフックでテキストを取得できない場合：</strong><strong>Windows 10/11</strong> では <strong>ツール &rarr; ライブ画面 OCR</strong>（Basic で無料の手動キャプチャ、Pro でハンズフリー連続 HD オーバーレイ）を開いてください — ゲームメモリやファイルに触れずに画面上のピクセルを読み取ります。テクスチャに焼き込まれた UI ボタンや看板には<strong>画像スタジオ</strong>（<a href="/ja/live-ocr-image-studio-guide/">ライブ OCR &amp; 画像スタジオガイド</a>）を使います。Linux / Steam Deck（Beta）では常駐ライブ画面 OCR は無効なため、<code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> と事前シードによるファイル翻訳をご利用ください。</span></li>
+            <li><span data-lang="ja"><strong>別のツールを比較したい場合：</strong>MelonLoader、手動の MIT オープンソースツール、またはエミュレーターフックが必要な場合は、<a href="/ja/game-translator-comparison/">正直な PC ゲーム翻訳ツール比較</a>からご自身の環境に最適なツールをお選びください。</span></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- 7. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="ja">よくある質問 <span>/</span> BepInEx &amp; XUnity 修復</span></p>
+          <h2 id="faq-title"><span data-lang="ja">かんたん回答<em>。</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="ja">BepInEx が <code>LogOutput.log</code> や <code>config</code> フォルダを作成しないのはなぜですか？</span></summary>
+            <p data-lang="ja">ゲームを起動しても <code>BepInEx\LogOutput.log</code> が生成されない場合、Unity Doorstop（<code>winhttp.dll</code>）が読み込まれていません。四つの原因を確認してください：<code>winhttp.dll</code> と <code>doorstop_config.ini</code> がゲームの <code>.exe</code> のすぐ隣にない、x86 と x64 のアーキテクチャが違うビルドを入れた、Steam Deck / Linux Proton に <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> が設定されていない、またはウイルス対策ソフトやアンチチートが <code>winhttp.dll</code> をブロックしている。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">Unity ゲームに BepInEx 5（Mono）と BepInEx 6（IL2CPP）のどちらが必要か見分ける方法は？</span></summary>
+            <p data-lang="ja"><code>.exe</code> の隣にあるゲームフォルダを開きます。<code>GameAssembly.dll</code> があるか、<code>&lt;Game&gt;_Data</code> の中に <code>il2cpp_data</code> フォルダがあれば IL2CPP であり、BepInEx 6 IL2CPP bleeding-edge ビルドと <code>XUnity.AutoTranslator-BepInEx-IL2CPP</code> が必要です。代わりに <code>&lt;Game&gt;_Data\Managed\Assembly-CSharp.dll</code> や <code>MonoBleedingEdge</code> があれば Mono であり、安定版 BepInEx 5 と <code>XUnity.AutoTranslator-BepInEx</code> を使用します。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">Steam Deck や Linux Proton で BepInEx が読み込まれないのはなぜですか？</span></summary>
+            <p data-lang="ja">Wine と Proton は既定で内蔵の <code>winhttp.dll</code> を優先し、ゲームフォルダ内のローカル <code>winhttp.dll</code> を無視します。Steam でゲームを開き、<strong>プロパティ &rarr; 一般 &rarr; 起動オプション</strong>へ進み、<code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> を貼り付けてください。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">Lexi Game Translator は ReiPatcher、MelonLoader、IPA をインストールしますか？</span></summary>
+            <p data-lang="ja">いいえ。Lexi Game Translator が導入するのは、ご承認後に SHA-256 で検証した公式の BepInEx 5（Mono）または BepInEx 6（IL2CPP）と、対応する XUnity.AutoTranslator パッケージのみです。ReiPatcher、MelonLoader、IPA はインストールせず、ReiPatcher と BepInEx の混在も避けます。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">XUnity.AutoTranslator がプレイ途中で翻訳を止めるのはなぜですか（HTTP 429）？</span></summary>
+            <p data-lang="ja">XUnity 内蔵の <code>GoogleTranslateV2</code> や <code>BingTranslate</code> の Web エンドポイントは、メニューや会話の高速表示で公開レート制限（HTTP 429）に達します。<code>TemplateAllNumberAway=True</code> と <code>EnableBatching=True</code> を有効化し、静的テキストを事前にシードしておくか、<code>CustomTranslate</code> を Lexi のローカルライブブリッジ経由にしてオフライン CPU MTranServer、ローカル Ollama、キー不要の Google + Edge フォールバックチェーン、または自動調整付きクラウド翻訳利用パックを使用してください。</p>
+          </details>
+          <details>
+            <summary><span data-lang="ja">BepInEx が Unity ゲームにまったくフックできない場合はどうすればいいですか？</span></summary>
+            <p data-lang="ja">アンチチート（EasyAntiCheat、BattlEye、Vanguard、GameGuard、XIGNCODE）がプラグインローダーを遮断する場合、高度にストリップされた IL2CPP ビルドでテキストフックが欠落している場合、または文字がテクスチャに描き込まれている場合は、Lexi の<strong>アンインストール</strong>で記録済みのランタイムファイルをすべてクリーンに削除し、Windows <strong>ライブ画面 OCR</strong>（読み取り専用の画面オーバーレイ、ゲームファイル変更なし）または画像内文字向けの<strong>画像スタジオ</strong>へ切り替えてください。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Store CTA & Final CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+<aside class="guide-store-cta" aria-label="Lexi Pro とクラウド翻訳パック">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="ja">Lexi Pro &amp; クラウド利用パック</span></span>
+    <p class="guide-store-cta__h"><span data-lang="ja">API 設定ゼロで、より速く翻訳</span></p>
+    <p class="guide-store-cta__p"><span data-lang="ja">Lexi Basic は永久に無料です。AI Studio、ライブ OCR、画像スタジオ、オフライン Whisper を使うなら Pro 買い切り版（発売記念価格 $19.99、通常 $40、ボーナス +10,000 クレジット付き）へアップグレードするか、キー不要のクラウド翻訳利用パック（$4.99〜）をご利用ください — <a href="/ja/refund-policy/">14 日間の返金ポリシー</a>付きです。</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/ja/store/#pro"><span data-lang="ja">Basic と Pro を比較</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/ja/store/#credits"><span data-lang="ja">クラウドパック（$4.99〜）</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/ja/ai-credits-guide/"><span data-lang="ja">AI クレジットの仕組み</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="ja">ガイド付き手順で Unity 翻訳を一度に修復<em>。</em></span></h2>
+          <p data-lang="ja">Lexi Game Translator Basic は Windows 10/11 および Linux / Steam Deck（Beta）で永久に無料 — Mono/IL2CPP 自動判別、SHA-256 検証済み BepInEx + XUnity セットアップ、TMP フォントヘルパー、ライブブリッジ、Windows ライブ画面 OCR 代替手段を備えています。</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="/ja/download/">
+              <span data-lang="ja">無料ダウンロード</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/ja/unity-translation-guide/">
+              <span data-lang="ja">Unity ガイド全文</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/ja/store/#pro">
+              <span data-lang="ja">Lexi Pro を見る</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="ja">関連する Unity＆比較ガイド</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityのゲームを翻訳する方法</span></a></h3>
+              <p data-lang="ja">Mono・IL2CPP・Unity 6 ゲーム向けの完全ステップ別 Unity オートパイロット解説。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/unity-tmp-font-guide/"><span data-lang="ja">Unity TextMeshPro の豆腐文字（□□□）を修復</span></a></h3>
+              <p data-lang="ja">1 クリック Windows OS フォント、ローカル .sdf/.bundle 選択、Unity 区分別 SIL OFL Noto Sans パック。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/game-translator-comparison/"><span data-lang="ja">PC ゲーム翻訳ツールの比較</span></a></h3>
+              <p data-lang="ja">Lexi、XUnity.AutoTranslator、RuneTranslate、MTool、Translator++、LunaTranslator の率直な並列比較。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ja/steam-deck-game-translation-guide/"><span data-lang="ja">Steam Deck &amp; Linux（Beta）ガイド</span></a></h3>
+              <p data-lang="ja">ネイティブ Linux AppImage / .tar.gz セットアップと自動 Proton WINEDLLOVERRIDES 起動オプション。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/download/"><span data-lang="ja">ダウンロード</span></a></li>
+    <li><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="/ja/supported-engines/"><span data-lang="ja">対応エンジン</span></a></li>
+    <li><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a></li>
+    <li><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a></li>
+    <li><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a></li>
+    <li><a href="/ja/unreal-engine-translation-guide/"><span data-lang="ja">Unreal Engineガイド</span></a></li>
+    <li><a href="/ja/godot-translation-guide/"><span data-lang="ja">Godot ガイド</span></a></li>
+    <li><a href="/ja/gamemaker-translation-guide/"><span data-lang="ja">GameMaker ガイド</span></a></li>
+    <li><a href="/ja/twine-translation-guide/"><span data-lang="ja">Twine ガイド</span></a></li>
+    <li><a href="/ja/game-video-audio-subtitle-guide/"><span data-lang="ja">ゲーム字幕（Whisper）</span></a></li>
+    <li><a href="/ja/live-ocr-image-studio-guide/"><span data-lang="ja">ライブOCRと画像スタジオ</span></a></li>
+    <li><a href="/ja/save-editor-guide/"><span data-lang="ja">セーブエディターとツール</span></a></li>
+    <li><a href="/ja/store/"><span data-lang="ja">料金</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ja">利用規約</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ja">プライバシーポリシー</span></a></li>
+    <li><a href="/ja/refund-policy/"><span data-lang="ja">返金ポリシー</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ja">閉じる</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

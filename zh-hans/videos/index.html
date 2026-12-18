@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频教程 — Lexi Game Translator 大师课</title>
+<meta name="description" content="观看官方 @Lexiapps YouTube 实战演示：覆盖 18 种 PC 游戏引擎、AI 与 Ollama 配置、Unity/Unreal 自动引导、实时 OCR、图片工作室与 Steam Deck。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/videos/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/videos/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/videos/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/videos/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/videos/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/videos/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/videos/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/videos/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/videos/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/videos/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/videos/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="视频教程 — Lexi Game Translator 大师课">
+<meta property="og:description" content="观看官方 @Lexiapps YouTube 实战演示：覆盖 18 种 PC 游戏引擎、AI 与 Ollama 配置、Unity/Unreal 自动引导、实时 OCR、图片工作室与 Steam Deck。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/videos/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 应用界面：已翻译游戏的概览">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="视频教程 — Lexi Game Translator 大师课">
+<meta name="twitter:description" content="观看官方 @Lexiapps YouTube 实战演示：覆盖 18 种 PC 游戏引擎、AI 与 Ollama 配置、Unity/Unreal 自动引导、实时 OCR、图片工作室与 Steam Deck。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "name": "Lexi Game Translator 官方视频教程中心",
+      "description": "按主题整理的官方 @Lexiapps YouTube 实战教程：新手入门、全部 5 种翻译服务、质量控制与术语表、Unity、Unreal Engine、HTML/Twine、7 种独立引擎、实时屏幕 OCR、图片工作室、存档编辑器、Whisper 字幕、JoiPlay 与 Steam Deck。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/videos/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/videos/",
+      "mainEntity": {
+        "@id": "https://lexiapps.dev/zh-hans/videos/#video-list"
+      },
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "视频教程",
+          "item": "https://lexiapps.dev/zh-hans/videos/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#video-list",
+      "name": "Lexi Game Translator 官方大师课系列",
+      "numberOfItems": 11,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep01"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep02"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep03"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep06"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep07"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep08"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep09"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep10"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 9,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep11"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 10,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep12"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "item": {
+            "@id": "https://lexiapps.dev/zh-hans/videos/#ep13"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep01",
+      "name": "零基础完整入门教程 — 18 种引擎与安全备份",
+      "description": "Lexi Game Translator 分步入门：干净安装、18 种引擎自动识别、试运行预览、锁定 SHA-256 备份、更新迁移、健康检查以及 Basic 与 Pro 对比。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep01.webp",
+      "embedUrl": "https://www.youtube.com/embed/rb6II-suVDg",
+      "uploadDate": "2026-12-09T06:57:00-08:00",
+      "duration": "PT3M23S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "安装与工作区概览",
+          "startOffset": 13,
+          "endOffset": 52,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=13s"
+        },
+        {
+          "@type": "Clip",
+          "name": "选择游戏与首次翻译运行",
+          "startOffset": 52,
+          "endOffset": 110,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=52s"
+        },
+        {
+          "@type": "Clip",
+          "name": "锁定 SHA-256 备份与还原",
+          "startOffset": 110,
+          "endOffset": 138,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=110s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Basic 与 Lexi Pro 概览",
+          "startOffset": 175,
+          "endOffset": 203,
+          "url": "https://www.youtube.com/watch?v=rb6II-suVDg&t=175s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep02",
+      "name": "5 大翻译服务全面对比：免费、离线 CPU、本地 Ollama、BYOK 与 Lexi AI",
+      "description": "对比 Google + Edge 免费机翻、免独显离线 CPU 版 MTranServer、本地 Ollama 与 LM Studio 模型、自带 API 密钥（BYOK）以及免密钥 Lexi AI 云端用量包。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep02.webp",
+      "embedUrl": "https://www.youtube.com/embed/YcxRXS6ruF4",
+      "uploadDate": "2026-12-09T06:58:27-08:00",
+      "duration": "PT3M55S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "免费 Google 与 Edge 网页机器翻译",
+          "startOffset": 28,
+          "endOffset": 50,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=28s"
+        },
+        {
+          "@type": "Clip",
+          "name": "离线 CPU 版 MTranServer 配置",
+          "startOffset": 50,
+          "endOffset": 76,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=50s"
+        },
+        {
+          "@type": "Clip",
+          "name": "本地 Ollama 15 款模型清单",
+          "startOffset": 76,
+          "endOffset": 116,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=76s"
+        },
+        {
+          "@type": "Clip",
+          "name": "自带 API 密钥（BYOK）",
+          "startOffset": 116,
+          "endOffset": 170,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=116s"
+        },
+        {
+          "@type": "Clip",
+          "name": "免密钥 Lexi AI 云端用量包",
+          "startOffset": 170,
+          "endOffset": 198,
+          "url": "https://www.youtube.com/watch?v=YcxRXS6ruF4&t=170s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep03",
+      "name": "质量检查、逐行编辑器、术语表、VNDB、模糊 TM 与团队导出",
+      "description": "利用自动标签检查、实时文本框溢出计量、质量精修器、受保护的角色名、无剧透 VNDB 元数据导入、模糊翻译记忆以及 CSV/Excel/PO 导出精修对白。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep03.webp",
+      "embedUrl": "https://www.youtube.com/embed/FBd2Nki2gCQ",
+      "uploadDate": "2026-12-09T06:59:38-08:00",
+      "duration": "PT3M21S",
+      "inLanguage": "zh-Hans"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep06",
+      "name": "Unity Mono、IL2CPP 与 Unity 6 — 自动引导、实时桥接、TMP 字体与贴图",
+      "description": "通过 BepInEx + XUnity.AutoTranslator 自动引导、打包资源预填、实时桥接、TextMeshPro 回退字体与贴图功能，自动翻译 Unity Mono、IL2CPP 与 Unity 6 游戏。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:00-08:00",
+      "duration": "PT3M48S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Mono 与 IL2CPP 检测",
+          "startOffset": 17,
+          "endOffset": 44,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=17s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Unity 自动引导与实时桥接",
+          "startOffset": 44,
+          "endOffset": 125,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=44s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TextMeshPro 回退字体",
+          "startOffset": 125,
+          "endOffset": 161,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s"
+        },
+        {
+          "@type": "Clip",
+          "name": "贴图发现与干净卸载",
+          "startOffset": 161,
+          "endOffset": 228,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=161s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep07",
+      "name": "Unreal Engine 4 与 5 — Pak、Oodle、IoStore、UE4SS 实时桥接与字体",
+      "description": "使用 .locres 提取、独立 ~mods 补丁、Oodle/IoStore 处理、UE4SS 实时桥接与自动字体回退配置来翻译 Unreal Engine 4 与 5 游戏。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep07.webp",
+      "embedUrl": "https://www.youtube.com/embed/JTtM_07ayRU",
+      "uploadDate": "2026-12-09T07:10:00-08:00",
+      "duration": "PT4M9S",
+      "inLanguage": "zh-Hans"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep08",
+      "name": "HTML 与 Twine 游戏 — SugarCube 与 Harlowe 宏保护、UTF-8 与存档编辑器",
+      "description": "安全翻译独立 HTML 与 Twine 游戏（SugarCube 与 Harlowe），完整保留宏指令、变量与样式，并支持 UTF-8 修复与 SugarCube 存档编辑。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep08.webp",
+      "embedUrl": "https://www.youtube.com/embed/Ty1ad3rPXOE",
+      "uploadDate": "2026-12-09T07:11:49-08:00",
+      "duration": "PT2M55S",
+      "inLanguage": "zh-Hans"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep09",
+      "name": "另外 7 种独立游戏引擎 — Godot 3/4、Tyrano、KiriKiri、WOLF RPG、GameMaker、SRPG 与 QSP",
+      "description": "带章节导航的一站式演练，涵盖 Godot 3 与 4、TyranoBuilder、KiriKiri、WOLF RPG Editor、GameMaker、SRPG Studio 与 QSP。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep09.webp",
+      "embedUrl": "https://www.youtube.com/embed/SCcB0KDtt2I",
+      "uploadDate": "2026-12-09T07:13:14-08:00",
+      "duration": "PT4M37S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Godot 3 与 4（.pck 与 override.cfg）",
+          "startOffset": 24,
+          "endOffset": 68,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=24s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TyranoBuilder 与 TyranoScript",
+          "startOffset": 68,
+          "endOffset": 98,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=68s"
+        },
+        {
+          "@type": "Clip",
+          "name": "KiriKiri / KAG3（.ks 与 .xp3）",
+          "startOffset": 98,
+          "endOffset": 130,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=98s"
+        },
+        {
+          "@type": "Clip",
+          "name": "WOLF RPG Editor（Data.wolf）",
+          "startOffset": 130,
+          "endOffset": 157,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=130s"
+        },
+        {
+          "@type": "Clip",
+          "name": "GameMaker（data.win STRG）",
+          "startOffset": 157,
+          "endOffset": 185,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=157s"
+        },
+        {
+          "@type": "Clip",
+          "name": "SRPG Studio 与 QSP",
+          "startOffset": 185,
+          "endOffset": 250,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=185s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep10",
+      "name": "实时屏幕 OCR 深度教程 — Multi-ROI、RapidOCR、剪贴板桥接、Yomitan 与 Anki",
+      "description": "在 Windows 上使用只读透明实时屏幕 OCR 浮层、Multi-ROI 多采集区域、RapidOCR、剪贴板桥接与 Yomitan/Anki 学习工具翻译任意游戏窗口。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep10.webp",
+      "embedUrl": "https://www.youtube.com/embed/mDI4fysshnI",
+      "uploadDate": "2026-12-09T07:14:30-08:00",
+      "duration": "PT3M31S",
+      "inLanguage": "zh-Hans"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep11",
+      "name": "图片与菜单翻译工作室 — OCR 文本框、本地高清 LaMa 修复、预设与 Vision AI",
+      "description": "使用 OCR 文本框检测、本地高清 LaMa 背景清理、排版预设与批量导出，离线翻译游戏菜单、地图、路牌与插图中的文字。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep11.webp",
+      "embedUrl": "https://www.youtube.com/embed/ntEF3Rksvro",
+      "uploadDate": "2026-12-09T07:16:00-08:00",
+      "duration": "PT3M35S",
+      "inLanguage": "zh-Hans"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep12",
+      "name": "安全存档编辑器、存档对比、RPG Maker F10 试玩测试助手与离线 Whisper 字幕",
+      "description": "带 SHA-256 备份与存档对比的离线单人游戏存档查看与编辑、可逆 RPG Maker F10 试玩测试助手，以及使用本地 Whisper 离线生成过场动画字幕。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep12.webp",
+      "embedUrl": "https://www.youtube.com/embed/-1eikRepeJw",
+      "uploadDate": "2026-12-09T07:17:26-08:00",
+      "duration": "PT4M9S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "安全存档编辑器与存档对比",
+          "startOffset": 14,
+          "endOffset": 97,
+          "url": "https://www.youtube.com/watch?v=-1eikRepeJw&t=14s"
+        },
+        {
+          "@type": "Clip",
+          "name": "RPG Maker F10 试玩测试助手",
+          "startOffset": 97,
+          "endOffset": 152,
+          "url": "https://www.youtube.com/watch?v=-1eikRepeJw&t=97s"
+        },
+        {
+          "@type": "Clip",
+          "name": "离线 Whisper 过场与音频字幕",
+          "startOffset": 176,
+          "endOffset": 232,
+          "url": "https://www.youtube.com/watch?v=-1eikRepeJw&t=176s"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://lexiapps.dev/zh-hans/videos/#ep13",
+      "name": "Smart Patch 智能补丁、版本迁移器、批量队列、Android JoiPlay 与 Steam Deck",
+      "description": "导出便携式 Smart Patch .zip 补丁包、游戏更新后自动沿用译文、多游戏批量队列、通过局域网 Wi-Fi 二维码传输至 Android JoiPlay，以及在 Steam Deck / Linux 上畅玩。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep13.webp",
+      "embedUrl": "https://www.youtube.com/embed/w-jkfXq10rk",
+      "uploadDate": "2026-12-09T07:18:20-08:00",
+      "duration": "PT3M38S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "可分享 Smart Patch 与版本迁移器",
+          "startOffset": 12,
+          "endOffset": 92,
+          "url": "https://www.youtube.com/watch?v=w-jkfXq10rk&t=12s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Android JoiPlay 导出与 Wi-Fi 二维码传输",
+          "startOffset": 116,
+          "endOffset": 143,
+          "url": "https://www.youtube.com/watch?v=w-jkfXq10rk&t=116s"
+        },
+        {
+          "@type": "Clip",
+          "name": "Steam Deck 与 Linux Proton 工作流",
+          "startOffset": 143,
+          "endOffset": 190,
+          "url": "https://www.youtube.com/watch?v=w-jkfXq10rk&t=143s"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="主导航">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">应用</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/zh-hans/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="zh-hans">用你的语言玩 PC 游戏</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/zh-hans/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="zh-hans">在任何应用中用说话代替打字</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">指南</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux 指南</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#game-translator"><span data-lang="zh-hans">全部 25 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/zh-hans/windows-voice-typing-guide/"><span data-lang="zh-hans">Windows 语音输入</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/translate-anywhere-windows-guide/"><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/voice-dictation-comparison/"><span data-lang="zh-hans">语音输入工具对比</span></a>
+              <span class="gcard__sub"><span data-lang="zh-hans">帮助</span></span>
+              <a class="dd__item gcard__a" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a>
+              <a class="dd__item gcard__a is-on" href="/zh-hans/videos/" aria-current="page"><span data-lang="zh-hans">视频教程</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#dictate"><span data-lang="zh-hans">全部 3 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">社区</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="zh-hans">社区</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="zh-hans">主题色</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="语言"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">中文</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/videos/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/videos/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/videos/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/videos/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/videos/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/videos/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/videos/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/videos/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/videos/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="zh-hans">Lexi，本站吉祥物</span></span>
+    <span data-msg="kose-close"><span data-lang="zh-hans">隐藏 Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="zh-hans">显示 Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="zh-hans">Lexi 控制</span></span>
+    <span data-msg="kose-smaller"><span data-lang="zh-hans">缩小 Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="zh-hans">放大 Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="zh-hans">让 Lexi 回到角落</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="zh-hans">开启 Lexi 的语音</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="zh-hans">静音 Lexi 的语音</span></span>
+    <span data-msg="kose-volume"><span data-lang="zh-hans">Lexi 语音音量</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="zh-hans">点击查看提示。拖动她或用方向键移动她。</span></span>
+    <span data-msg="kose-dl"><span data-lang="zh-hans">你的下载已开始！</span></span>
+    <span data-msg="kose-lost"><span data-lang="zh-hans">这个页面好像走丢了！我们回<a href="/zh-hans/">首页</a>吧。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="zh-hans">你好！我是 Lexi。想用你自己的语言玩任何 PC 游戏吗？</span></span>
+    <span data-msg="kose-hi"><span data-lang="zh-hans">你好！我是 Lexi。点我看一条小提示。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="zh-hans">Lexi Game Translator Basic 永久免费，无需注册账号。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="zh-hans">关注我们，抢先看新视频和更新动态！</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="zh-hans">安装时 Windows 弹出了警告？<a href="/zh-hans/install-help/">安装帮助</a>页面会告诉你该怎么做。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="zh-hans">所有指南都在顶部菜单的“指南”里。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="zh-hans">想清静一下？点我旁边的 ✕ 按钮就能把我隐藏。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="zh-hans">你可以把我拖到屏幕上的任何位置。我旁边的按钮可以调整我的大小。</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">视频教程</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">官方 <span lang="en">@Lexiapps</span> <span>/</span> 视频教程中心</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">Lexi Game Translator 视频教程<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans">观看 <a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">@Lexiapps</a> 官方分步实战演练，涵盖全部 18 种 PC 游戏引擎、免费与本地 AI 翻译服务、质量控制、Unity 与 Unreal 自动引导、实时屏幕 OCR、图片工作室、离线 Whisper 字幕以及 Steam Deck / JoiPlay。所有内嵌视频均通过 <code>youtube-nocookie.com</code> 实现隐私优先的点击播放。</p>
+          <nav class="g-toc" aria-label="视频分类">
+            <a href="#featured"><span data-lang="zh-hans">新手起步</span></a>
+            <a href="#services-qa"><span data-lang="zh-hans">AI 与质量控制</span></a>
+            <a href="#engines"><span data-lang="zh-hans">游戏引擎</span></a>
+            <a href="#studio-portable"><span data-lang="zh-hans">工作室与便携游玩</span></a>
+          </nav>
+        </header>
+
+        <!-- FEATURED_VIDEO_SLOT: Swap this single block when Long #01 flagship walkthrough publishes -->
+        <section class="g-block" id="featured" aria-labelledby="featured-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="zh-hans">精选教程 &middot; 新手起步</span></p>
+          <h2 id="featured-h"><span data-lang="zh-hans">零基础完整入门教程（18 种引擎与安全备份）</span></h2>
+          <figure class="g-video-fig" data-guide-video="1">
+            <div class="yt-wrap">
+              <div class="yt-facade" data-yt-id="rb6II-suVDg">
+                <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 01 集：新手完整入门指南 — 18 款引擎与安全备份">
+                  <img class="yt-facade__img" src="/img/guides/yt-ep01.webp" width="1280" height="720" decoding="async" alt="Lexi Game Translator 教程第 01 集视频封面 — 新手完整入门指南 — 18 款引擎与安全备份">
+                  <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                </button>
+              </div>
+            </div>
+            <figcaption>
+              <span class="g-video-badge"><span data-lang="zh-hans">第 01 集 &middot; 3:23</span></span>
+              <span><span data-lang="zh-hans">安装流程、18 种引擎自动识别、试运行预览、锁定 SHA-256 备份以及 Basic 与 Pro 对比。</span></span>
+              <span class="yt-meta-links">
+                <a class="yt-ext-link" href="/zh-hans/lexi-game-translator/"><span data-lang="zh-hans">应用概览 &rarr;</span></a>
+                <a class="yt-ext-link" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助 &rarr;</span></a>
+                <a class="yt-ext-link" href="https://youtu.be/rb6II-suVDg" target="_blank" rel="noopener"><span data-lang="zh-hans">在 YouTube 观看 &rarr;</span></a>
+              </span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Category 1: Translation Services, AI & Quality Control -->
+        <section class="g-block" id="services-qa" aria-labelledby="services-qa-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="zh-hans">分类 01 &middot; 翻译引擎与质量控制</span></p>
+          <h2 id="services-qa-h"><span data-lang="zh-hans">全部 5 种翻译服务、Ollama、术语表与质检</span></h2>
+          <div class="g-video-grid">
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="YcxRXS6ruF4">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 02 集：5 大翻译服务全面对比：免费、离线 CPU、本地 Ollama、BYOK 与 Lexi AI">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep02.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 02 集视频封面 — 5 大翻译服务全面对比：免费、离线 CPU、本地 Ollama、BYOK 与 Lexi AI">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 02 集 &middot; 3:55</span></span>
+                <span><span data-lang="zh-hans">5 种翻译服务全面对比：免费机翻、离线 CPU、本地 Ollama、BYOK 与 Lexi AI</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/ai-ollama-setup-guide/"><span data-lang="zh-hans">AI 与 Ollama 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/YcxRXS6ruF4" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="FBd2Nki2gCQ">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 03 集：质量检查、逐行编辑器、术语表、VNDB、模糊 TM 与团队导出">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep03.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 03 集视频封面 — 质量检查、逐行编辑器、术语表、VNDB、模糊 TM 与团队导出">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 03 集 &middot; 3:21</span></span>
+                <span><span data-lang="zh-hans">质量控制、逐行编辑器、术语表、VNDB、模糊翻译记忆与团队导出</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/translate-japanese-games-to-english/"><span data-lang="zh-hans">质检与日文指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/FBd2Nki2gCQ" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- Category 2: Game Engine Deep Dives -->
+        <section class="g-block" id="engines" aria-labelledby="engines-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="zh-hans">分类 02 &middot; 游戏引擎</span></p>
+          <h2 id="engines-h"><span data-lang="zh-hans">Unity、Unreal Engine、Twine 与独立引擎深度解析</span></h2>
+          <div class="g-video-grid">
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="Pglot52cb9c">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 06 集：Unity Mono、IL2CPP 与 Unity 6 — 自动引导、实时桥接、TMP 字体与贴图">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 06 集视频封面 — Unity Mono、IL2CPP 与 Unity 6 — 自动引导、实时桥接、TMP 字体与贴图">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 06 集 &middot; 3:48</span></span>
+                <span><span data-lang="zh-hans">Unity Mono、IL2CPP 与 Unity 6 — 自动引导、实时桥接、TMP 字体与贴图</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/unity-tmp-font-guide/"><span data-lang="zh-hans">TMP 字体指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="JTtM_07ayRU">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 07 集：Unreal Engine 4 与 5 — Pak、Oodle、IoStore、UE4SS 实时桥接与字体">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep07.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 07 集视频封面 — Unreal Engine 4 与 5 — Pak、Oodle、IoStore、UE4SS 实时桥接与字体">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 07 集 &middot; 4:09</span></span>
+                <span><span data-lang="zh-hans">Unreal Engine 4 与 5 — Pak、Oodle、IoStore、UE4SS 实时桥接与字体</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/JTtM_07ayRU" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="Ty1ad3rPXOE">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 08 集：HTML 与 Twine 游戏 — SugarCube 与 Harlowe 宏保护、UTF-8 与存档编辑器">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep08.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 08 集视频封面 — HTML 与 Twine 游戏 — SugarCube 与 Harlowe 宏保护、UTF-8 与存档编辑器">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 08 集 &middot; 2:55</span></span>
+                <span><span data-lang="zh-hans">HTML 与 Twine 游戏 — SugarCube 与 Harlowe 宏防护、UTF-8 与存档编辑器</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/twine-translation-guide/"><span data-lang="zh-hans">Twine 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/Ty1ad3rPXOE" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="SCcB0KDtt2I">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 09 集：另外 7 款独立引擎 — Godot 3/4、Tyrano、KiriKiri、WOLF RPG、GameMaker、SRPG 与 QSP">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep09.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 09 集视频封面 — 另外 7 款独立引擎 — Godot 3/4、Tyrano、KiriKiri、WOLF RPG、GameMaker、SRPG 与 QSP">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 09 集 &middot; 4:37</span></span>
+                <span><span data-lang="zh-hans">另外 7 种独立游戏引擎 — Godot 3/4、Tyrano、KiriKiri、WOLF RPG、GameMaker、SRPG 与 QSP</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/supported-engines/"><span data-lang="zh-hans">全部 18 种引擎 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/qsp-translation-guide/"><span data-lang="zh-hans">QSP 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/srpg-studio-translation-guide/"><span data-lang="zh-hans">SRPG 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/SCcB0KDtt2I" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+          <aside class="g-note" style="margin-top:22px;" aria-labelledby="written-engines-h">
+            <h2 id="written-engines-h"><span data-lang="zh-hans">在找 Ren'Py 或 RPG Maker 的教程？</span></h2>
+            <p data-lang="zh-hans">请阅读我们的完整图文指南：<a href="/zh-hans/renpy-translation-guide/">Ren'Py（RPA 与 RPYC）</a> 和 <a href="/zh-hans/rpg-maker-translation-guide/">RPG Maker（2000 至 MZ）</a>，或在<a href="/zh-hans/supported-engines/">支持的引擎</a>页浏览全部引擎文档。</p>
+          </aside>
+        </section>
+
+        <!-- Category 3: Studio Tools, Subtitles & Portable Play -->
+        <section class="g-block" id="studio-portable" aria-labelledby="studio-portable-h">
+          <p class="g-subhead" style="margin-top:0;"><span data-lang="zh-hans">分类 03 &middot; 工作室工具与便携游玩</span></p>
+          <h2 id="studio-portable-h"><span data-lang="zh-hans">实时 OCR、图片工作室、存档编辑器、Whisper 与 Steam Deck</span></h2>
+          <div class="g-video-grid">
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="mDI4fysshnI">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 10 集：实时屏幕 OCR 教程 — Multi-ROI、RapidOCR、剪贴板、Yomitan 与 Anki">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep10.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 10 集视频封面 — 实时屏幕 OCR 教程 — Multi-ROI、RapidOCR、剪贴板、Yomitan 与 Anki">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 10 集 &middot; 3:31</span></span>
+                <span><span data-lang="zh-hans">实时屏幕 OCR 深度教程 — Multi-ROI、RapidOCR、剪贴板桥接、Yomitan 与 Anki</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">实时 OCR 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/mDI4fysshnI" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="ntEF3Rksvro">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 教程第 11 集：图片与菜单工作室 — OCR 文本框、HD LaMa 擦除、预设与 Vision AI">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep11.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 教程第 11 集视频封面 — 图片与菜单工作室 — OCR 文本框、HD LaMa 擦除、预设与 Vision AI">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 11 集 &middot; 3:35</span></span>
+                <span><span data-lang="zh-hans">图片与菜单工作室 — OCR 文本框、HD LaMa 擦除、预设与 Vision AI</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">图片工作室指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/ntEF3Rksvro" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="-1eikRepeJw">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 大师课第 12 集：安全存档编辑器、存档对比、RPG Maker F10 试玩测试助手与离线 Whisper 字幕">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep12.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 大师课第 12 集视频缩略图 — 安全存档编辑器、存档对比、RPG Maker F10 试玩测试助手与离线 Whisper 字幕">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 12 集 &middot; 4:09</span></span>
+                <span><span data-lang="zh-hans">安全存档编辑器、存档对比、RPG Maker F10 试玩测试助手与离线 Whisper 字幕</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/save-editor-guide/"><span data-lang="zh-hans">存档编辑器 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/game-video-audio-subtitle-guide/"><span data-lang="zh-hans">Whisper 指南 &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/rpg-maker-playtest-helper-guide/"><span data-lang="zh-hans">F10 助手 &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/-1eikRepeJw" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="g-video-fig" data-guide-video="1">
+              <div class="yt-wrap">
+                <div class="yt-facade" data-yt-id="w-jkfXq10rk">
+                  <button type="button" class="yt-facade__btn" aria-label="播放 YouTube 大师课第 13 集：Smart Patch、版本迁移器、批量队列、Android JoiPlay 与 Steam Deck">
+                    <img class="yt-facade__img" src="/img/guides/yt-ep13.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 大师课第 13 集视频缩略图 — Smart Patch、版本迁移器、批量队列、Android JoiPlay 与 Steam Deck">
+                    <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="g-video-badge"><span data-lang="zh-hans">第 13 集 &middot; 3:38</span></span>
+                <span><span data-lang="zh-hans">Smart Patch 智能补丁、版本迁移器、批量队列、Android JoiPlay 与 Steam Deck</span></span>
+                <span class="yt-meta-links">
+                  <a class="yt-ext-link" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck &rarr;</span></a>
+                  <a class="yt-ext-link" href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay &rarr;</span></a>
+                  <a class="yt-ext-link" href="https://youtu.be/w-jkfXq10rk" target="_blank" rel="noopener"><span data-lang="zh-hans">YouTube &rarr;</span></a>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro 与云端翻译用量包">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="zh-hans">Lexi Pro 与云端翻译用量包</span></span>
+            <p class="guide-store-cta__h"><span data-lang="zh-hans">零 API 配置，翻译更快更省心</span></p>
+            <p class="guide-store-cta__p"><span data-lang="zh-hans">Lexi Basic 永久免费。升级 Pro 终身版（首发价 $19.99，常规价 $40，附赠 +10,000 奖励点数）即可解锁 AI Studio、实时 OCR、图片工作室与离线 Whisper；也可按需选购 $4.99 起的免密钥云端翻译用量包 — 均享我们的 <a href="/zh-hans/refund-policy/">14 天退款政策</a>。</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/zh-hans/store/#pro"><span data-lang="zh-hans">对比 Basic 与 Pro</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/zh-hans/store/#credits"><span data-lang="zh-hans">云端用量包（$4.99 起）</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数计费说明</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="zh-hans">在 YouTube 关注 <span lang="en">@Lexiapps</span> 并免费体验 Lexi<em>。</em></span></h2>
+            <p data-lang="zh-hans">免费下载适用于 Windows 10/11 与 Linux / Steam Deck（Beta）的 Lexi Game Translator™，或配合这些视频浏览全部图文分步指南。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/zh-hans/download/">
+                <span data-lang="zh-hans">下载 Lexi Game Translator</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener">
+                <span data-lang="zh-hans">打开 @Lexiapps YouTube 频道</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+              <a class="more" href="/zh-hans/guides/">
+                <span data-lang="zh-hans">浏览全部图文指南</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a></li>
+    <li><a href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal Engine 指南</span></a></li>
+    <li><a href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a></li>
+    <li><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">支持的引擎</span></a></li>
+    <li><a href="/zh-hans/ai-ollama-setup-guide/"><span data-lang="zh-hans">AI 与 Ollama 指南</span></a></li>
+    <li><a href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数指南</span></a></li>
+    <li><a href="/zh-hans/guides/"><span data-lang="zh-hans">全部指南</span></a></li>
+    <li><a href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="zh-hans">服务条款</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/refund-policy/"><span data-lang="zh-hans">退款政策</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

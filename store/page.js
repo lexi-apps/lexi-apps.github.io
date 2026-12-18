@@ -1,5 +1,5 @@
 // Lexi Store (/store/) — live hosted checkout redirect via api.lexiapps.dev (Whop MoR).
-import { setupDropdowns, setupMenu, setupShowAll } from '/dropdowns.js';
+import { setupDropdowns, setupMenu, setupShowAll, getAttribution } from '/dropdowns.js';
 
 setupMenu();
 setupDropdowns();
@@ -189,12 +189,22 @@ function setupLiveCheckout() {
     };
 
     try {
+      let attr = null;
+      try {
+        attr = typeof getAttribution === 'function' ? getAttribution() : null;
+      } catch (e) {
+        attr = null;
+      }
+      const payload = { sku: cfg.sku, lang: currentLangCode() };
+      if (attr && attr.utm && attr.utm.source) payload.utm = attr.utm;
+      if (attr && attr.landing_path) payload.landing_path = attr.landing_path;
+
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? window.setTimeout(() => controller.abort(), 16000) : 0;
       const res = await fetch(API_BASE + '/v1/checkout/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sku: cfg.sku, lang: currentLangCode() }),
+        body: JSON.stringify(payload),
         ...(controller ? { signal: controller.signal } : {}),
       });
       if (timer) window.clearTimeout(timer);
@@ -258,4 +268,153 @@ function setupLiveCheckout() {
   });
 }
 
+function setupCalculator() {
+  const root = document.getElementById('calculator');
+  if (!root) return;
+
+  const slider = document.getElementById('calc-lines');
+  const linesVal = document.getElementById('calc-lines-val');
+  const creditsVal = document.getElementById('calc-credits-val');
+  const recName = document.getElementById('calc-rec-name');
+  const recNote = document.getElementById('calc-rec-note');
+  const packCta = document.getElementById('calc-pack-cta');
+  const bonusMsg = document.getElementById('calc-bonus-msg');
+  const netWrap = document.getElementById('calc-net-wrap');
+  const netVal = document.getElementById('calc-net-val');
+  const presetBtns = Array.from(root.querySelectorAll('[data-calc-preset]'));
+  const tierBtns = Array.from(root.querySelectorAll('[data-calc-tier]'));
+  const scaleSpans = Array.from(root.querySelectorAll('.calc__scale span'));
+  const packCards = Array.from(document.querySelectorAll('[data-pack-card]'));
+
+  const PRO_BONUS = 10000;
+  const SCALE_TICKS = [1000, 50000, 100000, 150000];
+  let lines = slider ? Number(slider.value) || 25000 : 25000;
+  let tier = 'fast';
+
+  const formatCount = (n) => {
+    try {
+      return new Intl.NumberFormat(document.documentElement.lang || 'en').format(n);
+    } catch (e) {
+      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+  };
+
+  const render = () => {
+    const rate = tier === 'quality' ? 2 : 1;
+    const credits = lines * rate;
+
+    if (slider && Number(slider.value) !== lines) slider.value = String(lines);
+    if (linesVal) linesVal.textContent = formatCount(lines);
+    if (creditsVal) creditsVal.textContent = formatCount(credits);
+
+    let planKey = 'credits-starter';
+    let recMsg = 'calc-rec-starter';
+    let ctaMsg = 'calc-cta-starter';
+    let noteMsg = 'calc-note-single';
+
+    if (credits <= 25000) {
+      planKey = 'credits-starter';
+      recMsg = 'calc-rec-starter';
+      ctaMsg = 'calc-cta-starter';
+      noteMsg = credits <= PRO_BONUS ? 'calc-note-bonus-fit' : 'calc-note-single';
+    } else if (credits <= 65000) {
+      planKey = 'credits-popular';
+      recMsg = 'calc-rec-popular';
+      ctaMsg = 'calc-cta-popular';
+      noteMsg = 'calc-note-single';
+    } else if (credits <= 150000) {
+      planKey = 'credits-studio';
+      recMsg = 'calc-rec-studio';
+      ctaMsg = 'calc-cta-studio';
+      noteMsg = 'calc-note-single';
+    } else {
+      planKey = 'credits-studio';
+      recMsg = 'calc-rec-studio-multi';
+      ctaMsg = 'calc-cta-studio';
+      noteMsg = 'calc-note-multi';
+    }
+
+    setLocalizedContent(recName, recMsg);
+    setLocalizedContent(recNote, noteMsg);
+
+    if (packCta && !packCta.disabled) {
+      packCta.setAttribute('data-checkout-plan', planKey);
+      const labelEl = packCta.querySelector('.calc__cta-label');
+      if (labelEl) setLocalizedContent(labelEl, ctaMsg);
+    }
+
+    if (credits <= PRO_BONUS) {
+      setLocalizedContent(bonusMsg, 'calc-bonus-covered');
+      if (netWrap) netWrap.hidden = true;
+    } else {
+      setLocalizedContent(bonusMsg, 'calc-bonus-reduces');
+      if (netWrap) netWrap.hidden = false;
+      if (netVal) netVal.textContent = formatCount(credits - PRO_BONUS);
+    }
+
+    presetBtns.forEach((btn) => {
+      const val = Number(btn.getAttribute('data-calc-preset'));
+      const numEl = btn.querySelector('b');
+      if (numEl && Number.isFinite(val)) numEl.textContent = formatCount(val);
+      const active = val === lines;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    scaleSpans.forEach((sp, idx) => {
+      if (idx < SCALE_TICKS.length) sp.textContent = formatCount(SCALE_TICKS[idx]);
+    });
+
+    tierBtns.forEach((btn) => {
+      const active = btn.getAttribute('data-calc-tier') === tier;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    packCards.forEach((card) => {
+      card.classList.toggle('is-recommended', card.getAttribute('data-pack-card') === planKey);
+    });
+  };
+
+  if (slider) {
+    slider.addEventListener('input', () => {
+      const raw = Number(slider.value);
+      if (Number.isFinite(raw)) {
+        lines = Math.min(150000, Math.max(1000, Math.round(raw / 1000) * 1000));
+        render();
+      }
+    });
+  }
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.getAttribute('data-calc-preset'));
+      if (Number.isFinite(val)) {
+        lines = val;
+        render();
+      }
+    });
+  });
+
+  tierBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-calc-tier');
+      if (next === 'fast' || next === 'quality') {
+        tier = next;
+        render();
+      }
+    });
+  });
+
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(render).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    });
+  }
+
+  render();
+}
+
+setupCalculator();
 setupLiveCheckout();

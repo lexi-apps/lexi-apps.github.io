@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>修复 Unity TextMeshPro 方框乱码（□□□）与缺字问题</title>
+<meta name="description" content="使用 XUnity TMP 回退字体配置，解决 Unity Mono 与 IL2CPP 游戏中的方框（□□□）及土耳其语、西里尔文、波兰语、越南语或中日韩缺字问题。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="修复 Unity TextMeshPro 方框乱码（□□□）与缺字问题">
+<meta property="og:description" content="使用 XUnity TMP 回退字体配置，解决 Unity Mono 与 IL2CPP 游戏中的方框（□□□）及土耳其语、西里尔文、波兰语、越南语或中日韩缺字问题。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/unity-tmp-font-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator 应用界面：已翻译游戏的概览">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="修复 Unity TextMeshPro 方框乱码（□□□）与缺字问题">
+<meta name="twitter:description" content="使用 XUnity TMP 回退字体配置，解决 Unity Mono 与 IL2CPP 游戏中的方框（□□□）及土耳其语、西里尔文、波兰语、越南语或中日韩缺字问题。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "修复 Unity TextMeshPro 方框（□□□）、缺失变音符号与回退字体配置",
+      "description": "使用 XUnity.AutoTranslator 与 Lexi Game Translator 内置 TextMeshPro 字体助手，分步解决 Unity Mono 与 IL2CPP 游戏中的方框（□□□）以及土耳其语、西里尔文、波兰语、越南语和中日韩缺字问题。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/unity-tmp-font-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/unity-tmp-font-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Unity 游戏汉化教程",
+          "item": "https://lexiapps.dev/zh-hans/unity-translation-guide/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Unity TextMeshPro 字体指南",
+          "item": "https://lexiapps.dev/zh-hans/unity-tmp-font-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Unity TextMeshPro（TMP）回退字体实战演练 — 第 06 集",
+      "description": "从 02:05 开始的视频演示，展示 Lexi Game Translator 中的 Unity TextMeshPro 回退字体检测、Mono 与 IL2CPP 处理以及 AutoTranslatorConfig.ini 配置。",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:00-08:00",
+      "duration": "PT3M48S",
+      "inLanguage": "zh-Hans",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "TextMeshPro 回退字体与 INI 配置",
+          "startOffset": 125,
+          "endOffset": 161,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "为什么翻译后的 Unity 游戏会显示空方框（□□□），而不是土耳其语、波兰语、西里尔文、越南语或中日韩字符？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TextMeshPro（TMP）使用开发者预先烘焙的静态有向距离场（SDF）字体图集。如果原版游戏只烘焙了英文 ASCII 或日文字形，那么图集中缺失的拉丁变音字母、西里尔文、越南语或中日韩字符都会渲染为空方框（□□□），直到你配置好 TMP 回退字体为止。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我可以在免费的 Lexi Basic 中修复 Unity TextMeshPro 方框吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。Lexi Basic 在 TextMeshPro 字体助手中提供两项免费工具：1 键 Windows 系统字体配置（按目标语言自动匹配 Segoe UI、Yu Gothic UI、Malgun Gothic、Microsoft YaHei UI 或 Leelawadee UI — 最适合 Unity 2021+ Mono），以及免费本地字体选择器，可加载磁盘上任意 .sdf、.bundle、.ttf 或 .otf 文件，并自动对 AutoTranslatorConfig.ini 进行 SHA-256 备份。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Pro 的 1 键 Noto Sans TMP 字体包有什么额外优势？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Pro 会自动读取游戏的 Unity 引擎代际，选择对应的分区包（u2018 对应 2017–2018、u2019 对应 2019、u2020_2022 对应 2020–2023、u6000 对应 Unity 6），下载经 SHA-256 校验的开放许可 Noto Sans（SIL OFL 1.1）字体包并缓存到本地供后续游戏离线复用，再安全安装到 BepInEx/font/ 并更新 AutoTranslatorConfig.ini。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 Windows 系统字体在我的 IL2CPP 或旧版 Unity 游戏上没有生效？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IL2CPP 构建常在编译时裁剪掉 TextMeshPro 的动态系统字体创建 API，而 2021 之前的旧版 Unity 也缺乏可靠的动态系统字体回退支持。Lexi 会自动识别 IL2CPP 与 2021 之前的 Unity 并给出提示，方便你改用与引擎匹配的预编译 .bundle / .sdf 回退字体资源。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我应该使用 FallbackFontTextMeshPro 还是 OverrideFontTextMeshPro？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "优先使用 FallbackFontTextMeshPro。回退模式会为游戏原本支持的字母与数字保留原版风格化字体，仅用回退字体渲染缺失字形。只有当原版字体的着色器或行高参数仍导致译文裁切或冲突时，才改用 OverrideFontTextMeshPro。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么 Lexi 会拦截 arialuni / Arial Unicode MS 字体文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Arial Unicode MS（arialuni）是受版权保护的专有字体，依法不得在社区或商业分发包中再分发。Lexi 在 Basic 与 Pro 中均会拦截专有的 arialuni 文件名，严格采用操作系统自带字体或 Noto Sans（SIL OFL 1.1）等开放许可字体。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如果看到的是 Ã§ 或 ÅŸ 之类的乱码而不是方框怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "看到乱码（字符错码）说明翻译文本文件保存为了非 UTF-8 编码，而非字体缺少字形。请在 Lexi 的“实时翻译桥接”面板中运行“检查（Inspect）”，即可检测编码问题并在自动备份后安全转换为 UTF-8。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="主导航">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">应用</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/zh-hans/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="zh-hans">用你的语言玩 PC 游戏</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/zh-hans/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="zh-hans">在任何应用中用说话代替打字</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">指南</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux 指南</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#game-translator"><span data-lang="zh-hans">全部 25 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/zh-hans/windows-voice-typing-guide/"><span data-lang="zh-hans">Windows 语音输入</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/translate-anywhere-windows-guide/"><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/voice-dictation-comparison/"><span data-lang="zh-hans">语音输入工具对比</span></a>
+              <span class="gcard__sub"><span data-lang="zh-hans">帮助</span></span>
+              <a class="dd__item gcard__a" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/videos/"><span data-lang="zh-hans">视频教程</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#dictate"><span data-lang="zh-hans">全部 3 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">社区</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="zh-hans">社区</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="zh-hans">主题色</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="语言"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">中文</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/unity-tmp-font-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/unity-tmp-font-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/unity-tmp-font-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/unity-tmp-font-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/unity-tmp-font-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/unity-tmp-font-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/unity-tmp-font-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/unity-tmp-font-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/unity-tmp-font-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="zh-hans">Lexi，本站吉祥物</span></span>
+    <span data-msg="kose-close"><span data-lang="zh-hans">隐藏 Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="zh-hans">显示 Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="zh-hans">Lexi 控制</span></span>
+    <span data-msg="kose-smaller"><span data-lang="zh-hans">缩小 Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="zh-hans">放大 Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="zh-hans">让 Lexi 回到角落</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="zh-hans">开启 Lexi 的语音</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="zh-hans">静音 Lexi 的语音</span></span>
+    <span data-msg="kose-volume"><span data-lang="zh-hans">Lexi 语音音量</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="zh-hans">点击查看提示。拖动她或用方向键移动她。</span></span>
+    <span data-msg="kose-dl"><span data-lang="zh-hans">你的下载已开始！</span></span>
+    <span data-msg="kose-lost"><span data-lang="zh-hans">这个页面好像走丢了！我们回<a href="/zh-hans/">首页</a>吧。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="zh-hans">你好！我是 Lexi。想用你自己的语言玩任何 PC 游戏吗？</span></span>
+    <span data-msg="kose-hi"><span data-lang="zh-hans">你好！我是 Lexi。点我看一条小提示。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="zh-hans">Lexi Game Translator Basic 永久免费，无需注册账号。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="zh-hans">关注我们，抢先看新视频和更新动态！</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="zh-hans">安装时 Windows 弹出了警告？<a href="/zh-hans/install-help/">安装帮助</a>页面会告诉你该怎么做。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="zh-hans">所有指南都在顶部菜单的“指南”里。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="zh-hans">想清静一下？点我旁边的 ✕ 按钮就能把我隐藏。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="zh-hans">你可以把我拖到屏幕上的任何位置。我旁边的按钮可以调整我的大小。</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 游戏汉化教程</span></a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">Unity TextMeshPro 字体指南</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> Unity Mono 与 IL2CPP <span>/</span> TextMeshPro 字体</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">修复 Unity TextMeshPro 方框（□□□）与缺字问题<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans">翻译完 Unity 游戏后，屏幕却出现空方框（<code>□□□</code>），或者土耳其语、西里尔文、波兰语、越南语与中日韩文字消失？本指南将解释为何 <strong>TextMeshPro（TMP）</strong> 静态 SDF 字体图集会丢失新字形，并介绍 <strong>Lexi Game Translator™</strong> 内置的全部三种修复方案 &mdash; 免费 1 键 Windows 系统字体、免费本地 <code>.bundle</code> / <code>.sdf</code> / <code>.ttf</code> 字体文件，以及 Lexi Pro 的 1 键按引擎代际匹配的 <strong>Noto Sans（SIL OFL）</strong> 字体包。</p>
+          <aside class="g-note" style="margin-top:20px;" aria-labelledby="g-tldr-title">
+            <h2 id="g-tldr-title"><span data-lang="zh-hans">快速定位：你应该选哪种 Unity TMP 字体修复方案？</span></h2>
+            <p data-lang="zh-hans"><strong>Unity 2021+ Mono 游戏？</strong>优先尝试 Lexi Basic 免费的 <strong>1 键 Windows 系统字体</strong>（零下载，自动在 <code>FallbackFontTextMeshPro</code> 写入 <code>Segoe UI</code>、<code>Yu Gothic UI</code>、<code>Malgun Gothic</code> 或 <code>Microsoft YaHei UI</code>）。<strong>IL2CPP 或 2021 之前的 Unity？</strong>使用 Lexi Basic 免费的<strong>本地字体选择器</strong>导入与引擎代际匹配的预编译 <code>.bundle</code> / <code>.sdf</code>，或使用 <strong>Lexi Pro 的 1 键 Noto Sans（SIL OFL）字体包</strong>自动匹配游戏分区（<code>u2018</code>、<code>u2019</code>、<code>u2020_2022</code> 或 <code>u6000</code>）。插件完全没有加载？请查看 <a href="/zh-hans/bepinex-xunity-autotranslator-not-working/">BepInEx 与 XUnity 故障排查</a>。</p>
+          </aside>
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#why-boxes"><span data-lang="zh-hans">为何出现 □□□</span></a>
+            <a href="#compare-methods"><span data-lang="zh-hans">3 种方案对比</span></a>
+            <a href="#os-font"><span data-lang="zh-hans">Windows 系统字体</span></a>
+            <a href="#custom-font"><span data-lang="zh-hans">本地自定义字体</span></a>
+            <a href="#noto-pack"><span data-lang="zh-hans">Pro Noto Sans 字体包</span></a>
+            <a href="#ini-keys"><span data-lang="zh-hans">INI 参数</span></a>
+            <a href="#encoding"><span data-lang="zh-hans">故障排除</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="Pglot52cb9c" data-yt-start="125">
+              <button type="button" class="yt-facade__btn" aria-label="从 02:05 开始播放 YouTube 大师课第 06 集：Unity TextMeshPro（TMP）字体与实时桥接">
+                <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator 大师课第 06 集视频缩略图 — Unity Mono、IL2CPP 与 Unity 6 TMP 字体演练">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="zh-hans">第 06 集 &middot; 02:05 TMP 字体</span></span>
+            <span><span data-lang="zh-hans">Unity Mono、IL2CPP 与 Unity 6 实战演示（直接跳转至 TextMeshPro 回退字体配置环节）。</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c?t=125" target="_blank" rel="noopener"><span data-lang="zh-hans">在 YouTube 观看 &rarr;</span></a>
+              <a class="yt-ext-link" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">完整 Unity 指南 &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why empty boxes happen -->
+        <section class="g-block g-prose" id="why-boxes" aria-labelledby="why-boxes-h">
+          <h2 id="why-boxes-h"><span data-lang="zh-hans">为什么 Unity 会显示方框（□□□）或丢失变音符号</span></h2>
+          <p data-lang="zh-hans">Unity 游戏使用两套截然不同的文字渲染系统，它们处理缺失字符的方式完全不同：</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">TextMeshPro（TMP）&mdash; 静态 SDF 字体图集</span></h3>
+              <p data-lang="zh-hans">绝大多数现代 Unity 游戏使用 <strong>TextMeshPro</strong>。开发者打包游戏时，TMP 只会把预期用到的字符烘焙进静态有向距离场（SDF）纹理图集 &mdash; 常见情况是仅包含英文 ASCII 或仅包含日文。当你翻译为<strong>土耳其语</strong>（<code>ğ ş ı İ ö ü ç</code>）、<strong>波兰语</strong>（<code>ą ć ę ł ń ó ś ź ż</code>）、<strong>西里尔文</strong>（<code>Ж Щ Я</code>）、<strong>越南语</strong>（<code>ă â đ ê ô ơ ư</code>）或<strong>中日韩文字</strong>（<code>日本語 한국어 中文</code>）时，缺失字形就会显示为空方框（<code>□□□</code>）或直接消失。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="zh-hans">传统 Unity UI（<code>Text</code>）&mdash; <code>.ttf</code> / <code>.otf</code></span></h3>
+              <p data-lang="zh-hans">较老的 Unity 游戏与简洁 HUD 界面使用经典 Unity UI <code>Text</code> 组件，底层依赖标准的 TrueType 或 OpenType 字体（<code>.ttf</code> / <code>.otf</code>）。这类界面在 <code>AutoTranslatorConfig.ini</code> 中由 <code>OverrideFont</code> 控制，而非 <code>FallbackFontTextMeshPro</code>。</p>
+            </div>
+          </div>
+          <p style="margin-top:16px;" data-lang="zh-hans"><strong>重要排查：</strong>如果画面里出现的是 <code>Ã§</code>、<code>ÅŸ</code> 这类乱码符号而不是空方框 <code>□□□</code>，说明字体本身没问题 &mdash; 而是翻译文本文件存在非 UTF-8 编码错误。请查看下方的 <a href="#encoding">UTF-8 编码检查</a>。</p>
+        </section>
+
+        <!-- 2. Compare all 3 methods -->
+        <section class="g-block g-prose" id="compare-methods" aria-labelledby="compare-h">
+          <h2 id="compare-h"><span data-lang="zh-hans">Basic 与 Pro：3 种 Unity TMP 字体修复方案全面对比</span></h2>
+          <p data-lang="zh-hans">在 Lexi Game Translator 的<strong>实时翻译桥接</strong>面板中，内置的 <strong>TextMeshPro 字体助手</strong>会自动检测游戏的 Unity 引擎代际、Mono 与 IL2CPP 运行时、<code>BepInEx/font</code> 中已有字体以及当前生效的 INI 键，并提供三种清晰方案：</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Unity TextMeshPro 字体修复方法对比表" tabindex="0">
+            <table class="cmp-table" style="min-width:760px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">Lexi 中的方法</span></th>
+                  <th scope="col"><span data-lang="zh-hans">方案档位</span></th>
+                  <th scope="col"><span data-lang="zh-hans">Mono 与 IL2CPP 兼容性</span></th>
+                  <th scope="col"><span data-lang="zh-hans">写入的文件与 INI 键</span></th>
+                  <th scope="col"><span data-lang="zh-hans">最适用场景</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">1. 1 键 Windows 系统字体</span></th>
+                  <td><span data-lang="zh-hans"><strong>Basic（免费）</strong></span></td>
+                  <td><span data-lang="zh-hans">最适合 <strong>Unity 2021+ Mono</strong>（针对 IL2CPP 与 2021 之前构建如实提示限制）</span></td>
+                  <td><span data-lang="zh-hans">零字体下载；写入 <code>FallbackFontTextMeshPro</code>（可选覆盖模式）</span></td>
+                  <td><span data-lang="zh-hans">现代 Mono 游戏的免下载即时修复</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">2. 本地自定义字体选择器</span></th>
+                  <td><span data-lang="zh-hans"><strong>Basic（免费）</strong></span></td>
+                  <td><span data-lang="zh-hans"><strong>Mono 与 IL2CPP</strong>（使用与引擎匹配的预编译 <code>.bundle</code> / <code>.sdf</code> 时）</span></td>
+                  <td><span data-lang="zh-hans">将本地 <code>.sdf</code>、<code>.bundle</code>、<code>.ttf</code> 或 <code>.otf</code>（&le;64 MB）复制至 <code>BepInEx/font/</code> 并更新 INI</span></td>
+                  <td><span data-lang="zh-hans">自定义风格字体或自编译 Unity AssetBundle</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><span data-lang="zh-hans">3. 1 键开放许可 Noto Sans 字体包</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>Lexi Pro</strong>（享 3 天免费试用）</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">按 Unity 分区自动匹配：<code>u2018</code>、<code>u2019</code>、<code>u2020_2022</code>、<code>u6000</code></span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">经 SHA-256 校验的 SIL OFL 1.1 Noto Sans 本地缓存并安装至 <code>BepInEx/font/</code> + 写入 INI</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">横跨 Unity 2017–Unity 6 的省心多语言字形覆盖</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;" data-lang="zh-hans"><strong>三种方案均享 SHA-256 配置安全保护：</strong>在修改 <code>AutoTranslatorConfig.ini</code> 或替换 <code>BepInEx/font/</code> 中已有字体前，Lexi 会将原文件写入游戏备份目录并完成 SHA-256 校验，随时可一键干净还原。</p>
+        </section>
+
+        <!-- 3. Method 1: 1-Click Windows OS System Font -->
+        <section class="g-block g-prose" id="os-font" aria-labelledby="os-font-h">
+          <h2 id="os-font-h"><span data-lang="zh-hans">方法 1 &mdash; 1 键 Windows 系统字体（Basic 免费）</span></h2>
+          <p data-lang="zh-hans">在搭配 XUnity.AutoTranslator 的现代 <strong>Unity 2021+ Mono</strong> 游戏上，你无需四处寻找外部字体包。只需点击 Lexi <strong>TextMeshPro 字体助手</strong>中的 Windows 系统字体按钮，Lexi 就会根据目标语言自动匹配清晰的 Windows 系统字体：</p>
+          <div class="cmp-table-wrap" role="region" aria-label="按目标语言自动推荐的 Windows 系统字体表" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">目标语言</span></th>
+                  <th scope="col"><span data-lang="zh-hans">自动选用的 Windows 系统字体</span></th>
+                  <th scope="col"><span data-lang="zh-hans">写入的 INI 键</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">土耳其语、欧洲拉丁语系（波兰语、捷克语、法语、德语、西班牙语）、西里尔文、越南语、阿拉伯语、希伯来语、波斯语、乌尔都语</span></th>
+                  <td><code>Segoe UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Segoe UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">日语（<code>ja</code>）</span></th>
+                  <td><code>Yu Gothic UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Yu Gothic UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">韩语（<code>ko</code>）</span></th>
+                  <td><code>Malgun Gothic</code></td>
+                  <td><code>FallbackFontTextMeshPro=Malgun Gothic</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">简体与繁体中文（<code>zh-hans</code>、<code>zh-hant</code>）</span></th>
+                  <td><code>Microsoft YaHei UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Microsoft YaHei UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">泰语（<code>th</code>）</span></th>
+                  <td><code>Leelawadee UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Leelawadee UI</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:16px;" data-lang="zh-hans"><strong>如实告知 IL2CPP 与旧版 Unity 限制：</strong>当 Lexi 在 <strong>IL2CPP</strong> 游戏或 <strong>2021 之前的 Unity</strong> 构建上写入系统字体时，会明确弹出提醒：IL2CPP 构建经常裁剪 TextMeshPro 的动态系统字体创建 API，而 2021 之前的构建也不稳定支持动态系统字体回退。如果重启游戏后仍显示方框，请切换至下方方法 2 或方法 3。</p>
+        </section>
+
+        <!-- 4. Method 2: Local Custom Font Picker -->
+        <section class="g-block g-prose" id="custom-font" aria-labelledby="custom-font-h">
+          <h2 id="custom-font-h"><span data-lang="zh-hans">方法 2 &mdash; 选择你自己的本地字体文件（Basic 免费）</span></h2>
+          <p data-lang="zh-hans">手头已经有对应游戏 Unity 代际的预编译 Unity TMP AssetBundle（<code>.bundle</code> / <code>.sdf</code>），或用于传统 Unity UI 游戏的自定义 <code>.ttf</code> / <code>.otf</code> 字体？Lexi Basic 可安全完成文件部署与 INI 写入：</p>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">打开 TextMeshPro 字体助手 &rarr; 选择本地字体</span></h3>
+              <p data-lang="zh-hans">任选合法的 <code>.sdf</code>、<code>.bundle</code>、<code>.ttf</code> 或 <code>.otf</code> 文件（最大 64 MB）。Lexi 会校验文件名，自动拦截不安全路径以及受版权限制的专有 <code>arialuni</code> / Arial Unicode MS 字体包。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">自动复制至 <code>BepInEx/font/</code> 并生成 SHA-256 备份</span></h3>
+              <p data-lang="zh-hans">Lexi 会将文件原子复制到 <code>BepInEx/font/&lt;filename&gt;</code>，为被替换的旧字体与 <code>AutoTranslatorConfig.ini</code> 生成 SHA-256 校验备份，并自动配置正确的 INI 键（<code>.sdf</code>/<code>.bundle</code> 写入 <code>FallbackFontTextMeshPro</code>；<code>.ttf</code>/<code>.otf</code> 写入 <code>OverrideFont</code>）。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">通过实时桥接重新启动游戏</span></h3>
+              <p data-lang="zh-hans">XUnity.AutoTranslator 仅在游戏启动时读取 <code>AutoTranslatorConfig.ini</code>，因此更改字体后请重启一次游戏，即可看到土耳其语、西里尔文、波兰语、越南语或中日韩字符清晰渲染。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 5. Method 3: Pro 1-Click Open-License Noto Sans Font Pack -->
+        <section class="g-block g-prose" id="noto-pack" aria-labelledby="noto-pack-h">
+          <h2 id="noto-pack-h"><span data-lang="zh-hans">方法 3 &mdash; 1 键开放许可 Noto Sans 字体包（Lexi Pro）</span></h2>
+          <p data-lang="zh-hans">为不同代际的 Unity 分别编译或寻找匹配的 TextMeshPro 字体既费时又容易踩坑，一旦 Unity 主代际不匹配就会导致资源包加载报错。<strong>Lexi Pro</strong>（可通过免费 3 天免绑卡 Pro 试用先行体验）基于开放许可的 <strong>Noto Sans（SIL OFL 1.1）</strong> 字体包实现端到端自动配置：</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Lexi Pro Noto Sans TMP 字体包支持的 Unity 分区列表" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">Unity 分区 ID</span></th>
+                  <th scope="col"><span data-lang="zh-hans">检测到的 Unity 代际范围</span></th>
+                  <th scope="col"><span data-lang="zh-hans">字体家族与许可协议</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>u2018</code></th>
+                  <td><span data-lang="zh-hans">Unity 2017 &ndash; 2018</span></td>
+                  <td><span data-lang="zh-hans">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u2019</code></th>
+                  <td><span data-lang="zh-hans">Unity 2019</span></td>
+                  <td><span data-lang="zh-hans">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><code>u2020_2022</code></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">Unity 2020 &ndash; 2023</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u6000</code></th>
+                  <td><span data-lang="zh-hans">Unity 6 (6000.x)</span></td>
+                  <td><span data-lang="zh-hans">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="notes" style="margin-top:16px;">
+            <li><span data-lang="zh-hans"><strong>严格的 SHA-256 与开放许可校验：</strong>每次下载都经 HTTPS 传输并核验 64 位 SHA-256 校验和，同时对照开放许可 SPDX 白名单检查（<code>OFL-1.1</code>、<code>SIL-OFL-1.1</code>、<code>APACHE-2.0</code>、<code>MIT</code>、<code>UBUNTU-FONT-1.0</code>）。专有 <code>arialuni</code> 字体一律严格拦截。</span></li>
+            <li><span data-lang="zh-hans"><strong>持久化本地缓存：</strong>一旦某个分区（例如 <code>u2020_2022</code>）完成下载，Lexi 会将其保存在本地 <code>tools_cache/unity_tmp_fonts/</code> 目录下，以后遇到同分区的 Unity 游戏直接秒速离线复用。</span></li>
+            <li><span data-lang="zh-hans"><strong>了解 Lexi Pro：</strong>在 <a href="/zh-hans/store/#pro">/store/#pro</a> 对比全部 Basic 与 Pro 功能（终身版首发价 $19.99，常规价 $40，或月付 $6/月）。</span></li>
+          </ul>
+        </section>
+
+        <!-- 6. Manual AutoTranslatorConfig.ini reference -->
+        <section class="g-block g-prose" id="ini-keys" aria-labelledby="ini-keys-h">
+          <h2 id="ini-keys-h"><span data-lang="zh-hans"><code>AutoTranslatorConfig.ini</code> 参数参考：Fallback 与 Override</span></h2>
+          <p data-lang="zh-hans">无论是由 Lexi 自动写入配置，还是你手动查看 <code>BepInEx\config\AutoTranslatorConfig.ini</code>，<code>[Behaviour]</code> 节下的三个键共同决定 Unity 字体渲染行为：</p>
+          <pre class="g-code"><code>[Behaviour]
+<span class="t">; Recommended first: keeps the game's original TMP font and fills only missing glyphs</span>
+FallbackFontTextMeshPro=BepInEx/font/NotoSans-SDF.bundle
+
+<span class="t">; Optional: replaces the entire TMP font if the game's shader or spacing still clips text</span>
+OverrideFontTextMeshPro=
+
+<span class="t">; For classic legacy Unity UI Text components (.ttf or .otf file, or OS font name)</span>
+OverrideFont=</code></pre>
+          <p data-lang="zh-hans"><strong>实用提示：</strong>在采用方法 1 的 Unity 2021+ Mono 游戏中，<code>FallbackFontTextMeshPro</code> 填写的是 Windows 系统字体名称（例如 <code>FallbackFontTextMeshPro=Segoe UI</code>）而非文件路径。Lexi 的<strong>检查（Inspect）</strong>面板会自动扫描 <code>BepInEx/font</code>、<code>BepInEx/fonts</code> 与 <code>AutoTranslator</code>，并排展示这三个当前生效的键值。</p>
+        </section>
+
+        <!-- 7. Troubleshooting -->
+        <section class="g-block g-prose" id="encoding" aria-labelledby="encoding-h">
+          <h2 id="encoding-h"><span data-lang="zh-hans">依然看到方框或乱码？快速排查清单</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="zh-hans">变音符号变成乱码（<code>Ã§</code>、<code>ÅŸ</code>）</span></dt>
+              <dd><span data-lang="zh-hans">这是文件编码不匹配，而非字体缺字。请在 Lexi 实时翻译桥接面板点击<strong>检查（Inspect）</strong>，检测 <code>BepInEx/Translation</code> 下的非 UTF-8 文件并在自动备份后安全转为 UTF-8。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">IL2CPP 上方框仍然存在</span></dt>
+              <dd><span data-lang="zh-hans">受引擎代码裁剪影响，Windows 系统字体在 IL2CPP 上常会失效。请通过 Lexi 的本地字体选择器（Basic）或 1 键 Noto Sans 字体包（Pro）切换为与引擎匹配的预编译 TMP <code>.bundle</code> / <code>.sdf</code> 资源。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">日志中出现 Bundle 加载报错</span></dt>
+              <dd><span data-lang="zh-hans">检查 <code>BepInEx\LogOutput.log</code>。在 Unity 6 游戏中加载 Unity 2019 编译的 TMP 资源包会因序列化格式不兼容而失败。请务必匹配游戏的准确 Unity 分区（<code>u2018</code>、<code>u2019</code>、<code>u2020_2022</code> 或 <code>u6000</code>）。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">画在图片里的文字</span></dt>
+              <dd><span data-lang="zh-hans">烘焙在菜单贴图、告示牌或地图里的文字属于美术像素而非 TextMeshPro 文本 &mdash; 字体回退无法改变像素。请改用 XUnity 贴图翻译或 <a href="/zh-hans/live-ocr-image-studio-guide/">实时屏幕 OCR 与图片工作室</a>。</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="zh-hans">BepInEx 完全没有加载</span></dt>
+              <dd><span data-lang="zh-hans">如果一行都没有翻译且没有生成 <code>BepInEx\LogOutput.log</code>，请查阅专题 <a href="/zh-hans/bepinex-xunity-autotranslator-not-working/">BepInEx 与 XUnity.AutoTranslator 无法工作</a>故障排查指南。</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 8. FAQ -->
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="wrap faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="zh-hans">常见问题 <span>/</span> Unity TMP 字体</span></p>
+              <h2 id="faq-title"><span data-lang="zh-hans">简短解答<em>。</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="zh-hans">为什么翻译后的 Unity 游戏会显示空方框（□□□），而不是土耳其语、波兰语、西里尔文、越南语或中日韩字符？</span></summary>
+                <p data-lang="zh-hans">TextMeshPro（TMP）使用开发者预先烘焙的静态有向距离场（SDF）字体图集。如果原版游戏只烘焙了英文 ASCII 或日文字形，那么图集中缺失的拉丁变音字母、西里尔文、越南语或中日韩字符都会渲染为空方框（□□□），直到你配置好 TMP 回退字体为止。</p>
+              </details>
+              <details>
+                <summary><span data-lang="zh-hans">我可以在免费的 Lexi Basic 中修复 Unity TextMeshPro 方框吗？</span></summary>
+                <p data-lang="zh-hans">可以。Lexi Basic 在 TextMeshPro 字体助手中提供两项免费工具：1 键 Windows 系统字体配置（按语言匹配 Segoe UI、Yu Gothic UI、Malgun Gothic、Microsoft YaHei UI 或 Leelawadee UI — 最适合 Unity 2021+ Mono）以及免费本地字体选择器，支持磁盘上任意 <code>.sdf</code>、<code>.bundle</code>、<code>.ttf</code> 或 <code>.otf</code> 文件，并自动对 <code>AutoTranslatorConfig.ini</code> 生成 SHA-256 备份。</p>
+              </details>
+              <details>
+                <summary><span data-lang="zh-hans">Lexi Pro 的 1 键 Noto Sans TMP 字体包有什么额外优势？</span></summary>
+                <p data-lang="zh-hans">Lexi Pro 会自动读取游戏的 Unity 引擎代际，选择对应分区包（<code>u2018</code> 对应 2017&ndash;2018、<code>u2019</code> 对应 2019、<code>u2020_2022</code> 对应 2020&ndash;2023、<code>u6000</code> 对应 Unity 6），下载经 SHA-256 校验的开放许可 Noto Sans（SIL OFL 1.1）字体包，缓存在本地供后续游戏离线复用，安全安装至 <code>BepInEx/font/</code> 并更新 <code>AutoTranslatorConfig.ini</code>。</p>
+              </details>
+              <details>
+                <summary><span data-lang="zh-hans">为什么 Windows 系统字体在我的 IL2CPP 或旧版 Unity 游戏上没有生效？</span></summary>
+                <p data-lang="zh-hans">IL2CPP 构建经常在编译阶段裁剪掉 TextMeshPro 的动态系统字体创建 API，而 2021 之前的旧版 Unity 也缺乏可靠的动态系统字体回退支持。Lexi 会自动检测 IL2CPP 和 2021 之前的 Unity 并给出提醒，引导你改用与引擎匹配的预编译 <code>.bundle</code> / <code>.sdf</code> 回退字体资源。</p>
+              </details>
+              <details>
+                <summary><span data-lang="zh-hans">应该使用 <code>FallbackFontTextMeshPro</code> 还是 <code>OverrideFontTextMeshPro</code>？</span></summary>
+                <p data-lang="zh-hans">建议先用 <code>FallbackFontTextMeshPro</code>。回退模式会保留原版游戏风格化字体来显示它本身支持的字母和数字，仅用回退字体补齐缺失字形。只有当原版字体的着色器或行距指标依然导致译文被裁切或冲突时，才改用 <code>OverrideFontTextMeshPro</code>。</p>
+              </details>
+              <details>
+                <summary><span data-lang="zh-hans">为什么 Lexi 会拦截 <code>arialuni</code> / Arial Unicode MS 字体文件？</span></summary>
+                <p data-lang="zh-hans">Arial Unicode MS（<code>arialuni</code>）是受版权保护的专有字体，依法不得在社区或商业字体包中再分发。Lexi 在 Basic 与 Pro 中均严格拦截专有 <code>arialuni</code> 文件名，仅依赖系统自带字体或 Noto Sans（SIL OFL 1.1）等开放许可字体。</p>
+              </details>
+              <details>
+                <summary><span data-lang="zh-hans">如果看到的是 <code>Ã§</code> 或 <code>ÅŸ</code> 这类乱码而不是方框怎么办？</span></summary>
+                <p data-lang="zh-hans">乱码（字符错码）意味着翻译文本文件以非 UTF-8 编码保存，而不是字体缺少字形。请在 Lexi 的实时翻译桥接面板运行<strong>检查（Inspect）</strong>，检测编码问题并在自动备份后安全转换为 UTF-8。</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro 与云端翻译用量包">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="zh-hans">Lexi Pro 与云端翻译用量包</span></span>
+            <p class="guide-store-cta__h"><span data-lang="zh-hans">零 API 配置，翻译更快更省心</span></p>
+            <p class="guide-store-cta__p"><span data-lang="zh-hans">Lexi Basic 永久免费。升级 Pro 终身版（首发价 $19.99，常规价 $40，附赠 +10,000 奖励点数）即可解锁 AI Studio、实时 OCR、图片工作室与离线 Whisper；也可按需选购 $4.99 起的免密钥云端翻译用量包 — 均享我们的 <a href="/zh-hans/refund-policy/">14 天退款政策</a>。</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/zh-hans/store/#pro"><span data-lang="zh-hans">对比 Basic 与 Pro</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/zh-hans/store/#credits"><span data-lang="zh-hans">云端用量包（$4.99 起）</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数计费说明</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <!-- 9. Closing CTA -->
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="zh-hans">几分钟内干净修复 Unity 字体<em>。</em></span></h2>
+            <p data-lang="zh-hans">免费下载适用于 Windows 10/11 与 Linux / Steam Deck（Beta）的 Lexi Game Translator™ &mdash; 内置免费 1 键 Windows 系统字体配置、免费本地字体选择器、SHA-256 备份，以及可体验 1 键 Noto Sans TMP 字体包的 3 天免费 Pro 试用。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/zh-hans/download/">
+                <span data-lang="zh-hans">下载 Lexi Game Translator</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="/zh-hans/store/#pro">
+                <span data-lang="zh-hans">查看 Lexi Pro（1 键 Noto Sans）</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="more" href="/zh-hans/unity-translation-guide/">
+                <span data-lang="zh-hans">完整 Unity 翻译指南</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <p class="g-subhead"><span data-lang="zh-hans">相关 Unity 与引擎指南</span></p>
+            <div class="g-engine-grid">
+              <div class="g-mini-engine">
+                <h3><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">如何翻译 Unity 游戏</span></a></h3>
+                <p data-lang="zh-hans">完整的 Mono、IL2CPP 与 Unity 6 自动引导实战，涵盖 BepInEx、XUnity.AutoTranslator 与实时桥接。</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/zh-hans/bepinex-xunity-autotranslator-not-working/"><span data-lang="zh-hans">BepInEx 与 XUnity.AutoTranslator 无法工作</span></a></h3>
+                <p data-lang="zh-hans">解决 Mono 与 IL2CPP 不匹配、日志缺失、Steam Deck <code>WINEDLLOVERRIDES</code> 与请求限流问题。</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">全部 18 种支持的引擎</span></a></h3>
+                <p data-lang="zh-hans">速查索引，涵盖 Ren'Py、RPG Maker、Unity、Unreal Engine、Godot、QSP、SRPG Studio 等全部引擎。</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/zh-hans/videos/"><span data-lang="zh-hans">官方视频教程中心</span></a></h3>
+                <p data-lang="zh-hans">观看官方 @Lexiapps YouTube 实战演练，覆盖 Unity、Unreal、AI 配置、实时 OCR 与 Steam Deck。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a></li>
+    <li><a href="/zh-hans/bepinex-xunity-autotranslator-not-working/"><span data-lang="zh-hans">BepInEx 故障排查</span></a></li>
+    <li><a href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal Engine 指南</span></a></li>
+    <li><a href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a></li>
+    <li><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">支持的引擎</span></a></li>
+    <li><a href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数指南</span></a></li>
+    <li><a href="/zh-hans/videos/"><span data-lang="zh-hans">视频教程</span></a></li>
+    <li><a href="/zh-hans/guides/"><span data-lang="zh-hans">全部指南</span></a></li>
+    <li><a href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="zh-hans">服务条款</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/refund-policy/"><span data-lang="zh-hans">退款政策</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

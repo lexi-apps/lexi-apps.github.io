@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="pt-BR" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corrigir Quadradinhos (□□□) e Fontes TextMeshPro no Unity</title>
+<meta name="description" content="Corrija quadradinhos (□□□) e letras ausentes em turco, cirílico, polonês, vietnamita ou CJK em jogos Unity Mono e IL2CPP com fonte reserva TMP no XUnity.">
+<link rel="canonical" href="https://lexiapps.dev/pt-br/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/unity-tmp-font-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/unity-tmp-font-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Corrigir Quadradinhos (□□□) e Fontes TextMeshPro no Unity">
+<meta property="og:description" content="Corrija quadradinhos (□□□) e letras ausentes em turco, cirílico, polonês, vietnamita ou CJK em jogos Unity Mono e IL2CPP com fonte reserva TMP no XUnity.">
+<meta property="og:url" content="https://lexiapps.dev/pt-br/unity-tmp-font-guide/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aplicativo Lexi Game Translator: visão geral de um jogo traduzido">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Corrigir Quadradinhos (□□□) e Fontes TextMeshPro no Unity">
+<meta name="twitter:description" content="Corrija quadradinhos (□□□) e letras ausentes em turco, cirílico, polonês, vietnamita ou CJK em jogos Unity Mono e IL2CPP com fonte reserva TMP no XUnity.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="pt-br">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Corrigir quadradinhos TextMeshPro (□□□), acentos ausentes e fontes reserva no Unity",
+      "description": "Guia passo a passo para corrigir quadradinhos (□□□) e letras ausentes em turco, cirílico, polonês, vietnamita e CJK em jogos Unity Mono e IL2CPP usando o XUnity.AutoTranslator e o Auxiliar de fontes TextMeshPro do Lexi Game Translator.",
+      "inLanguage": "pt-BR",
+      "url": "https://lexiapps.dev/pt-br/unity-tmp-font-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/pt-br/unity-tmp-font-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/pt-br/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guia de tradução de Unity",
+          "item": "https://lexiapps.dev/pt-br/unity-translation-guide/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guia de fontes TextMeshPro no Unity",
+          "item": "https://lexiapps.dev/pt-br/unity-tmp-font-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Passo a passo de fontes reserva TextMeshPro (TMP) no Unity — EP 06",
+      "description": "Passo a passo em vídeo começando em 02:05 mostrando detecção de fonte reserva TextMeshPro no Unity, tratamento de Mono vs IL2CPP e configuração de AutoTranslatorConfig.ini no Lexi Game Translator.",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep06.webp",
+      "embedUrl": "https://www.youtube.com/embed/Pglot52cb9c",
+      "uploadDate": "2026-12-09T07:08:00-08:00",
+      "duration": "PT3M48S",
+      "inLanguage": "pt-BR",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Fontes reserva TextMeshPro e configuração INI",
+          "startOffset": 125,
+          "endOffset": 161,
+          "url": "https://www.youtube.com/watch?v=Pglot52cb9c&t=125s"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Por que jogos Unity traduzidos mostram quadradinhos vazios (□□□) no lugar de letras em turco, polonês, cirílico, vietnamita ou CJK?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O TextMeshPro (TMP) usa atlas de fontes estáticos Signed Distance Field (SDF) pré-compilados pelo desenvolvedor. Se o jogo original só compilou ASCII em inglês ou glifos japoneses, qualquer letra latina acentuada, cirílica, vietnamita ou CJK ausente nesse atlas aparece como quadradinho vazio (□□□) até você configurar uma fonte reserva TMP."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Posso corrigir quadradinhos do TextMeshPro no Unity grátis no Lexi Basic?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. O Lexi Basic inclui duas ferramentas grátis dentro do Auxiliar de fontes TextMeshPro: configuração em 1 clique da Fonte do sistema Windows (Segoe UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI ou Leelawadee UI conforme o idioma — ideal para Unity 2021+ Mono) e um seletor local grátis para qualquer arquivo .sdf, .bundle, .ttf ou .otf no disco, com backups SHA-256 automáticos de AutoTranslatorConfig.ini."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O que o pacote de fontes TMP Noto Sans em 1 clique do Lexi Pro adiciona?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O Lexi Pro lê automaticamente a edição da engine Unity do jogo, seleciona o grupo correspondente (u2018 para 2017–2018, u2019 para 2019, u2020_2022 para 2020–2023 ou u6000 para Unity 6), baixa o pacote Noto Sans (SIL OFL 1.1) de licença aberta verificado por SHA-256, guarda em cache local para reutilização offline em futuros jogos, instala em BepInEx/font/ e atualiza o AutoTranslatorConfig.ini com segurança."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Por que uma fonte do sistema Windows não funcionou no meu jogo IL2CPP ou Unity mais antigo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Compilações IL2CPP frequentemente removem APIs dinâmicas de criação de fontes do sistema operacional do TextMeshPro na compilação, e builds Unity anteriores a 2021 não têm suporte confiável a fallback dinâmico de fontes do sistema. O Lexi detecta IL2CPP e edições anteriores a 2021 do Unity e avisa você para usar um asset reserva compilado .bundle / .sdf compatível."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Devo usar FallbackFontTextMeshPro ou OverrideFontTextMeshPro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Comece com FallbackFontTextMeshPro. O fallback mantém a fonte estilizada original do jogo para todas as letras e números suportados, renderizando apenas os glifos ausentes com a fonte reserva. Use OverrideFontTextMeshPro apenas se o shader ou o espaçamento da fonte original ainda cortarem ou destoarem do texto traduzido."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Por que o Lexi bloqueia arquivos de fonte arialuni / Arial Unicode MS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Arial Unicode MS (arialuni) é uma fonte proprietária protegida por direitos autorais que não pode ser redistribuída legalmente em pacotes comunitários ou comerciais. O Lexi bloqueia nomes de arquivo proprietários arialuni tanto no Basic quanto no Pro e usa estritamente fontes do sistema operacional ou fontes de licença aberta como Noto Sans (SIL OFL 1.1)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "E se eu vir caracteres embaralhados como Ã§ ou ÅŸ em vez de quadradinhos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Caracteres embaralhados (mojibake) significam que o arquivo de texto da tradução foi salvo em uma codificação não UTF-8, e não que falta um glifo na fonte. Execute Inspecionar no painel Ponte de tradução ao vivo do Lexi para detectar problemas de codificação e converter o arquivo com segurança para UTF-8 com backup automático."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="pt-br">Ir para o conteúdo</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps, início" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Principal">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="pt-br">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/pt-br/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="pt-br">Jogue jogos de PC no seu idioma</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/pt-br/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="pt-br">Fale em vez de digitar, em qualquer app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="pt-br">Guias</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia do Unity</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia do RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Guia do WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/kirikiri-translation-guide/"><span data-lang="pt-br">Guia de KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Guia do Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/steam-deck-game-translation-guide/"><span data-lang="pt-br">Guia de Steam Deck e Linux</span></a>
+              <a class="dd__item gcard__all" href="/pt-br/guides/#game-translator"><span data-lang="pt-br">Todos os 25 guias</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/pt-br/windows-voice-typing-guide/"><span data-lang="pt-br">Digitação por voz no Windows</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/translate-anywhere-windows-guide/"><span data-lang="pt-br">Traduza em qualquer lugar (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/voice-dictation-comparison/"><span data-lang="pt-br">Comparativo de ditado por voz</span></a>
+              <span class="gcard__sub"><span data-lang="pt-br">Ajuda</span></span>
+              <a class="dd__item gcard__a" href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/videos/"><span data-lang="pt-br">Tutoriais em vídeo</span></a>
+              <a class="dd__item gcard__all" href="/pt-br/guides/#dictate"><span data-lang="pt-br">Todos os 3 guias</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/pt-br/store/"><span data-lang="pt-br">Preços</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="pt-br">Comunidade</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="pt-br">Comunidade</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="pt-br">Cor de destaque</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Idioma"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">PT</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/unity-tmp-font-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/unity-tmp-font-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/unity-tmp-font-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/pt-br/unity-tmp-font-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/unity-tmp-font-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/unity-tmp-font-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/unity-tmp-font-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/unity-tmp-font-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/unity-tmp-font-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/pt-br/download/"><span data-lang="pt-br">Baixar</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="pt-br">Menu</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="pt-br">Lexi, a mascote do site</span></span>
+    <span data-msg="kose-close"><span data-lang="pt-br">Ocultar a Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="pt-br">Mostrar a Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="pt-br">Controles da Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="pt-br">Deixar a Lexi menor</span></span>
+    <span data-msg="kose-bigger"><span data-lang="pt-br">Deixar a Lexi maior</span></span>
+    <span data-msg="kose-reset"><span data-lang="pt-br">Colocar a Lexi de volta no canto</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="pt-br">Ativar a voz da Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="pt-br">Silenciar a voz da Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="pt-br">Volume da voz da Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="pt-br">Clique para ver uma dica. Arraste-a ou use as setas do teclado para movê-la.</span></span>
+    <span data-msg="kose-dl"><span data-lang="pt-br">Seu download começou!</span></span>
+    <span data-msg="kose-lost"><span data-lang="pt-br">Esta página parece ter se perdido! Vamos voltar para a <a href="/pt-br/">página inicial</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="pt-br">Oi! Eu sou a Lexi. Quer jogar qualquer jogo de PC no seu idioma?</span></span>
+    <span data-msg="kose-hi"><span data-lang="pt-br">Oi! Eu sou a Lexi. Clique em mim para ver uma dica.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="pt-br">O Lexi Game Translator Basic é grátis para sempre e não exige conta.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="pt-br">Siga a gente para novos vídeos e novidades!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="pt-br">O Windows mostrou um aviso na instalação? A página de <a href="/pt-br/install-help/">ajuda de instalação</a> mostra o que fazer.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="pt-br">Todos os guias estão no menu Guias, no topo.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="pt-br">Quer sossego? O botão ✕ ao meu lado me esconde.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="pt-br">Você pode me arrastar para qualquer lugar da tela. Os botões ao meu lado mudam meu tamanho.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Trilha de navegação">
+            <p class="g-crumbs"><a href="/pt-br/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia de tradução de Unity</span></a><span aria-hidden="true">/</span><span><span data-lang="pt-br">Guia de fontes TextMeshPro no Unity</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="pt-br">Guia <span>/</span> Unity Mono e IL2CPP <span>/</span> Fontes TextMeshPro</span></p>
+          <h1 id="g-title"><span data-lang="pt-br">Corrija quadradinhos TextMeshPro (□□□) e letras ausentes no Unity<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="pt-br">Traduziu seu jogo Unity e só apareceram quadradinhos vazios (<code>□□□</code>) ou faltaram caracteres em turco, cirílico, polonês, vietnamita ou CJK? Este guia explica por que os atlas SDF estáticos do <strong>TextMeshPro (TMP)</strong> descartam novos glifos e mostra todas as três correções no <strong>Lexi Game Translator™</strong> &mdash; fontes do sistema Windows grátis em 1 clique, arquivos locais grátis <code>.bundle</code> / <code>.sdf</code> / <code>.ttf</code> e o pacote <strong>Noto Sans (SIL OFL)</strong> em 1 clique por geração do Lexi Pro.</p>
+          <aside class="g-note" style="margin-top:20px;" aria-labelledby="g-tldr-title">
+            <h2 id="g-tldr-title"><span data-lang="pt-br">Correção rápida: qual método de fonte TMP do Unity escolher?</span></h2>
+            <p data-lang="pt-br"><strong>Jogo Unity 2021+ Mono?</strong> Teste primeiro a <strong>Fonte do sistema Windows em 1 clique</strong> grátis do Lexi Basic (configura <code>Segoe UI</code>, <code>Yu Gothic UI</code>, <code>Malgun Gothic</code> ou <code>Microsoft YaHei UI</code> em <code>FallbackFontTextMeshPro</code> sem nenhum download). <strong>IL2CPP ou Unity anterior a 2021?</strong> Use um arquivo compilado <code>.bundle</code> / <code>.sdf</code> compatível pelo <strong>Seletor de fonte local</strong> grátis do Lexi Basic, ou use o <strong>Pacote de fontes Noto Sans (SIL OFL) em 1 clique do Lexi Pro</strong> ajustado ao grupo do seu jogo (<code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code> ou <code>u6000</code>). O plugin nem carrega? Veja <a href="/pt-br/bepinex-xunity-autotranslator-not-working/">Solução de problemas do BepInEx e XUnity</a>.</p>
+          </aside>
+          <nav class="g-toc" aria-label="Nesta página">
+            <a href="#why-boxes"><span data-lang="pt-br">Por que □□□ ocorre</span></a>
+            <a href="#compare-methods"><span data-lang="pt-br">3 correções comparadas</span></a>
+            <a href="#os-font"><span data-lang="pt-br">Fonte do Windows</span></a>
+            <a href="#custom-font"><span data-lang="pt-br">Fonte local própria</span></a>
+            <a href="#noto-pack"><span data-lang="pt-br">Pacote Noto Sans Pro</span></a>
+            <a href="#ini-keys"><span data-lang="pt-br">Chaves INI</span></a>
+            <a href="#encoding"><span data-lang="pt-br">Solução de problemas</span></a>
+            <a href="#faq"><span data-lang="pt-br">Perguntas frequentes</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="Pglot52cb9c" data-yt-start="125">
+              <button type="button" class="yt-facade__btn" aria-label="Reproduzir Masterclass no YouTube, Episódio 06 a partir de 02:05: Fontes TextMeshPro (TMP) no Unity e Ponte ao vivo">
+                <img class="yt-facade__img" src="/img/guides/yt-ep06.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Miniatura do vídeo da Masterclass do Lexi Game Translator, Episódio 06 — passo a passo de fontes TMP para Unity Mono, IL2CPP e Unity 6">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="pt-br">EP 06 &middot; 02:05 Fontes TMP</span></span>
+            <span><span data-lang="pt-br">Passo a passo de Unity Mono, IL2CPP e Unity 6 (vai direto para a configuração da fonte reserva TextMeshPro).</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/Pglot52cb9c?t=125" target="_blank" rel="noopener"><span data-lang="pt-br">Assistir no YouTube &rarr;</span></a>
+              <a class="yt-ext-link" href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia completo de Unity &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Why empty boxes happen -->
+        <section class="g-block g-prose" id="why-boxes" aria-labelledby="why-boxes-h">
+          <h2 id="why-boxes-h"><span data-lang="pt-br">Por que o Unity mostra quadradinhos (□□□) ou some com acentos</span></h2>
+          <p data-lang="pt-br">Jogos Unity desenham texto com dois sistemas completamente diferentes, e cada um lida com letras ausentes de um jeito:</p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">TextMeshPro (TMP) &mdash; Atlas SDF estático</span></h3>
+              <p data-lang="pt-br">A maioria dos jogos Unity modernos usa <strong>TextMeshPro</strong>. Quando o desenvolvedor compila o jogo, o TMP grava apenas os caracteres esperados em um atlas de textura estático Signed Distance Field (SDF) &mdash; muitas vezes apenas ASCII em inglês ou apenas japonês. Quando você traduz para <strong>turco</strong> (<code>ğ ş ı İ ö ü ç</code>), <strong>polonês</strong> (<code>ą ć ę ł ń ó ś ź ż</code>), <strong>cirílico</strong> (<code>Ж Щ Я</code>), <strong>vietnamita</strong> (<code>ă â đ ê ô ơ ư</code>) ou <strong>CJK</strong> (<code>日本語 한국어 中文</code>), glifos ausentes viram quadradinhos vazios (<code>□□□</code>) ou desaparecem.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="pt-br">UI legado do Unity (<code>Text</code>) &mdash; <code>.ttf</code> / <code>.otf</code></span></h3>
+              <p data-lang="pt-br">Jogos Unity mais antigos e HUDs simples usam componentes clássicos <code>Text</code> da UI do Unity com fontes TrueType ou OpenType padrão (<code>.ttf</code> / <code>.otf</code>). Eles respondem a <code>OverrideFont</code> em <code>AutoTranslatorConfig.ini</code>, e não a <code>FallbackFontTextMeshPro</code>.</p>
+            </div>
+          </div>
+          <p style="margin-top:16px;" data-lang="pt-br"><strong>Checagem importante:</strong> se as letras aparecerem como símbolos embaralhados tipo <code>Ã§</code> ou <code>ÅŸ</code> em vez de quadradinhos vazios <code>□□□</code>, a fonte está certa &mdash; o arquivo de tradução tem erro de codificação não UTF-8. Veja a <a href="#encoding">verificação de codificação UTF-8</a> abaixo.</p>
+        </section>
+
+        <!-- 2. Compare all 3 methods -->
+        <section class="g-block g-prose" id="compare-methods" aria-labelledby="compare-h">
+          <h2 id="compare-h"><span data-lang="pt-br">Basic vs. Pro: comparação das 3 correções de fonte TMP do Unity</span></h2>
+          <p data-lang="pt-br">No painel <strong>Ponte de tradução ao vivo</strong> do Lexi Game Translator, o <strong>Auxiliar de fontes TextMeshPro</strong> integrado inspeciona automaticamente a edição do Unity do jogo, o runtime Mono vs. IL2CPP, as fontes existentes em <code>BepInEx/font</code> e as chaves INI ativas, oferecendo três opções limpas:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Comparação dos métodos de correção de fonte TextMeshPro do Unity" tabindex="0">
+            <table class="cmp-table" style="min-width:760px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="pt-br">Método no Lexi</span></th>
+                  <th scope="col"><span data-lang="pt-br">Plano</span></th>
+                  <th scope="col"><span data-lang="pt-br">Mono vs. IL2CPP</span></th>
+                  <th scope="col"><span data-lang="pt-br">Arquivos e chaves INI gravadas</span></th>
+                  <th scope="col"><span data-lang="pt-br">Ideal para</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">1. Fonte do sistema Windows em 1 clique</span></th>
+                  <td><span data-lang="pt-br"><strong>Basic (Grátis)</strong></span></td>
+                  <td><span data-lang="pt-br">Melhor em <strong>Unity 2021+ Mono</strong> (aviso honesto exibido para IL2CPP e pré-2021)</span></td>
+                  <td><span data-lang="pt-br">Zero downloads de fonte; grava <code>FallbackFontTextMeshPro</code> (override opcional)</span></td>
+                  <td><span data-lang="pt-br">Correção imediata sem downloads em jogos Mono modernos</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">2. Seletor de fonte local própria</span></th>
+                  <td><span data-lang="pt-br"><strong>Basic (Grátis)</strong></span></td>
+                  <td><span data-lang="pt-br"><strong>Mono e IL2CPP</strong> (ao usar um <code>.bundle</code> / <code>.sdf</code> compilado compatível)</span></td>
+                  <td><span data-lang="pt-br">Copia <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> ou <code>.otf</code> local (&le;64 MB) para <code>BepInEx/font/</code> + atualiza INI</span></td>
+                  <td><span data-lang="pt-br">Fontes estilizadas personalizadas ou seus próprios AssetBundles do Unity</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><span data-lang="pt-br">3. Pacote de fontes Noto Sans de licença aberta em 1 clique</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br"><strong>Lexi Pro</strong> (teste grátis de 3 dias)</span></td>
+                  <td class="is-lexi"><span data-lang="pt-br">Combinação automática por grupo Unity: <code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code>, <code>u6000</code></span></td>
+                  <td class="is-lexi"><span data-lang="pt-br">Noto Sans SIL OFL 1.1 verificado por SHA-256 salvo em cache local, instalado em <code>BepInEx/font/</code> + INI</span></td>
+                  <td class="is-lexi"><span data-lang="pt-br">Glifos multilíngues sem trabalho manual do Unity 2017 ao Unity 6</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;" data-lang="pt-br"><strong>Segurança SHA-256 de configuração nos três métodos:</strong> antes de alterar <code>AutoTranslatorConfig.ini</code> ou substituir uma fonte em <code>BepInEx/font/</code>, o Lexi salva um backup verificado por SHA-256 na pasta de backup do jogo para você reverter quando quiser.</p>
+        </section>
+
+        <!-- 3. Method 1: 1-Click Windows OS System Font -->
+        <section class="g-block g-prose" id="os-font" aria-labelledby="os-font-h">
+          <h2 id="os-font-h"><span data-lang="pt-br">Método 1 &mdash; Fonte do sistema Windows em 1 clique (Grátis no Basic)</span></h2>
+          <p data-lang="pt-br">Em builds modernos <strong>Unity 2021+ Mono</strong> com XUnity.AutoTranslator, você não precisa caçar pacotes externos de fonte. Clique no botão Fonte do sistema Windows dentro do <strong>Auxiliar de fontes TextMeshPro</strong> do Lexi e ele escolhe automaticamente uma fonte limpa do sistema Windows compatível com o seu idioma de destino:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Fontes recomendadas do sistema Windows por idioma de destino" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="pt-br">Idiomas de destino</span></th>
+                  <th scope="col"><span data-lang="pt-br">Fonte do sistema Windows selecionada automaticamente</span></th>
+                  <th scope="col"><span data-lang="pt-br">Chave INI gravada</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Turco, latim europeu (polonês, tcheco, francês, alemão, espanhol), cirílico, vietnamita, árabe, hebraico, persa e urdu</span></th>
+                  <td><code>Segoe UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Segoe UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Japonês (<code>ja</code>)</span></th>
+                  <td><code>Yu Gothic UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Yu Gothic UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Coreano (<code>ko</code>)</span></th>
+                  <td><code>Malgun Gothic</code></td>
+                  <td><code>FallbackFontTextMeshPro=Malgun Gothic</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Chinês simplificado e tradicional (<code>zh-hans</code>, <code>zh-hant</code>)</span></th>
+                  <td><code>Microsoft YaHei UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Microsoft YaHei UI</code></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Tailandês (<code>th</code>)</span></th>
+                  <td><code>Leelawadee UI</code></td>
+                  <td><code>FallbackFontTextMeshPro=Leelawadee UI</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:16px;" data-lang="pt-br"><strong>Limitação honesta de IL2CPP e Unity antigo:</strong> quando o Lexi grava uma fonte do sistema em um jogo <strong>IL2CPP</strong> ou em um build <strong>Unity anterior a 2021</strong>, ele mostra um aviso explícito: builds IL2CPP costumam remover as APIs dinâmicas de criação de fontes do sistema do TextMeshPro, e builds anteriores a 2021 não oferecem suporte confiável a fallback dinâmico do sistema operacional. Se os quadradinhos continuarem após reiniciar o jogo, mude para o Método 2 ou Método 3 abaixo.</p>
+        </section>
+
+        <!-- 4. Method 2: Local Custom Font Picker -->
+        <section class="g-block g-prose" id="custom-font" aria-labelledby="custom-font-h">
+          <h2 id="custom-font-h"><span data-lang="pt-br">Método 2 &mdash; Escolha seu próprio arquivo de fonte local (Grátis no Basic)</span></h2>
+          <p data-lang="pt-br">Já tem um AssetBundle TMP compilado do Unity (<code>.bundle</code> / <code>.sdf</code>) para a edição do Unity do seu jogo, ou uma fonte personalizada <code>.ttf</code> / <code>.otf</code> para um jogo com UI clássico do Unity? O Lexi Basic cuida da cópia e da configuração INI com segurança:</p>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Abra o Auxiliar de fontes TextMeshPro &rarr; Escolher fonte local</span></h3>
+              <p data-lang="pt-br">Selecione qualquer arquivo válido <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> ou <code>.otf</code> (até 64 MB). O Lexi valida o nome do arquivo e rejeita caminhos inseguros e pacotes proprietários <code>arialuni</code> / Arial Unicode MS.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Cópia automática para <code>BepInEx/font/</code> e backup SHA-256</span></h3>
+              <p data-lang="pt-br">O Lexi copia o arquivo de forma atômica para <code>BepInEx/font/&lt;filename&gt;</code>, faz backup de qualquer fonte substituída e do <code>AutoTranslatorConfig.ini</code> com checksums SHA-256 e define a chave INI correta automaticamente (<code>FallbackFontTextMeshPro</code> para <code>.sdf</code>/<code>.bundle</code>; <code>OverrideFont</code> para <code>.ttf</code>/<code>.otf</code>).</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Reabra o jogo com a Ponte ao vivo</span></h3>
+              <p data-lang="pt-br">O XUnity.AutoTranslator lê o <code>AutoTranslatorConfig.ini</code> ao abrir o jogo, então reinicie o jogo uma vez depois de trocar fontes para ver letras em turco, cirílico, polonês, vietnamita ou CJK renderizando perfeitamente.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 5. Method 3: Pro 1-Click Open-License Noto Sans Font Pack -->
+        <section class="g-block g-prose" id="noto-pack" aria-labelledby="noto-pack-h">
+          <h2 id="noto-pack-h"><span data-lang="pt-br">Método 3 &mdash; Pacote de fontes Noto Sans de licença aberta em 1 clique (Lexi Pro)</span></h2>
+          <p data-lang="pt-br">Compilar ou procurar fontes TextMeshPro compatíveis entre gerações diferentes do Unity leva tempo, e usar a geração errada do Unity causa erros ao carregar o bundle. O <strong>Lexi Pro</strong> (também testável no teste grátis do Pro de 3 dias sem cartão) automatiza tudo de ponta a ponta usando pacotes <strong>Noto Sans (SIL OFL 1.1)</strong> de licença aberta:</p>
+          <div class="cmp-table-wrap" role="region" aria-label="Grupos de gerações Unity compatíveis com o pacote de fontes TMP Noto Sans do Lexi Pro" tabindex="0">
+            <table class="cmp-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="pt-br">ID do grupo Unity</span></th>
+                  <th scope="col"><span data-lang="pt-br">Edições Unity detectadas</span></th>
+                  <th scope="col"><span data-lang="pt-br">Família de fontes e licença</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>u2018</code></th>
+                  <td><span data-lang="pt-br">Unity 2017 &ndash; 2018</span></td>
+                  <td><span data-lang="pt-br">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u2019</code></th>
+                  <td><span data-lang="pt-br">Unity 2019</span></td>
+                  <td><span data-lang="pt-br">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="is-lexi"><code>u2020_2022</code></th>
+                  <td class="is-lexi"><span data-lang="pt-br">Unity 2020 &ndash; 2023</span></td>
+                  <td class="is-lexi"><span data-lang="pt-br">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>u6000</code></th>
+                  <td><span data-lang="pt-br">Unity 6 (6000.x)</span></td>
+                  <td><span data-lang="pt-br">Noto Sans (SIL OFL 1.1)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="notes" style="margin-top:16px;">
+            <li><span data-lang="pt-br"><strong>Verificação rigorosa de SHA-256 e licença aberta:</strong> cada download é verificado com seu checksum SHA-256 de 64 caracteres por HTTPS e validado contra uma lista de licenças abertas SPDX (<code>OFL-1.1</code>, <code>SIL-OFL-1.1</code>, <code>APACHE-2.0</code>, <code>MIT</code>, <code>UBUNTU-FONT-1.0</code>). Fontes proprietárias <code>arialuni</code> são estritamente bloqueadas.</span></li>
+            <li><span data-lang="pt-br"><strong>Cache local persistente:</strong> depois que um grupo (por exemplo <code>u2020_2022</code>) é baixado, o Lexi guarda o pacote na sua pasta local <code>tools_cache/unity_tmp_fonts/</code> e o reutiliza instantaneamente offline em todos os futuros jogos Unity do mesmo grupo.</span></li>
+            <li><span data-lang="pt-br"><strong>Conheça o Lexi Pro:</strong> compare todos os recursos Basic e Pro em <a href="/pt-br/store/#pro">/store/#pro</a> ($19.99 Vitalício no lançamento, normal $40 ou $6/mês).</span></li>
+          </ul>
+        </section>
+
+        <!-- 6. Manual AutoTranslatorConfig.ini reference -->
+        <section class="g-block g-prose" id="ini-keys" aria-labelledby="ini-keys-h">
+          <h2 id="ini-keys-h"><span data-lang="pt-br">Referência do <code>AutoTranslatorConfig.ini</code>: Fallback vs. Override</span></h2>
+          <p data-lang="pt-br">Quer o Lexi grave a configuração para você ou você inspecione <code>BepInEx\config\AutoTranslatorConfig.ini</code> manualmente, três chaves em <code>[Behaviour]</code> controlam a renderização de fontes no Unity:</p>
+          <pre class="g-code"><code>[Behaviour]
+<span class="t">; Recommended first: keeps the game's original TMP font and fills only missing glyphs</span>
+FallbackFontTextMeshPro=BepInEx/font/NotoSans-SDF.bundle
+
+<span class="t">; Optional: replaces the entire TMP font if the game's shader or spacing still clips text</span>
+OverrideFontTextMeshPro=
+
+<span class="t">; For classic legacy Unity UI Text components (.ttf or .otf file, or OS font name)</span>
+OverrideFont=</code></pre>
+          <p data-lang="pt-br"><strong>Dica:</strong> em jogos Unity 2021+ Mono usando o Método 1, <code>FallbackFontTextMeshPro</code> armazena diretamente o nome da fonte do sistema Windows (por exemplo <code>FallbackFontTextMeshPro=Segoe UI</code>) em vez de um caminho de arquivo. O painel <strong>Inspecionar</strong> do Lexi varre <code>BepInEx/font</code>, <code>BepInEx/fonts</code> e <code>AutoTranslator</code> e mostra as três chaves ativas lado a lado.</p>
+        </section>
+
+        <!-- 7. Troubleshooting -->
+        <section class="g-block g-prose" id="encoding" aria-labelledby="encoding-h">
+          <h2 id="encoding-h"><span data-lang="pt-br">Ainda vendo quadradinhos ou texto embaralhado? Checklist rápido</span></h2>
+          <dl class="index g-tips">
+            <div>
+              <dt><span data-lang="pt-br">Acentos embaralhados (<code>Ã§</code>, <code>ÅŸ</code>)</span></dt>
+              <dd><span data-lang="pt-br">Isso é incompatibilidade de codificação de arquivo, não falta de glifo na fonte. Clique em <strong>Inspecionar</strong> no painel Ponte de tradução ao vivo do Lexi para detectar arquivos não UTF-8 em <code>BepInEx/Translation</code> e convertê-los com segurança para UTF-8 com backup automático.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Quadradinhos continuam no IL2CPP</span></dt>
+              <dd><span data-lang="pt-br">Fontes do sistema Windows costumam falhar no IL2CPP devido à remoção de código pela engine. Troque para um asset TMP <code>.bundle</code> / <code>.sdf</code> compilado compatível usando o Seletor de fonte local do Lexi (Basic) ou o Pacote de fontes Noto Sans em 1 clique (Pro).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Erros de bundle no log</span></dt>
+              <dd><span data-lang="pt-br">Confira <code>BepInEx\LogOutput.log</code>. Carregar um bundle TMP do Unity 2019 dentro de um jogo Unity 6 falha por incompatibilidade do asset serializado. Sempre combine o grupo Unity exato do jogo (<code>u2018</code>, <code>u2019</code>, <code>u2020_2022</code> ou <code>u6000</code>).</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">Texto dentro de imagens</span></dt>
+              <dd><span data-lang="pt-br">Textos desenhados dentro de texturas de menu, placas ou mapas são arte gráfica, não texto TextMeshPro &mdash; fontes reserva não alteram pixels. Use tradução de texturas do XUnity ou <a href="/pt-br/live-ocr-image-studio-guide/">OCR de tela ao vivo e Image Studio</a>.</span></dd>
+            </div>
+            <div>
+              <dt><span data-lang="pt-br">BepInEx não carrega de jeito nenhum</span></dt>
+              <dd><span data-lang="pt-br">Se zero linhas traduzem e nenhum <code>BepInEx\LogOutput.log</code> aparece, confira nosso guia dedicado <a href="/pt-br/bepinex-xunity-autotranslator-not-working/">BepInEx e XUnity.AutoTranslator não funcionam</a>.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 8. FAQ -->
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="wrap faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="pt-br">FAQ <span>/</span> Fontes TMP no Unity</span></p>
+              <h2 id="faq-title"><span data-lang="pt-br">Respostas rápidas<em>.</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="pt-br">Por que jogos Unity traduzidos mostram quadradinhos vazios (□□□) no lugar de letras em turco, polonês, cirílico, vietnamita ou CJK?</span></summary>
+                <p data-lang="pt-br">O TextMeshPro (TMP) usa atlas de fontes estáticos Signed Distance Field (SDF) pré-compilados pelo desenvolvedor. Se o jogo original só compilou ASCII em inglês ou glifos japoneses, qualquer letra latina acentuada, cirílica, vietnamita ou CJK ausente nesse atlas aparece como quadradinho vazio (□□□) até você configurar uma fonte reserva TMP.</p>
+              </details>
+              <details>
+                <summary><span data-lang="pt-br">Posso corrigir quadradinhos do TextMeshPro no Unity grátis no Lexi Basic?</span></summary>
+                <p data-lang="pt-br">Sim. O Lexi Basic inclui duas ferramentas grátis dentro do Auxiliar de fontes TextMeshPro: configuração em 1 clique da Fonte do sistema Windows (Segoe UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI ou Leelawadee UI conforme o idioma — ideal para Unity 2021+ Mono) e um seletor local grátis para qualquer arquivo <code>.sdf</code>, <code>.bundle</code>, <code>.ttf</code> ou <code>.otf</code> no disco, com backups SHA-256 automáticos de <code>AutoTranslatorConfig.ini</code>.</p>
+              </details>
+              <details>
+                <summary><span data-lang="pt-br">O que o pacote de fontes TMP Noto Sans em 1 clique do Lexi Pro adiciona?</span></summary>
+                <p data-lang="pt-br">O Lexi Pro lê automaticamente a edição da engine Unity do jogo, seleciona o grupo correspondente (<code>u2018</code> para 2017&ndash;2018, <code>u2019</code> para 2019, <code>u2020_2022</code> para 2020&ndash;2023 ou <code>u6000</code> para Unity 6), baixa o pacote Noto Sans (SIL OFL 1.1) de licença aberta verificado por SHA-256, guarda em cache local para reutilização offline em futuros jogos, instala em <code>BepInEx/font/</code> e atualiza o <code>AutoTranslatorConfig.ini</code> com segurança.</p>
+              </details>
+              <details>
+                <summary><span data-lang="pt-br">Por que uma fonte do sistema Windows não funcionou no meu jogo IL2CPP ou Unity mais antigo?</span></summary>
+                <p data-lang="pt-br">Compilações IL2CPP frequentemente removem APIs dinâmicas de criação de fontes do sistema operacional do TextMeshPro na compilação, e builds Unity anteriores a 2021 não têm suporte confiável a fallback dinâmico de fontes do sistema. O Lexi detecta IL2CPP e edições anteriores a 2021 do Unity e avisa você para usar um asset reserva compilado <code>.bundle</code> / <code>.sdf</code> compatível.</p>
+              </details>
+              <details>
+                <summary><span data-lang="pt-br">Devo usar <code>FallbackFontTextMeshPro</code> ou <code>OverrideFontTextMeshPro</code>?</span></summary>
+                <p data-lang="pt-br">Comece com <code>FallbackFontTextMeshPro</code>. O fallback mantém a fonte estilizada original do jogo para todas as letras e números suportados, renderizando apenas os glifos ausentes com a fonte reserva. Use <code>OverrideFontTextMeshPro</code> apenas se o shader ou o espaçamento da fonte original ainda cortarem ou destoarem do texto traduzido.</p>
+              </details>
+              <details>
+                <summary><span data-lang="pt-br">Por que o Lexi bloqueia arquivos de fonte <code>arialuni</code> / Arial Unicode MS?</span></summary>
+                <p data-lang="pt-br">Arial Unicode MS (<code>arialuni</code>) é uma fonte proprietária protegida por direitos autorais que não pode ser redistribuída legalmente em pacotes comunitários ou comerciais. O Lexi bloqueia nomes de arquivo proprietários <code>arialuni</code> tanto no Basic quanto no Pro e usa estritamente fontes do sistema operacional ou fontes de licença aberta como Noto Sans (SIL OFL 1.1).</p>
+              </details>
+              <details>
+                <summary><span data-lang="pt-br">E se eu vir caracteres embaralhados como <code>Ã§</code> ou <code>ÅŸ</code> em vez de quadradinhos?</span></summary>
+                <p data-lang="pt-br">Caracteres embaralhados (mojibake) significam que o arquivo de texto da tradução foi salvo em uma codificação não UTF-8, e não que falta um glifo na fonte. Execute <strong>Inspecionar</strong> no painel Ponte de tradução ao vivo do Lexi para detectar problemas de codificação e converter o arquivo com segurança para UTF-8 com backup automático.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <aside class="guide-store-cta" aria-label="Lexi Pro e Pacotes de Tradução na Nuvem">
+          <div class="guide-store-cta__txt">
+            <span class="guide-store-cta__k"><span data-lang="pt-br">Lexi Pro e Pacotes de Uso na Nuvem</span></span>
+            <p class="guide-store-cta__h"><span data-lang="pt-br">Traduza mais rápido sem configurar APIs</span></p>
+            <p class="guide-store-cta__p"><span data-lang="pt-br">O Lexi Basic é grátis para sempre. Faça upgrade para o Pro Vitalício ($19.99 no lançamento, normal $40, inclui +10,000 créditos de bônus) para ter AI Studio, OCR ao vivo, Image Studio e Whisper offline, ou pegue Pacotes de Uso de Tradução na Nuvem sem chave de API a partir de $4.99 — com nossa <a href="/pt-br/refund-policy/">política de reembolso de 14 dias</a>.</span></p>
+          </div>
+          <div class="guide-store-cta__btns">
+            <a class="btn btn--solid" href="/pt-br/store/#pro"><span data-lang="pt-br">Comparar Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/pt-br/store/#credits"><span data-lang="pt-br">Pacotes na nuvem ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="guide-store-cta__link" href="/pt-br/ai-credits-guide/"><span data-lang="pt-br">Como funcionam os AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </aside>
+
+        <!-- 9. Closing CTA -->
+        <section class="sec g-cta" aria-labelledby="cta-title">
+          <div class="g-cta__box">
+            <h2 id="cta-title"><span data-lang="pt-br">Corrija fontes do Unity de forma limpa em minutos<em>.</em></span></h2>
+            <p data-lang="pt-br">Baixe o Lexi Game Translator™ grátis para Windows 10/11 e Linux / Steam Deck (Beta) &mdash; inclui configuração grátis em 1 clique de fonte do sistema Windows, seletor local grátis de fontes, backups SHA-256 e teste grátis do Pro de 3 dias para testar os pacotes TMP Noto Sans em 1 clique.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="/pt-br/download/">
+                <span data-lang="pt-br">Baixar o Lexi Game Translator</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="btn" href="/pt-br/store/#pro">
+                <span data-lang="pt-br">Ver o Lexi Pro (Noto Sans em 1 clique)</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a class="more" href="/pt-br/unity-translation-guide/">
+                <span data-lang="pt-br">Guia completo de tradução de Unity</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+            <p class="g-subhead"><span data-lang="pt-br">Guias relacionados de Unity e engines</span></p>
+            <div class="g-engine-grid">
+              <div class="g-mini-engine">
+                <h3><a href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Como traduzir um jogo do Unity</span></a></h3>
+                <p data-lang="pt-br">Passo a passo completo do Piloto automático para Mono, IL2CPP e Unity 6 com BepInEx, XUnity.AutoTranslator e Ponte ao vivo.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/pt-br/bepinex-xunity-autotranslator-not-working/"><span data-lang="pt-br">BepInEx e XUnity.AutoTranslator não funcionam</span></a></h3>
+                <p data-lang="pt-br">Resolva incompatibilidades Mono vs. IL2CPP, logs ausentes, <code>WINEDLLOVERRIDES</code> no Steam Deck e limites de taxa.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Todas as 18 engines compatíveis</span></a></h3>
+                <p data-lang="pt-br">Índice de referência rápida cobrindo Ren'Py, RPG Maker, Unity, Unreal Engine, Godot, QSP, SRPG Studio e muito mais.</p>
+              </div>
+              <div class="g-mini-engine">
+                <h3><a href="/pt-br/videos/"><span data-lang="pt-br">Central oficial de tutoriais em vídeo</span></a></h3>
+                <p data-lang="pt-br">Assista aos tutoriais oficiais do @Lexiapps no YouTube para Unity, Unreal, configuração de IA, OCR ao vivo e Steam Deck.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/pt-br/"><span data-lang="pt-br">Site principal</span></a></li>
+    <li><a href="/pt-br/download/"><span data-lang="pt-br">Baixar</span></a></li>
+    <li><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a></li>
+    <li><a href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia do Unity</span></a></li>
+    <li><a href="/pt-br/bepinex-xunity-autotranslator-not-working/"><span data-lang="pt-br">Solução de problemas do BepInEx</span></a></li>
+    <li><a href="/pt-br/unreal-engine-translation-guide/"><span data-lang="pt-br">Guia do Unreal Engine</span></a></li>
+    <li><a href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Guia do Ren'Py</span></a></li>
+    <li><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia do RPG Maker</span></a></li>
+    <li><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Engines compatíveis</span></a></li>
+    <li><a href="/pt-br/ai-credits-guide/"><span data-lang="pt-br">Guia de AI Credits</span></a></li>
+    <li><a href="/pt-br/videos/"><span data-lang="pt-br">Tutoriais em vídeo</span></a></li>
+    <li><a href="/pt-br/guides/"><span data-lang="pt-br">Todos os guias</span></a></li>
+    <li><a href="/pt-br/store/"><span data-lang="pt-br">Preços</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="pt-br">Termos de Serviço</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="pt-br">Política de Privacidade</span></a></li>
+    <li><a href="/pt-br/refund-policy/"><span data-lang="pt-br">Política de Reembolso</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="pt-br">Fechar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

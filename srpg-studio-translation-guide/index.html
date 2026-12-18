@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Translate SRPG Studio Games (data.dts) — Guide</title>
+<meta name="description" content="Translate SRPG Studio tactical RPGs free on Windows &amp; Linux/Steam Deck: data.dts, project.dat, Localization, Shift-JIS/UTF-8, name glossary &amp; backups.">
+<link rel="canonical" href="https://lexiapps.dev/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/srpg-studio-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/srpg-studio-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="How to Translate SRPG Studio Games (data.dts) — Guide">
+<meta property="og:description" content="Translate SRPG Studio tactical RPGs free on Windows &amp; Linux/Steam Deck: data.dts, project.dat, Localization, Shift-JIS/UTF-8, name glossary &amp; backups.">
+<meta property="og:url" content="https://lexiapps.dev/srpg-studio-translation-guide/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator scanning and translating an SRPG Studio tactical RPG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Translate SRPG Studio Games (data.dts) — Guide">
+<meta name="twitter:description" content="Translate SRPG Studio tactical RPGs free on Windows &amp; Linux/Steam Deck: data.dts, project.dat, Localization, Shift-JIS/UTF-8, name glossary &amp; backups.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="en">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "How to Translate an SRPG Studio Game (data.dts, project.dat & Localization)",
+      "description": "Step-by-step guide to translating SRPG Studio tactical RPG games for free on Windows and Linux / Steam Deck (Beta) with Lexi Game Translator: Localization folders, Plugin/Script .js UI, Material files, embedded data.dts and standard-RC4 project.dat patching, Shift-JIS/UTF-8 handling, protected names, and byte-exact SHA-256 backups.",
+      "inLanguage": "en",
+      "url": "https://lexiapps.dev/srpg-studio-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/srpg-studio-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/" },
+      "publisher": { "@type": "Organization", "name": "Lexi Apps", "url": "https://lexiapps.dev/", "logo": { "@type": "ImageObject", "url": "https://lexiapps.dev/logo.svg" } },
+      "about": { "@type": "SoftwareApplication", "name": "Lexi Game Translator", "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)", "applicationCategory": "UtilitiesApplication", "url": "https://lexiapps.dev/lexi-game-translator/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Lexi Apps", "item": "https://lexiapps.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Lexi Game Translator", "item": "https://lexiapps.dev/lexi-game-translator/" },
+        { "@type": "ListItem", "position": 3, "name": "SRPG Studio translation guide", "item": "https://lexiapps.dev/srpg-studio-translation-guide/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Which SRPG Studio files and archives can Lexi Game Translator translate?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi translates official SRPG Studio and SRPG-ToolBox Localization/ or patch/ files (.json, .txt, .csv), loose Plugin/*.js and Script/*.js UI tables, Material/ text files, and embedded data.dts (SDTS) archive entries — including data.dts!/Script/, data.dts!/Material/, and readable data.dts!/project.dat story and database streams (unencrypted or standard SRPG Studio RC4) natively in pure Python." } },
+        { "@type": "Question", "name": "Is SRPG Studio translation free on Windows and Linux / Steam Deck?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Full SRPG Studio detection, scanning, control-code shielding, protected character-name detection, Glossary, atomic data.dts patching, and SHA-256-verified backups are free forever in Lexi Basic — on both Windows 10/11 (64-bit) and native Linux / Steam Deck (Beta) via AppImage or portable .tar.gz." } },
+        { "@type": "Question", "name": "How does Lexi handle Shift-JIS, UTF-8, and UTF-16LE encodings in SRPG Studio?", "acceptedAnswer": { "@type": "Answer", "text": "Loose Localization, Plugin, Script, and Material files are decoded automatically from UTF-8, UTF-8 BOM, UTF-16LE/BE, Shift-JIS (cp932), cp1252, or cp1251. On write, Lexi keeps the original encoding when your text fits, and automatically upgrades Shift-JIS or 8-bit files to UTF-8 with BOM when your target language needs extra characters (such as Turkish ğ, ş, ı, İ or Cyrillic). Embedded data.dts Script entries and project.dat strings preserve their native UTF-16LE format." } },
+        { "@type": "Question", "name": "How do Glossary and Term Consistency keep unit, class, weapon, and skill names consistent?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi automatically extracts character and unit names from JSON speaker/name fields and dialogue prefixes (while filtering out non-speaker tactical labels such as Victory, Defeat, Objective, and Turn) so heroes stay consistent. You can lock class, weapon, item, and skill translations in Glossary (free in Basic) and catch term drift across maps with the Term Consistency Checker." } },
+        { "@type": "Question", "name": "What if my SRPG Studio game's project.dat uses custom encryption?", "acceptedAnswer": { "@type": "Answer", "text": "Lexi never tries to break custom encryption. During the read-only scan, Lexi checks whether project.dat (and language.dat) uses standard SRPG Studio RC4 or a custom key. If project.dat is custom-encrypted and there is no Localization/ folder, Lexi warns you upfront that only Script/*.js interface strings can be patched directly; on Windows, you can use Tools -> Live Screen OCR to translate battle dialogue live on screen without modifying data.dts." } },
+        { "@type": "Question", "name": "How does backup and restore work when patching data.dts?", "acceptedAnswer": { "@type": "Answer", "text": "Before modifying data.dts or any loose file, Lexi backs up every original loose file and saves every touched archive entry (Script, Material, project.dat, and any duplicate archive slots) under dts_entries/data.dts/ with a .lexi_dts_patch.json manifest. Pressing Restore in Backups and memory rebuilds your original data.dts byte-for-byte with SHA-256 verification." } }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "SRPG Studio & QSP walkthrough: data.dts archive patching, project.dat handling, and protected character names",
+      "description": "Lexi Game Translator Masterclass Episode 09 video: SRPG Studio & QSP walkthrough (starts at 03:05).",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep09.webp",
+      "embedUrl": "https://www.youtube.com/embed/SCcB0KDtt2I",
+      "uploadDate": "2026-12-09T07:13:14-08:00",
+      "duration": "PT4M37S",
+      "hasPart": [
+        { "@type": "Clip", "name": "Godot 3 & 4", "startOffset": 24, "endOffset": 68, "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=24s" },
+        { "@type": "Clip", "name": "TyranoBuilder & TyranoScript", "startOffset": 68, "endOffset": 98, "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=68s" },
+        { "@type": "Clip", "name": "KiriKiri (KAG)", "startOffset": 98, "endOffset": 130, "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=98s" },
+        { "@type": "Clip", "name": "WOLF RPG Editor", "startOffset": 130, "endOffset": 157, "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=130s" },
+        { "@type": "Clip", "name": "GameMaker", "startOffset": 157, "endOffset": 185, "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=157s" },
+        { "@type": "Clip", "name": "SRPG Studio & QSP", "startOffset": 185, "endOffset": 250, "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=185s" }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="en">Skip to content</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Lexi Apps, home" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Primary">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="en">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="en">Play PC games in your language</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="en">Speak instead of typing, in any app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="en">Guides</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a>
+              <a class="dd__item gcard__a" href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a>
+              <a class="dd__item gcard__a" href="/wolf-rpg-translation-guide/"><span data-lang="en">WOLF RPG guide</span></a>
+              <a class="dd__item gcard__a" href="/kirikiri-translation-guide/"><span data-lang="en">KiriKiri guide</span></a>
+              <a class="dd__item gcard__a" href="/renpy-translation-guide/"><span data-lang="en">Ren'Py guide</span></a>
+              <a class="dd__item gcard__a" href="/steam-deck-game-translation-guide/"><span data-lang="en">Steam Deck &amp; Linux guide</span></a>
+              <a class="dd__item gcard__all" href="/guides/#game-translator"><span data-lang="en">All 25 guides</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/windows-voice-typing-guide/"><span data-lang="en">Windows voice typing</span></a>
+              <a class="dd__item gcard__a" href="/translate-anywhere-windows-guide/"><span data-lang="en">Translate anywhere (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/voice-dictation-comparison/"><span data-lang="en">Voice dictation comparison</span></a>
+              <span class="gcard__sub"><span data-lang="en">Help</span></span>
+              <a class="dd__item gcard__a" href="/install-help/"><span data-lang="en">Install help</span></a>
+              <a class="dd__item gcard__a" href="/videos/"><span data-lang="en">Video tutorials</span></a>
+              <a class="dd__item gcard__all" href="/guides/#dictate"><span data-lang="en">All 3 guides</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/store/"><span data-lang="en">Pricing</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="en">Community</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="en">Community</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="en">Accent color</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Language"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">EN</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item is-on" href="/srpg-studio-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/srpg-studio-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/srpg-studio-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/srpg-studio-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/srpg-studio-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/srpg-studio-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/srpg-studio-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/srpg-studio-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/srpg-studio-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/download/"><span data-lang="en">Download</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="en">Menu</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="en">Lexi, the site mascot</span></span>
+    <span data-msg="kose-close"><span data-lang="en">Hide Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="en">Show Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="en">Lexi controls</span></span>
+    <span data-msg="kose-smaller"><span data-lang="en">Make Lexi smaller</span></span>
+    <span data-msg="kose-bigger"><span data-lang="en">Make Lexi bigger</span></span>
+    <span data-msg="kose-reset"><span data-lang="en">Put Lexi back in her corner</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="en">Turn Lexi's voice on</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="en">Mute Lexi's voice</span></span>
+    <span data-msg="kose-volume"><span data-lang="en">Lexi's voice volume</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="en">Click for a tip. Drag her or use the arrow keys to move her.</span></span>
+    <span data-msg="kose-dl"><span data-lang="en">Your download has started!</span></span>
+    <span data-msg="kose-lost"><span data-lang="en">This page seems to be lost! Let's go back to the <a href="/">home page</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="en">Hi! I'm Lexi. Want to play any PC game in your own language?</span></span>
+    <span data-msg="kose-hi"><span data-lang="en">Hi! I'm Lexi. Click me for a tip.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="en">Lexi Game Translator Basic is free forever, with no account needed.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="en">Follow us for new clips and updates!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="en">Did Windows warn you during setup? The <a href="/install-help/">install help</a> page shows what to do.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="en">Every guide is listed under Guides in the top menu.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="en">Want some quiet? The ✕ button next to me hides me.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="en">You can drag me anywhere on the screen. The buttons next to me change my size.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Breadcrumb">
+            <p class="g-crumbs"><a href="/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="en">SRPG Studio translation guide</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="en">Guide <span>/</span> SRPG Studio <span>/</span> data.dts, project.dat &amp; Localization</span></p>
+          <h1 id="g-title"><span data-lang="en">How to translate an SRPG Studio game, step by step<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="en"><strong>SRPG Studio</strong> powers hundreds of Fire Emblem-style tactical RPGs shipped as <code>data.dts</code> archives, <code>Localization/</code> folders, and custom <code>Plugin/*.js</code> scripts. This guide explains how <strong>Lexi Game Translator</strong> translates SRPG Studio games for free on <strong>Windows</strong> and <strong>Linux / Steam Deck (Beta)</strong> — with Shift-JIS/UTF-8/UTF-16LE handling, control-code shielding, protected unit names, and byte-exact SHA-256 backups.</p>
+          <nav class="g-toc" aria-label="On this page">
+            <a href="#files"><span data-lang="en">Files &amp; data.dts</span></a>
+            <a href="#codes"><span data-lang="en">Codes &amp; encoding</span></a>
+            <a href="#steps"><span data-lang="en">Step by step</span></a>
+            <a href="#consistency"><span data-lang="en">Glossary &amp; names</span></a>
+            <a href="#limits"><span data-lang="en">Honest limits</span></a>
+            <a href="#faq"><span data-lang="en">FAQ</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="SCcB0KDtt2I" data-yt-start="185">
+              <button type="button" class="yt-facade__btn" aria-label="Play YouTube Masterclass Episode 09: 7 More Indie Engines — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG &amp; QSP">
+                <img class="yt-facade__img" src="/img/guides/yt-ep09.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lexi Game Translator Masterclass Episode 09 video thumbnail — SRPG Studio and QSP walkthrough">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="en">EP 09 · 4:37</span></span>
+            <span><span data-lang="en">SRPG Studio &amp; QSP walkthrough (starts at 03:05): data.dts archive patching, project.dat, and protected character names.</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/SCcB0KDtt2I?t=185" target="_blank" rel="noopener"><span data-lang="en">Watch on YouTube &rarr;</span></a>
+              <a class="yt-ext-link" href="/supported-engines/"><span data-lang="en">All 18 engines &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Supported SRPG Studio files & data.dts archives -->
+        <section class="g-block g-prose" aria-labelledby="files">
+          <h2 id="files"><span data-lang="en">Supported SRPG Studio files &amp; <code>data.dts</code> archives</span></h2>
+          <p data-lang="en">Lexi detects SRPG Studio from a <code>data.dts</code> (<code>SDTS</code>) archive, a <code>.srpgs</code> project file, <code>runtime.rts</code>, <code>project.dat</code> alongside <code>Localization/</code>/<code>Script/</code>/<code>Plugin/</code>, or SRPG <code>game.ini</code>. Everything runs in pure Python with zero external unpackers:</p>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">1. <code>Localization/</code> &amp; <code>patch/</code></span></span>
+              <p data-lang="en">Official SRPG Studio and SRPG-ToolBox localization folders (<code>.json</code>, <code>.txt</code>, <code>.csv</code>). In JSON, <code>"speaker"</code> metadata stays linked as dialogue context instead of breaking as a separate line.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">2. Loose <code>Plugin/</code>, <code>Script/</code> &amp; <code>Material/</code></span></span>
+              <p data-lang="en"><code>Plugin/**/*.js</code> and <code>Script/**/*.js</code> UI string tables (<code>StringTable.*</code>, command/window titles, safe dialogue literals — code, paths, and comparisons shielded), plus <code>Material/</code> JSON, TXT, CSV, and JS files.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="en">3. Embedded <code>data.dts</code> (<code>SDTS</code>)</span></span>
+              <p data-lang="en">Patches <code>data.dts!/Script/...</code>, <code>data.dts!/Material/...</code>, and — when no <code>Localization/</code> folder overrides it — readable <code>data.dts!/project.dat</code> story &amp; database strings (both unencrypted and standard SRPG Studio RC4).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Control codes & Shift-JIS / UTF-8 / UTF-16LE handling -->
+        <section class="g-block g-prose" aria-labelledby="codes">
+          <h2 id="codes"><span data-lang="en">Control-code shielding &amp; Shift-JIS / UTF-8 / UTF-16LE encoding</span></h2>
+          <p data-lang="en">Tactical RPG event dialogue relies on inline SRPG Studio escape codes to pull unit names, classes, items, weapons, skills, colors, and voice clips dynamically:</p>
+          <pre class="g-code"><code><span class="t">\vo[ch01_04]</span><span class="t">\c[2]</span><span class="t">\tu[1]</span><span class="t">\c[0]</span> equipped <span class="t">\tw[5]</span> and gained <span class="t">\v[3]</span> EXP.<span class="t">\n</span>Press confirm to deploy.</code></pre>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Zero broken tactical codes</span></h3>
+              <p data-lang="en">Lexi shields <code>\tu[n]</code>, <code>\tc[n]</code>, <code>\ti[n]</code>, <code>\tw[n]</code>, <code>\ts[n]</code>, <code>\tf[n]</code>, <code>\c[n]</code>/<code>\C[n]</code>, <code>\v[n]</code>, <code>\va[n]</code>, <code>\vo[...]</code>, <code>\w[n]</code>, <code>\a[n]</code>, <code>\s[n]</code>, <code>\f[n]</code>, <code>\p[n]</code>, <code>\n</code>, <code>\r</code>, <code>\b</code>, <code>\e</code>, <code>%s</code>/<code>%d</code>, <code>{0}</code>, and <code>[...]</code> (both single-backslash and JS double-backslash forms). Any line missing a required token is rejected before writing.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="en">Shift-JIS (CP932), UTF-8 &amp; UTF-16LE safe</span></h3>
+              <p data-lang="en">Loose and <code>Material/</code> files are auto-decoded across UTF-8, UTF-8 BOM, UTF-16LE/BE, <strong>Shift-JIS (<code>cp932</code>)</strong>, <code>cp1252</code>, and <code>cp1251</code>. If a legacy Shift-JIS or 8-bit file cannot hold your target characters (like Turkish <code>ğ ş ı İ</code> or Cyrillic), Lexi upgrades it cleanly to <strong>UTF-8 with BOM</strong>. Embedded <code>data.dts</code> <code>Script</code> and <code>project.dat</code> payloads keep their native UTF-16LE structure (and leave the 16-byte project ID header untouched).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="en">Translate an SRPG Studio game step by step (Windows &amp; Linux / Steam Deck)</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="en">Install Lexi and drop the SRPG Studio folder or <code>data.dts</code></span></h3>
+              <p data-lang="en">Download <strong>Lexi Game Translator</strong> from the <a href="/download/">Download page</a> for Windows 10/11 (64-bit) or Linux / Steam Deck (Beta — ~65 MB AppImage or ~68 MB <code>.tar.gz</code> in safe local <code>--web</code> mode). Drop your game folder (or <code>data.dts</code> directly) onto Lexi. It detects SRPG Studio, probes whether <code>project.dat</code> is open or standard-RC4 encrypted, and runs a read-only unit count.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Lexi Game Translator Overview screen showing detected game engine, scan unit count and Translate button">
+                </a>
+                <figcaption>
+                  <span data-lang="en">Overview screen — SRPG Studio detected automatically with read-only scan and upfront encryption diagnostics</span>
+                  <span class="g-zoom-hint"><span data-lang="en">Click to zoom</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Choose your target language, translation engine &amp; glossary</span></h3>
+              <p data-lang="en">Select your target language from <strong>30+ supported languages</strong> (Japanese source text is detected offline automatically). Basic (free forever) gives you the keyless <strong>Google + Microsoft Edge</strong> chain, GPU-free offline <strong>MTranServer</strong>, your own API key (BYOK), or offline <strong>Ollama / LM Studio / llama.cpp</strong>. Optional keyless <strong>Cloud Translation Usage Packs</strong> or <strong>Lexi Pro</strong>&rsquo;s AI Studio Engine deliver sharper tactical RPG dialogue and lore tone.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Press Translate — atomic <code>data.dts</code> patch with byte-exact SHA-256 backup</span></h3>
+              <p data-lang="en">Before changing a single byte, Lexi copies every loose file it modifies and saves every original patched archive entry (<code>Script/</code>, <code>Material/</code>, <code>project.dat</code>, plus duplicate archive occurrences in <code>.lexi_dts_dups.json</code>) under <code>dts_entries/data.dts/</code> with a <code>.lexi_dts_patch.json</code> manifest. If <code>project.dat</code> used standard SRPG Studio RC4, Lexi re-applies standard RC4 cleanly after updating the UTF-16LE strings. <strong>Backups and memory &rarr; Restore</strong> rebuilds the exact original <code>data.dts</code> byte-for-byte.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="en">Launch and play (Windows or Steam Deck via Proton)</span></h3>
+              <p data-lang="en">Start your game directly on Windows, or run the translated Windows SRPG Studio build on Steam Deck / Linux through <strong>Proton Experimental</strong> (see our <a href="/steam-deck-game-translation-guide/">Steam Deck &amp; Linux guide</a> for portable archive transfer and native Linux <code>--web</code> translation). If a weapon or class label wraps tightly in a battle stat box, shorten it cleanly in <strong>Quality and editing</strong>.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Glossary, protected character names & term consistency -->
+        <section class="g-block g-prose" aria-labelledby="consistency">
+          <h2 id="consistency"><span data-lang="en">Keeping classes, weapons, skills &amp; hero names consistent</span></h2>
+          <p data-lang="en">Tactical RPGs repeat the same unit names, classes, weapons, and skills across dozens of maps, event scripts, and stat windows. Machine translators frequently drift between synonyms ("Cavalier" vs. "Knight", "Iron Lance" vs. "Iron Spear") unless terms are pinned:</p>
+          <div class="g-gallery">
+            <figure class="frame">
+              <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+              <a class="shot__link" href="/img/guides/12_glossary_names.webp" data-lightbox>
+                <img src="/img/guides/12_glossary_names.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Lexi Game Translator Glossary and Protected Names screen for pinning character, class, and weapon names">
+              </a>
+              <figcaption>
+                <span class="g-gallery__title"><span data-lang="en">Automatic protected names &amp; Glossary</span></span>
+                <span data-lang="en">Lexi reads character names from SRPG JSON <code>speaker</code>/<code>name</code> fields and <code>.txt</code> speaker lines while filtering out tactical UI headers (<code>Warning</code>, <code>Victory</code>, <code>Defeat</code>, <code>Objective</code>, <code>Turn</code>) so UI headers get translated and hero names stay intact.</span>
+              </figcaption>
+            </figure>
+            <figure class="frame">
+              <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+              <a class="shot__link" href="/img/guides/14_term_consistency.webp" data-lightbox>
+                <img src="/img/guides/14_term_consistency.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Lexi Game Translator Term Consistency Checker highlighting inconsistent RPG class and weapon translations across files">
+              </a>
+              <figcaption>
+                <span class="g-gallery__title"><span data-lang="en">Term Consistency Checker</span></span>
+                <span data-lang="en">Scan the whole project in Basic to spot weapons, skills, or factions translated two different ways across chapters — or unify them cleanly in Pro.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 5. Honest limits -->
+        <section class="g-block g-prose" aria-labelledby="limits">
+          <h2 id="limits"><span data-lang="en">Honest limits for SRPG Studio games</span></h2>
+          <ul class="notes">
+            <li><span data-lang="en"><strong>Custom-encrypted <code>project.dat</code> or <code>language.dat</code>:</strong> Lexi reads open files and standard SRPG Studio RC4 archives only — it never tries to break custom encryption. If your game uses a custom encryption key and ships no <code>Localization/</code> folder, Lexi warns you upfront that only <code>Script/*.js</code> UI strings can be translated directly. On Windows, use <strong>Tools &rarr; Live Screen OCR</strong> (<a href="/live-ocr-image-studio-guide/">Live OCR guide</a>) to translate story dialogue live on screen without touching <code>data.dts</code>.</span></li>
+            <li><span data-lang="en"><strong>Text painted inside UI graphics:</strong> Title logos, battle-phase banners, or stat labels baked into <code>Graphics/</code> or <code>UI/</code> images are pixels rather than text strings. Loose UI images can be translated on Windows with <strong>Image Studio</strong>.</span></li>
+            <li><span data-lang="en"><strong>Tight stat-box widths:</strong> SRPG Studio status screens, weapon columns, and command menus have compact fixed widths. Keep weapon, skill, and class names short using <strong>Glossary</strong> and <strong>Quality and editing</strong>.</span></li>
+            <li><span data-lang="en"><strong>No in-game language switch:</strong> SRPG Studio translates in place after taking backups; to switch back to the original language, use <strong>Backups and memory &rarr; Restore</strong> while keeping your translations cached in memory.</span></li>
+          </ul>
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="en">Personal use and sharing</span></h2>
+            <p data-lang="en">Translate SRPG Studio games for your own personal play. The game&rsquo;s story, database, and art belong to its developer — ask for permission before sharing a translated patch publicly.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="en">FAQ <span>/</span> SRPG Studio translation</span></p>
+          <h2 id="faq-title"><span data-lang="en">Short answers<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="en">Which SRPG Studio files and archives can Lexi Game Translator translate?</span></summary>
+            <p data-lang="en">Lexi translates official SRPG Studio and SRPG-ToolBox <code>Localization/</code> or <code>patch/</code> files (<code>.json</code>, <code>.txt</code>, <code>.csv</code>), loose <code>Plugin/*.js</code> and <code>Script/*.js</code> UI tables, <code>Material/</code> text files, and embedded <code>data.dts</code> (<code>SDTS</code>) archive entries — including <code>data.dts!/Script/</code>, <code>data.dts!/Material/</code>, and readable <code>data.dts!/project.dat</code> story and database streams (unencrypted or standard SRPG Studio RC4) natively in pure Python.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">Is SRPG Studio translation free on Windows and Linux / Steam Deck?</span></summary>
+            <p data-lang="en">Yes. Full SRPG Studio detection, scanning, control-code shielding, protected character-name detection, Glossary, atomic <code>data.dts</code> patching, and SHA-256-verified backups are free forever in Lexi Basic — on both Windows 10/11 (64-bit) and native Linux / Steam Deck (Beta) via AppImage or portable <code>.tar.gz</code>.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">How does Lexi handle Shift-JIS, UTF-8, and UTF-16LE encodings in SRPG Studio?</span></summary>
+            <p data-lang="en">Loose <code>Localization</code>, <code>Plugin</code>, <code>Script</code>, and <code>Material</code> files are decoded automatically from UTF-8, UTF-8 BOM, UTF-16LE/BE, Shift-JIS (<code>cp932</code>), <code>cp1252</code>, or <code>cp1251</code>. On write, Lexi keeps the original encoding when your text fits, and automatically upgrades Shift-JIS or 8-bit files to UTF-8 with BOM when your target language needs extra characters (such as Turkish <code>ğ</code>, <code>ş</code>, <code>ı</code>, <code>İ</code> or Cyrillic). Embedded <code>data.dts</code> Script entries and <code>project.dat</code> strings preserve their native UTF-16LE format.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">How do Glossary and Term Consistency keep unit, class, weapon, and skill names consistent?</span></summary>
+            <p data-lang="en">Lexi automatically extracts character and unit names from JSON <code>speaker</code>/<code>name</code> fields and dialogue prefixes (while filtering out non-speaker tactical labels such as Victory, Defeat, Objective, and Turn) so heroes stay consistent. You can pin class, weapon, item, and skill translations in <strong>Glossary</strong> (free in Basic) and catch term drift across maps with the <strong>Term Consistency Checker</strong>.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">What if my SRPG Studio game&rsquo;s <code>project.dat</code> uses custom encryption?</span></summary>
+            <p data-lang="en">Lexi never tries to break custom encryption. During the read-only scan, Lexi checks whether <code>project.dat</code> (and <code>language.dat</code>) uses standard SRPG Studio RC4 or a custom key. If <code>project.dat</code> is custom-encrypted and there is no <code>Localization/</code> folder, Lexi warns you upfront that only <code>Script/*.js</code> interface strings can be patched directly; on Windows, you can use <strong>Tools &rarr; Live Screen OCR</strong> to translate battle dialogue live on screen without modifying <code>data.dts</code>.</p>
+          </details>
+          <details>
+            <summary><span data-lang="en">How does backup and restore work when patching <code>data.dts</code>?</span></summary>
+            <p data-lang="en">Before modifying <code>data.dts</code> or any loose file, Lexi backs up every original loose file and saves every touched archive entry (<code>Script</code>, <code>Material</code>, <code>project.dat</code>, and any duplicate archive slots) under <code>dts_entries/data.dts/</code> with a <code>.lexi_dts_patch.json</code> manifest. Pressing <strong>Restore</strong> in <strong>Backups and memory</strong> rebuilds your original <code>data.dts</code> byte-for-byte with SHA-256 verification.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Store CTA & Final CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+<aside class="guide-store-cta" aria-label="Lexi Pro and Cloud Translation Packs">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="en">Lexi Pro &amp; Cloud Usage Packs</span></span>
+    <p class="guide-store-cta__h"><span data-lang="en">Translate faster with zero API setup</span></p>
+    <p class="guide-store-cta__p"><span data-lang="en">Lexi Basic is free forever. Upgrade to Pro Lifetime ($19.99 launch, reg. $40, includes +10,000 bonus credits) for AI Studio, Live OCR, Image Studio &amp; offline Whisper, or grab keyless Cloud Translation Usage Packs from $4.99 — backed by our <a href="/refund-policy/">14-day refund policy</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/store/#pro"><span data-lang="en">Compare Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/store/#credits"><span data-lang="en">Cloud Packs ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/ai-credits-guide/"><span data-lang="en">How AI Credits work</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="en">Ready to translate your SRPG Studio campaign<em>?</em></span></h2>
+          <p data-lang="en">Lexi Game Translator is free to download for Windows 10/11 and Linux / Steam Deck (Beta) — native data.dts &amp; Localization support, control-code shielding, protected character names, SHA-256 backups, and 18 supported engines.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="/download/">
+              <span data-lang="en">Download Free</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/supported-engines/">
+              <span data-lang="en">All 18 engines</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/store/#pro">
+              <span data-lang="en">See Lexi Pro</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="en">More tactical &amp; indie RPG guides</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/rpg-maker-translation-guide/"><span data-lang="en">How to translate an RPG Maker game</span></a></h3>
+              <p data-lang="en">MV, MZ, VX Ace, VX, XP, and 2000/2003 with control-code shielding, plugin support, and backups.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/wolf-rpg-translation-guide/"><span data-lang="en">How to translate a WOLF RPG game</span></a></h3>
+              <p data-lang="en">Data.wolf archives, .mps maps, databases, Shift-JIS handling, and automatic SHA-256 restore.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/supported-engines/"><span data-lang="en">All 18 supported engines</span></a></h3>
+              <p data-lang="en">Compare folder markers, translated file types, and honest limits for every supported engine.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/live-ocr-image-studio-guide/"><span data-lang="en">Live Screen OCR &amp; Image Studio</span></a></h3>
+              <p data-lang="en">Read-only Windows overlay for custom-encrypted games and offline Image Studio for UI banners.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/"><span data-lang="en">Main Site</span></a></li>
+    <li><a href="/download/"><span data-lang="en">Download</span></a></li>
+    <li><a href="/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/install-help/"><span data-lang="en">Install help</span></a></li>
+    <li><a href="/supported-engines/"><span data-lang="en">Supported engines</span></a></li>
+    <li><a href="/renpy-translation-guide/"><span data-lang="en">Ren'Py guide</span></a></li>
+    <li><a href="/rpg-maker-translation-guide/"><span data-lang="en">RPG Maker guide</span></a></li>
+    <li><a href="/unity-translation-guide/"><span data-lang="en">Unity guide</span></a></li>
+    <li><a href="/unreal-engine-translation-guide/"><span data-lang="en">Unreal Engine guide</span></a></li>
+    <li><a href="/godot-translation-guide/"><span data-lang="en">Godot guide</span></a></li>
+    <li><a href="/gamemaker-translation-guide/"><span data-lang="en">GameMaker guide</span></a></li>
+    <li><a href="/twine-translation-guide/"><span data-lang="en">Twine guide</span></a></li>
+    <li><a href="/game-video-audio-subtitle-guide/"><span data-lang="en">Game Subtitles (Whisper)</span></a></li>
+    <li><a href="/live-ocr-image-studio-guide/"><span data-lang="en">Live OCR &amp; Image Studio</span></a></li>
+    <li><a href="/save-editor-guide/"><span data-lang="en">Save Editor &amp; Tools</span></a></li>
+    <li><a href="/store/"><span data-lang="en">Pricing</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="en">Terms of Service</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="en">Privacy Policy</span></a></li>
+    <li><a href="/refund-policy/"><span data-lang="en">Refund Policy</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="en">Close</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

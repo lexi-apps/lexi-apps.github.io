@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="es" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo traducir juegos QSP (.qsp/.qsps) — Guía paso a paso</title>
+<meta name="description" content="Traduce juegos QSP (Quest Soft Player) .qsp, .gam y .qsps gratis en Windows y Linux/Steam Deck: mejora UTF-16LE, escudo HTML y copias atómicas.">
+<link rel="canonical" href="https://lexiapps.dev/es/qsp-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/qsp-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/qsp-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/qsp-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/qsp-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/qsp-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/qsp-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/qsp-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/qsp-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/qsp-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/qsp-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Cómo traducir juegos QSP (.qsp/.qsps) — Guía paso a paso">
+<meta property="og:description" content="Traduce juegos QSP (Quest Soft Player) .qsp, .gam y .qsps gratis en Windows y Linux/Steam Deck: mejora UTF-16LE, escudo HTML y copias atómicas.">
+<meta property="og:url" content="https://lexiapps.dev/es/qsp-translation-guide/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator analizando y traduciendo un juego de ficción interactiva QSP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cómo traducir juegos QSP (.qsp/.qsps) — Guía paso a paso">
+<meta name="twitter:description" content="Traduce juegos QSP (Quest Soft Player) .qsp, .gam y .qsps gratis en Windows y Linux/Steam Deck: mejora UTF-16LE, escudo HTML y copias atómicas.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Cómo traducir un juego de QSP (Quest Soft Player) (.qsp, .gam y .qsps)",
+      "description": "Guía paso a paso para traducir juegos de ficción interactiva QSP (Quest Soft Player) .qsp, .gam y .qsps gratis en Windows y Linux / Steam Deck (Beta) con Lexi Game Translator: actualización automática de CP1251 a UTF-16LE, protección de expresiones incrustadas y etiquetas HTML, protección de delact y copias de seguridad atómicas.",
+      "inLanguage": "es",
+      "url": "https://lexiapps.dev/es/qsp-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/es/qsp-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/es/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/es/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guía de traducción de QSP",
+          "item": "https://lexiapps.dev/es/qsp-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Qué formatos de archivo QSP admite Lexi Game Translator?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi lee y escribe de forma nativa los tres formatos de Quest Soft Player: archivos binarios modernos .qsp en UTF-16LE (cabecera QSPGAME con codificación QSP_CODREMOV = 5), archivos binarios heredados .gam y .qsp de un solo byte en CP1251 y guiones de ubicaciones en texto plano .qsps (# LocationName ... ---). Puedes arrastrar un solo archivo o una carpeta de juego completa."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿La traducción de QSP es gratuita en Windows y Linux / Steam Deck?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. El análisis completo de QSP, la protección de etiquetas y delact, la actualización automática de codificación, la escritura atómica y las copias de seguridad son gratis para siempre en Lexi Basic, tanto en Windows 10/11 (64 bits) como en Linux / Steam Deck (Beta) nativo mediante AppImage o .tar.gz portátil."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué ocurre al traducir un juego ruso antiguo CP1251 .qsp o .gam al turco, polaco o CJK?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Si el texto traducido cabe en CP1251, Lexi mantiene CP1251. Si tu idioma de destino usa caracteres fuera de CP1251 (como las letras turcas ğ, ş, ı, İ o caracteres CJK), Lexi actualiza automáticamente el archivo binario al formato moderno Unicode UTF-16LE QSPGAME (o UTF-8 con BOM para archivos de texto .qsps) para que todas las letras se muestren con limpieza en los reproductores QSP modernos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo evita Lexi romper los saltos, variables, enlaces HTML y menús delact de QSP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi nunca traduce nombres de ubicaciones, rutas de imágenes, saltos gt/gs/xgt/goto/gosub, condiciones if/elseif, asignaciones de variables ni llamadas a funciones. En una primera pasada por todo el juego recopila cada título de acción referenciado por delact '...' y omite automáticamente traducir esas etiquetas de acción para que la eliminación dinámica de menús siga funcionando. Las expresiones incrustadas en línea y las etiquetas HTML (como los enlaces exec:...) se validan antes de escribir y el escape de comillas de QSP ('' o \"\") se aplica automáticamente."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Por qué algunas líneas dinámicas se quedaron en el idioma original?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi extrae descripciones de ubicaciones, acciones base, etiquetas act '...' (salvo las referenciadas por delact), comandos de impresión (*pl, *p, *nl, pl, p, nl, msg) y líneas implícitas de impresión entre comillas. El texto construido dentro de asignaciones arbitrarias de variables o expresiones func(...) o iif(...) se omite deliberadamente para que la lógica y las comparaciones del guion nunca se rompan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Lexi hace copia de seguridad de mi archivo .qsp original antes de escribir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Antes de modificar cualquier archivo .qsp, .gam o .qsps, Lexi copia el original en una carpeta de copias de seguridad dentro del directorio del juego, protege tu primera copia original y escribe el archivo traducido de forma atómica. Puedes revertir con un clic en Copias de seguridad y memoria -> Restaurar."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Recorrido por QSP y SRPG Studio: análisis binario de .qsp, actualización a UTF-16LE y protección segura de guiones",
+      "description": "Video de la Masterclass de Lexi Game Translator, episodio 09: recorrido por SRPG Studio y QSP (comienza en 03:05).",
+      "thumbnailUrl": "https://lexiapps.dev/img/guides/yt-ep09.webp",
+      "embedUrl": "https://www.youtube.com/embed/SCcB0KDtt2I",
+      "uploadDate": "2026-12-09T07:13:14-08:00",
+      "duration": "PT4M37S",
+      "hasPart": [
+        {
+          "@type": "Clip",
+          "name": "Godot 3 y 4",
+          "startOffset": 24,
+          "endOffset": 68,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=24s"
+        },
+        {
+          "@type": "Clip",
+          "name": "TyranoBuilder y TyranoScript",
+          "startOffset": 68,
+          "endOffset": 98,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=68s"
+        },
+        {
+          "@type": "Clip",
+          "name": "KiriKiri (KAG)",
+          "startOffset": 98,
+          "endOffset": 130,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=98s"
+        },
+        {
+          "@type": "Clip",
+          "name": "WOLF RPG Editor",
+          "startOffset": 130,
+          "endOffset": 157,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=130s"
+        },
+        {
+          "@type": "Clip",
+          "name": "GameMaker",
+          "startOffset": 157,
+          "endOffset": 185,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=157s"
+        },
+        {
+          "@type": "Clip",
+          "name": "SRPG Studio y QSP",
+          "startOffset": 185,
+          "endOffset": 250,
+          "url": "https://www.youtube.com/watch?v=SCcB0KDtt2I&t=185s"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/es/" aria-label="Lexi Apps, inicio" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Principal">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="es">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/es/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="es">Juega juegos de PC en tu idioma</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/es/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="es">Habla en lugar de escribir, en cualquier app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="es">Guías</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a>
+              <a class="dd__item gcard__a" href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#game-translator"><span data-lang="es">Las 25 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/es/windows-voice-typing-guide/"><span data-lang="es">Escritura por voz en Windows</span></a>
+              <a class="dd__item gcard__a" href="/es/translate-anywhere-windows-guide/"><span data-lang="es">Traducir en cualquier lugar (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/es/voice-dictation-comparison/"><span data-lang="es">Comparativa de dictado por voz</span></a>
+              <span class="gcard__sub"><span data-lang="es">Ayuda</span></span>
+              <a class="dd__item gcard__a" href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a>
+              <a class="dd__item gcard__a" href="/es/videos/"><span data-lang="es">Videotutoriales</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#dictate"><span data-lang="es">Las 3 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/es/store/"><span data-lang="es">Precios</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="es">Comunidad</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="es">Comunidad</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="es">Color de acento</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Idioma"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">ES</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/qsp-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/qsp-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/qsp-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/qsp-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/qsp-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/qsp-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/qsp-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/qsp-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/qsp-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/es/download/"><span data-lang="es">Descargar</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="es">Lexi, la mascota del sitio</span></span>
+    <span data-msg="kose-close"><span data-lang="es">Ocultar a Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="es">Mostrar a Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="es">Controles de Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="es">Hacer a Lexi más pequeña</span></span>
+    <span data-msg="kose-bigger"><span data-lang="es">Hacer a Lexi más grande</span></span>
+    <span data-msg="kose-reset"><span data-lang="es">Devolver a Lexi a su rincón</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="es">Activar la voz de Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="es">Silenciar la voz de Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="es">Volumen de la voz de Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="es">Haz clic para ver un consejo. Arrástrala o usa las flechas del teclado para moverla.</span></span>
+    <span data-msg="kose-dl"><span data-lang="es">¡Tu descarga ha comenzado!</span></span>
+    <span data-msg="kose-lost"><span data-lang="es">¡Esta página parece haberse perdido! Volvamos a la <a href="/es/">página de inicio</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="es">¡Hola! Soy Lexi. ¿Quieres jugar cualquier juego de PC en tu idioma?</span></span>
+    <span data-msg="kose-hi"><span data-lang="es">¡Hola! Soy Lexi. Haz clic en mí para ver un consejo.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="es">Lexi Game Translator Basic es gratis para siempre y no necesita cuenta.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="es">¡Síguenos para ver nuevos videos y novedades!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="es">¿Windows te mostró una advertencia al instalar? La página de <a href="/es/install-help/">ayuda de instalación</a> explica qué hacer.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="es">Todas las guías están en el menú Guías, arriba.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="es">¿Quieres tranquilidad? El botón ✕ que está a mi lado me oculta.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="es">Puedes arrastrarme a cualquier parte de la pantalla. Los botones a mi lado cambian mi tamaño.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Ruta de navegación">
+            <p class="g-crumbs"><a href="/es/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="es">Guía de traducción de QSP</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="es">Guía <span>/</span> QSP (Quest Soft Player) <span>/</span> .qsp, .gam y .qsps</span></p>
+          <h1 id="g-title"><span data-lang="es">Cómo traducir un juego de QSP (.qsp, .gam y .qsps)<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="es">Los juegos de ficción interactiva de Quest Soft Player (<strong>QSP</strong>) almacenan miles de ubicaciones, escenas HTML y acciones de guion dentro de binarios codificados <code>.qsp</code> / <code>.gam</code> o archivos de texto plano <code>.qsps</code>. Esta guía muestra cómo <strong>Lexi Game Translator</strong> traduce juegos de QSP de forma nativa en <strong>Windows</strong> y <strong>Linux / Steam Deck (Beta)</strong> — conservando expresiones <code>&lt;&lt;expr&gt;&gt;</code>, etiquetas HTML, saltos y lógica <code>delact</code> mientras actualiza automáticamente binarios antiguos CP1251 a UTF-16LE.</p>
+          <nav class="g-toc" aria-label="En esta página">
+            <a href="#formats"><span data-lang="es">Formatos y codificación</span></a>
+            <a href="#shield"><span data-lang="es">Escudo de código y etiquetas</span></a>
+            <a href="#steps"><span data-lang="es">Paso a paso</span></a>
+            <a href="#limits"><span data-lang="es">Límites honestos</span></a>
+            <a href="#faq"><span data-lang="es">Preguntas frecuentes</span></a>
+          </nav>
+        </header>
+
+        <figure class="g-video-fig" data-guide-video="1">
+          <div class="yt-wrap">
+            <div class="yt-facade" data-yt-id="SCcB0KDtt2I" data-yt-start="185">
+              <button type="button" class="yt-facade__btn" aria-label="Reproducir episodio 09 en YouTube: 7 motores indie más — Godot 3/4, Tyrano, KiriKiri, WOLF RPG, GameMaker, SRPG y QSP">
+                <img class="yt-facade__img" src="/img/guides/yt-ep09.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Miniatura del video de la Masterclass de Lexi Game Translator, episodio 09 — recorrido por SRPG Studio y QSP">
+                <span class="yt-facade__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span class="g-video-badge"><span data-lang="es">EP 09 · 4:37</span></span>
+            <span><span data-lang="es">Recorrido por QSP y SRPG Studio (comienza en 03:05): análisis binario de .qsp, actualización de codificación y protección segura de guiones.</span></span>
+            <span class="yt-meta-links">
+              <a class="yt-ext-link" href="https://youtu.be/SCcB0KDtt2I?t=185" target="_blank" rel="noopener"><span data-lang="es">Ver en YouTube &rarr;</span></a>
+              <a class="yt-ext-link" href="/es/supported-engines/"><span data-lang="es">Los 18 motores &rarr;</span></a>
+            </span>
+          </figcaption>
+        </figure>
+
+        <!-- 1. Supported QSP formats & automatic encoding upgrade -->
+        <section class="g-block g-prose" aria-labelledby="formats">
+          <h2 id="formats"><span data-lang="es">Formatos QSP compatibles y actualización automática a UTF-16LE</span></h2>
+          <p data-lang="es">No necesitas descompiladores QSP externos ni conversores de línea de comandos. <strong>Lexi Game Translator</strong> analiza y escribe los tres formatos de Quest Soft Player de forma nativa en Python puro:</p>
+          <div class="g-tier-strip">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">1. Binario moderno <code>.qsp</code></span></span>
+              <p data-lang="es">Contenedor UTF-16LE con cabecera sin codificar <code>QSPGAME\r\n</code>, delimitadores de registro <code>\r\n</code> y registros de texto/código desplazados de <code>libqsp</code> con <code>QSP_CODREMOV = 5</code> — decodificados y recodificados sin pérdidas.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">2. Heredado CP1251 <code>.gam</code> / <code>.qsp</code></span></span>
+              <p data-lang="es">Binarios <code>QSPGAME</code> de un solo byte en Windows-1251. Se mantienen en CP1251 si tu idioma cabe; se actualizan automáticamente a Unicode UTF-16LE <code>QSPGAME</code> si tu idioma de destino necesita letras fuera de CP1251 (como turco <code>ğ ş ı İ</code> o CJK).</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">3. Texto plano <code>.qsps</code></span></span>
+              <p data-lang="es">Guiones de ubicaciones <code># LocationName</code> &hellip; <code>---</code> en UTF-16LE/BE, UTF-8 (con o sin BOM), CP1251, CP1252, CP932 o Latin-1. Actualiza automáticamente las codificaciones antiguas de 8 bits a UTF-8 con BOM cuando es necesario.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Code, delact & tag protection -->
+        <section class="g-block g-prose" aria-labelledby="shield">
+          <h2 id="shield"><span data-lang="es">Cómo protege Lexi los saltos de QSP, menús <code>delact</code> y etiquetas <code>&lt;&lt;expr&gt;&gt;</code></span></h2>
+          <p data-lang="es">En QSP, la prosa narrativa convive dentro de guiones ejecutables de ubicación junto con variables incrustadas, enlaces HTML y comandos que cambian el estado. Traducir un nombre de ubicación o un destino de <code>delact</code> rompe la navegación al instante:</p>
+          <pre class="g-code"><code><span class="t">*pl</span> '<span class="t">&lt;b&gt;</span>Welcome back, <span class="t">&lt;&lt;$pcs_firstname&gt;&gt;</span>!<span class="t">&lt;/b&gt;</span> <span class="t">&lt;a href="exec:gt 'town_square'"&gt;</span>Go outside<span class="t">&lt;/a&gt;</span>'
+<span class="t">act</span> 'Check backpack': <span class="t">gt 'inventory'</span></code></pre>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Qué extrae y traduce Lexi</span></h3>
+              <p data-lang="es">Descripciones base de ubicaciones (<code>loc_desc</code>), etiquetas de acciones base (<code>act_name</code>), literales de comandos de impresión/mensaje (<code>*pl</code>, <code>*p</code>, <code>*nl</code>, <code>pl</code>, <code>p</code>, <code>nl</code>, <code>msg</code> — incluidas concatenaciones de cadenas con <code>+</code>), sentencias de impresión implícitas que empiezan directamente con comillas y el primer argumento de cadena de las sentencias <code>act '...'</code>.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Qué protege Lexi y nunca modifica</span></h3>
+              <p data-lang="es">Identificadores de ubicaciones (<code>loc_name</code>), rutas de imágenes de acción (<code>act_image</code>), nombres de archivo (<code>.qsp</code>/<code>.qsps</code>/<code>.gam</code>/<code>.sav</code>), cualquier nombre de acción referenciado por <code>delact '...'</code> en cualquier parte del juego, <code>gt</code>/<code>gs</code>/<code>xgt</code>/<code>goto</code>/<code>gosub</code>/<code>killvar</code>/<code>play</code>/<code>close</code>/<code>view</code>, condiciones <code>if</code>/<code>elseif</code>, asignaciones de variables, llamadas <code>func()</code>/<code>iif()</code>, expresiones incrustadas <code>&lt;&lt;expr&gt;&gt;</code>, etiquetas HTML y comentarios <code>!</code>.</p>
+            </div>
+          </div>
+          <p style="margin-top:18px;" data-lang="es">Antes de escribir cada línea, Lexi valida que todas las expresiones <code>&lt;&lt;...&gt;&gt;</code> y etiquetas HTML coincidan literalmente, bloquea líneas terminadoras accidentales <code>---</code> dentro de <code>.qsps</code>, mantiene el estilo de comillas original <code>'...'</code> frente a <code>"..."</code> con el escape de comillas dobles de QSP (<code>''</code> / <code>""</code>) y conserva los saltos de línea CRLF frente a LF.</p>
+        </section>
+
+        <!-- 3. Step by step -->
+        <section class="g-block" aria-labelledby="steps">
+          <h2 id="steps"><span data-lang="es">Traduce un juego de QSP paso a paso (Windows y Linux / Steam Deck)</span></h2>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="es">Instala Lexi y arrastra tu archivo <code>.qsp</code> o carpeta del juego</span></h3>
+              <p data-lang="es">Descarga <strong>Lexi Game Translator</strong> desde la <a href="/es/download/">página de descargas</a> — instalador para Windows 10/11 (64 bits) o versión nativa para Linux / Steam Deck (Beta) <code>AppImage</code> (~65 MB) / <code>.tar.gz</code> portátil (~68 MB) en modo local seguro <code>--web</code>. Arrastra y suelta el archivo individual <code>.qsp</code> / <code>.gam</code> / <code>.qsps</code> o toda la carpeta del juego. Lexi identifica el formato QSP (UTF-16LE, CP1251 o <code>.qsps</code>) y ejecuta un análisis de solo lectura.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/01_overview_ready.webp" data-lightbox>
+                  <img src="/img/guides/01_overview_ready.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Pantalla Resumen de Lexi Game Translator mostrando el motor del juego detectado, el recuento de unidades en solo lectura y el botón Traducir">
+                </a>
+                <figcaption>
+                  <span data-lang="es">Pantalla Resumen — QSP detectado con recuento de líneas de solo lectura antes de tocar el archivo del juego</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Elige tu idioma de destino, glosario y motor de traducción</span></h3>
+              <p data-lang="es">Elige tu idioma de destino entre <strong>más de 30 idiomas compatibles</strong> (la detección automática de origen reconoce cirílico ruso, inglés, CJK y alfabetos europeos sin conexión). En Basic gratuito, traduce líneas ilimitadas con la cadena sin clave de <strong>Google + Microsoft Edge</strong>, <strong>MTranServer</strong> sin conexión y sin GPU, tu propia clave API (BYOK) o <strong>Ollama / LM Studio / llama.cpp</strong> locales. Para grandes aventuras de texto en QSP donde la calidad narrativa importa más, usa los <strong>Paquetes de uso de traducción en la nube</strong> opcionales sin clave (<a href="/es/ai-credits-guide/">cómo funcionan los AI Credits</a>) o el Motor AI Studio con contexto narrativo de <strong>Lexi Pro</strong>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Pulsa Traducir — copia de seguridad automática y escritura binaria atómica</span></h3>
+              <p data-lang="es">Antes de escribir, Lexi guarda una copia de seguridad completa de cada archivo <code>.qsp</code>, <code>.gam</code> o <code>.qsps</code> modificado dentro de la carpeta del juego y protege tu primera copia original. Cada unidad traducida pasa validación de <code>&lt;&lt;expr&gt;&gt;</code>, etiquetas HTML y comillas antes de la escritura atómica; si un binario heredado CP1251 no admite tu alfabeto de destino, Lexi lo actualiza limpiamente a UTF-16LE <code>QSPGAME</code>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Revisa en Calidad y edición y abre el archivo en tu reproductor QSP</span></h3>
+              <p data-lang="es">Abre el archivo <code>.qsp</code> traducido en un reproductor QSP moderno compatible con Unicode en Windows o Linux / Steam Deck. ¿Quieres ajustar la forma de hablar de un personaje, corregir una etiqueta omitida o refinar términos recurrentes? Abre <strong>Calidad y edición</strong> para buscar, editar, exportar/importar CSV o volver a traducir líneas marcadas, y usa <strong>Copias de seguridad y memoria &rarr; Restaurar</strong> en cualquier momento para volver al archivo original conservando tu memoria de traducción.</p>
+              <figure class="frame g-fig">
+                <i class="frame__c frame__c--tl" aria-hidden="true"></i><i class="frame__c frame__c--tr" aria-hidden="true"></i><i class="frame__c frame__c--bl" aria-hidden="true"></i><i class="frame__c frame__c--br" aria-hidden="true"></i>
+                <a class="shot__link" href="/img/guides/11_editor_qa.webp" data-lightbox>
+                  <img src="/img/guides/11_editor_qa.webp" width="2040" height="1290" loading="lazy" decoding="async" alt="Pestaña Calidad y edición de Lexi Game Translator mostrando búsqueda de líneas, filtros de incidencias de QA y edición directa de traducciones">
+                </a>
+                <figcaption>
+                  <span data-lang="es">Calidad y edición — inspecciona etiquetas marcadas, busca diálogos por contexto de ubicación y refina líneas sin romper la sintaxis QSP</span>
+                  <span class="g-zoom-hint"><span data-lang="es">Haz clic para ampliar</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. Honest limits -->
+        <section class="g-block g-prose" aria-labelledby="limits">
+          <h2 id="limits"><span data-lang="es">Límites reales para juegos de QSP</span></h2>
+          <ul class="notes">
+            <li><span data-lang="es"><strong>Variables dinámicas y expresiones complejas:</strong> Las cadenas construidas dentro de asignaciones de variables (<code>$desc = '...'</code>) o llamadas <code>func(...)</code> / <code>iif(...)</code> se omiten deliberadamente para que las condiciones y comparaciones del juego nunca fallen.</span></li>
+            <li><span data-lang="es"><strong>Acciones referenciadas por <code>delact</code>:</strong> QSP elimina acciones comparando su etiqueta exacta. Lexi escanea primero todas las sentencias <code>delact '...'</code> del juego y deja sin traducir esas etiquetas concretas para que los menús no se queden atascados.</span></li>
+            <li><span data-lang="es"><strong>Reproductor QSP Unicode para archivos antiguos actualizados:</strong> Cuando un juego CP1251 antiguo <code>.gam</code> / <code>.qsp</code> se actualiza automáticamente a UTF-16LE para admitir turco, polaco, vietnamita o CJK, juégalo en un reproductor QSP compatible con Unicode (los reproductores muy antiguos solo CP1251 no leen binarios UTF-16LE).</span></li>
+            <li><span data-lang="es"><strong>Gráficos pintados y archivos de un solo idioma:</strong> El texto dibujado en imágenes externas no está dentro de los registros <code>.qsp</code> (usa <strong>Estudio de imágenes</strong> en Windows para carteles o imágenes sueltas). QSP no tiene selector de idioma integrado; usa <strong>Copias de seguridad y memoria &rarr; Restaurar</strong> para volver al idioma original.</span></li>
+          </ul>
+          <aside class="g-note" aria-labelledby="g-note-title">
+            <h2 id="g-note-title"><span data-lang="es">Uso personal y cómo compartir</span></h2>
+            <p data-lang="es">Traduce historias de QSP para tu propia lectura personal. El guion y el arte del juego pertenecen a su autor — pide permiso antes de compartir públicamente un <code>.qsp</code> o parche traducido.</p>
+          </aside>
+        </section>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section class="sec faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__grid">
+        <header class="sec__head">
+          <p class="eyebrow"><span data-lang="es">Preguntas frecuentes <span>/</span> Traducción de QSP</span></p>
+          <h2 id="faq-title"><span data-lang="es">Respuestas breves<em>.</em></span></h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary><span data-lang="es">¿Qué formatos de archivo QSP admite Lexi Game Translator?</span></summary>
+            <p data-lang="es">Lexi lee y escribe de forma nativa los tres formatos de Quest Soft Player: archivos binarios modernos <code>.qsp</code> en UTF-16LE (cabecera <code>QSPGAME</code> con codificación <code>QSP_CODREMOV = 5</code>), archivos binarios heredados <code>.gam</code> y <code>.qsp</code> de un solo byte en CP1251 y guiones de ubicaciones en texto plano <code>.qsps</code> (<code># LocationName</code> &hellip; <code>---</code>). Puedes arrastrar un solo archivo o una carpeta de juego completa.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿La traducción de QSP es gratuita en Windows y Linux / Steam Deck?</span></summary>
+            <p data-lang="es">Sí. El análisis completo de QSP, la protección de etiquetas y <code>delact</code>, la actualización automática de codificación, la escritura atómica y las copias de seguridad son gratis para siempre en Lexi Basic, tanto en Windows 10/11 (64 bits) como en Linux / Steam Deck (Beta) nativo mediante AppImage o <code>.tar.gz</code> portátil.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Qué ocurre al traducir un juego ruso antiguo CP1251 <code>.qsp</code> o <code>.gam</code> al turco, polaco o CJK?</span></summary>
+            <p data-lang="es">Si el texto traducido cabe en CP1251, Lexi mantiene CP1251. Si tu idioma de destino usa caracteres fuera de CP1251 (como las letras turcas <code>ğ</code>, <code>ş</code>, <code>ı</code>, <code>İ</code> o caracteres CJK), Lexi actualiza automáticamente el archivo binario al formato moderno Unicode UTF-16LE <code>QSPGAME</code> (o UTF-8 con BOM para archivos de texto <code>.qsps</code>) para que todas las letras se muestren con limpieza en los reproductores QSP modernos.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Cómo evita Lexi romper los saltos, variables, enlaces HTML y menús <code>delact</code> de QSP?</span></summary>
+            <p data-lang="es">Lexi nunca traduce nombres de ubicaciones, rutas de imágenes, saltos <code>gt</code>/<code>gs</code>/<code>xgt</code>/<code>goto</code>/<code>gosub</code>, condiciones <code>if</code>/<code>elseif</code>, asignaciones de variables ni llamadas a funciones. En una primera pasada por todo el juego recopila cada título de acción referenciado por <code>delact '...'</code> y omite automáticamente traducir esas etiquetas de acción para que la eliminación dinámica de menús siga funcionando. Las expresiones incrustadas <code>&lt;&lt;expression&gt;&gt;</code> y las etiquetas HTML (como <code>&lt;a href="exec:..."&gt;</code>) se validan antes de escribir, y el escape de comillas de QSP (<code>''</code> o <code>""</code>) se aplica automáticamente.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Por qué algunas líneas dinámicas se quedaron en el idioma original?</span></summary>
+            <p data-lang="es">Lexi extrae descripciones de ubicaciones, acciones base, etiquetas <code>act '...'</code> (salvo las referenciadas por <code>delact</code>), comandos de impresión (<code>*pl</code>, <code>*p</code>, <code>*nl</code>, <code>pl</code>, <code>p</code>, <code>nl</code>, <code>msg</code>) y líneas implícitas de impresión entre comillas. El texto construido dentro de asignaciones arbitrarias de variables o expresiones <code>func(...)</code> o <code>iif(...)</code> se omite deliberadamente para que la lógica y las comparaciones del guion nunca se rompan.</p>
+          </details>
+          <details>
+            <summary><span data-lang="es">¿Lexi hace copia de seguridad de mi archivo <code>.qsp</code> original antes de escribir?</span></summary>
+            <p data-lang="es">Sí. Antes de modificar cualquier archivo <code>.qsp</code>, <code>.gam</code> o <code>.qsps</code>, Lexi copia el original en una carpeta de copias de seguridad dentro del directorio del juego, protege tu primera copia original y escribe el archivo traducido de forma atómica. Puedes revertir con un clic en <strong>Copias de seguridad y memoria &rarr; Restaurar</strong>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Store CTA & Final CTA -->
+    <section class="sec g-cta" aria-labelledby="cta-title">
+      <div class="wrap">
+<aside class="guide-store-cta" aria-label="Lexi Pro y paquetes de traducción en la nube">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="es">Lexi Pro y paquetes de uso en la nube</span></span>
+    <p class="guide-store-cta__h"><span data-lang="es">Traduce más rápido sin configurar ninguna API</span></p>
+    <p class="guide-store-cta__p"><span data-lang="es">Lexi Basic es gratis para siempre. Mejora a Pro de por vida ($19.99 precio de lanzamiento, normal $40, incluye +10,000 créditos de regalo) para AI Studio, OCR en vivo, Estudio de imágenes y Whisper sin conexión, o consigue paquetes de uso de traducción en la nube sin clave desde $4.99 — respaldados por nuestra <a href="/es/refund-policy/">política de reembolso de 14 días</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/es/store/#pro"><span data-lang="es">Comparar Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/es/store/#credits"><span data-lang="es">Paquetes en la nube ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/es/ai-credits-guide/"><span data-lang="es">Cómo funcionan los AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+        <div class="g-cta__box">
+          <h2 id="cta-title"><span data-lang="es">¿Listo para traducir tu aventura de QSP<em>?</em></span></h2>
+          <p data-lang="es">Lexi Game Translator se descarga gratis para Windows 10/11 y Linux / Steam Deck (Beta) — análisis nativo de .qsp / .gam / .qsps, actualización automática a UTF-16LE, protección de delact y etiquetas, y 18 motores compatibles.</p>
+          <div class="g-cta__actions">
+            <a class="btn btn--solid" href="/es/download/">
+              <span data-lang="es">Descargar gratis</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/es/supported-engines/">
+              <span data-lang="es">Los 18 motores</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="more" href="/es/store/#pro">
+              <span data-lang="es">Ver Lexi Pro</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="g-subhead"><span data-lang="es">Más guías de ficción interactiva e IA</span></p>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/es/twine-translation-guide/"><span data-lang="es">Cómo traducir un juego de Twine</span></a></h3>
+              <p data-lang="es">Historias .html de SugarCube y Harlowe con escudo de macros, reparación de mayúsculas CSS y edición de .save.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/ai-credits-guide/"><span data-lang="es">Cómo funcionan los Lexi AI Credits</span></a></h3>
+              <p data-lang="es">Paquetes de uso de traducción en la nube sin clave frente a MT gratis, MTranServer sin conexión por CPU, BYOK y Ollama local.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/supported-engines/"><span data-lang="es">Los 18 motores compatibles</span></a></h3>
+              <p data-lang="es">Consulta qué archivos identifican cada motor, qué traduce Lexi y los límites reales de cada motor.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux (Beta)</span></a></h3>
+              <p data-lang="es">Ejecuta Lexi de forma nativa en Linux o SteamOS en modo local seguro --web con AppImage o .tar.gz.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/es/" aria-label="Lexi Apps" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+    <li><a href="/es/download/"><span data-lang="es">Descargar</span></a></li>
+    <li><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+    <li><a href="/es/supported-engines/"><span data-lang="es">Motores compatibles</span></a></li>
+    <li><a href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a></li>
+    <li><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a></li>
+    <li><a href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a></li>
+    <li><a href="/es/unreal-engine-translation-guide/"><span data-lang="es">Guía de Unreal Engine</span></a></li>
+    <li><a href="/es/godot-translation-guide/"><span data-lang="es">Guía de Godot</span></a></li>
+    <li><a href="/es/gamemaker-translation-guide/"><span data-lang="es">Guía de GameMaker</span></a></li>
+    <li><a href="/es/twine-translation-guide/"><span data-lang="es">Guía de Twine</span></a></li>
+    <li><a href="/es/game-video-audio-subtitle-guide/"><span data-lang="es">Subtítulos de juegos (Whisper)</span></a></li>
+    <li><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">OCR en vivo y Estudio de imágenes</span></a></li>
+    <li><a href="/es/save-editor-guide/"><span data-lang="es">Editor de partidas y herramientas</span></a></li>
+    <li><a href="/es/store/"><span data-lang="es">Precios</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="es">Términos del servicio</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="es">Política de privacidad</span></a></li>
+    <li><a href="/es/refund-policy/"><span data-lang="es">Política de reembolsos</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="es">Cerrar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
