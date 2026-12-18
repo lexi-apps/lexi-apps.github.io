@@ -165,6 +165,29 @@ function setupLiveCheckout() {
       activeTrigger.textContent = loadingText;
     }
 
+    // Open the tab synchronously inside the click gesture so popup blockers allow it.
+    let checkoutWin = null;
+    try {
+      checkoutWin = window.open('about:blank', '_blank');
+      if (checkoutWin && checkoutWin.document) {
+        checkoutWin.document.title = loadingText;
+        checkoutWin.document.body.style.cssText =
+          'margin:0;min-height:100vh;display:grid;place-items:center;background:#05070a;color:#dfeaf1;font:500 15px/1.5 system-ui,-apple-system,sans-serif;';
+        const msg = checkoutWin.document.createElement('p');
+        msg.textContent = loadingText;
+        checkoutWin.document.body.appendChild(msg);
+      }
+    } catch (e) {
+      checkoutWin = null;
+    }
+
+    const closePendingTab = () => {
+      if (checkoutWin && !checkoutWin.closed) {
+        try { checkoutWin.close(); } catch (e) {}
+      }
+      checkoutWin = null;
+    };
+
     try {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? window.setTimeout(() => controller.abort(), 16000) : 0;
@@ -177,6 +200,7 @@ function setupLiveCheckout() {
       if (timer) window.clearTimeout(timer);
 
       if (res.status === 429) {
+        closePendingTab();
         restoreTrigger();
         openErrorModal(planKey, 'checkout-rate-limited');
         return;
@@ -190,13 +214,21 @@ function setupLiveCheckout() {
       }
 
       if (res.ok && data && data.ok && typeof data.checkout_url === 'string' && data.checkout_url.startsWith('https://')) {
-        window.location.assign(data.checkout_url);
+        if (checkoutWin && !checkoutWin.closed) {
+          try { checkoutWin.opener = null; } catch (e) {}
+          checkoutWin.location.replace(data.checkout_url);
+          restoreTrigger();
+        } else {
+          window.location.assign(data.checkout_url);
+        }
         return;
       }
 
+      closePendingTab();
       restoreTrigger();
       openErrorModal(planKey, 'checkout-unavailable');
     } catch (e) {
+      closePendingTab();
       restoreTrigger();
       openErrorModal(planKey, 'checkout-unavailable');
     }
