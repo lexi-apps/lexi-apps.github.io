@@ -81,23 +81,23 @@ function setupPromoVideo() {
 /* Interaktif Once / Sonra suruklenebilir karsilastirma slider'i ([data-compare]). */
 const COMPARE_SCENES = {
   jaen: {
-    before: '/img/compare/once_ja_en.webp',
-    after: '/img/compare/sonra_ja_en.webp',
+    before: '/img/compare/once_ja_en.webp?v=a6e1545e',
+    after: '/img/compare/sonra_ja_en.webp?v=7e838980',
     defaultPos: 44,
   },
   ja: {
-    before: '/img/compare/once_font_ja.webp',
-    after: '/img/compare/diyalog_ja.webp',
+    before: '/img/compare/once_font_ja.webp?v=ebc54e54',
+    after: '/img/compare/diyalog_ja.webp?v=761657c5',
     defaultPos: 38,
   },
   ko: {
-    before: '/img/compare/once_font_ko.webp',
-    after: '/img/compare/diyalog_ko.webp',
+    before: '/img/compare/once_font_ko.webp?v=9e557906',
+    after: '/img/compare/diyalog_ko.webp?v=e3bc6477',
     defaultPos: 38,
   },
   names: {
-    before: '/img/compare/once_ad_tr.webp',
-    after: '/img/compare/sonra_ad_tr.webp',
+    before: '/img/compare/once_ad_tr.webp?v=c45b0f89',
+    after: '/img/compare/sonra_ad_tr.webp?v=d8979f2f',
     defaultPos: 22,
   },
 };
