@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android 游戏翻译指南 — 原生 APK 与实时 OCR</title>
+<meta name="description" content="使用 Lexi Game Translator™ APK（Android 8.0+）在手机端翻译 Android 游戏：5 种引擎离线 APK 重打包、实时屏幕 OCR 或电脑 JoiPlay 二维码传输。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/android-game-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/android-game-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/android-game-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/android-game-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/android-game-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/android-game-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/android-game-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/android-game-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/android-game-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/android-game-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/android-game-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Android 游戏翻译指南 — 原生 APK 与实时 OCR">
+<meta property="og:description" content="使用 Lexi Game Translator™ APK（Android 8.0+）在手机端翻译 Android 游戏：5 种引擎离线 APK 重打包、实时屏幕 OCR 或电脑 JoiPlay 二维码传输。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/android-game-translation-guide/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Windows、Linux / Steam Deck（Beta）及 Android ARM64 APK 平台上的 Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Android 游戏翻译指南 — 原生 APK 与实时 OCR">
+<meta name="twitter:description" content="使用 Lexi Game Translator™ APK（Android 8.0+）在手机端翻译 Android 游戏：5 种引擎离线 APK 重打包、实时屏幕 OCR 或电脑 JoiPlay 二维码传输。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Android 游戏翻译指南 — 原生 APK 与实时 OCR",
+      "description": "如何使用 Lexi Game Translator™ APK（Android 8.0+ / API 26+，arm64-v8a，约 51 MiB）直接在手机上翻译 Android 游戏：5 种脚本类引擎离线 APK 重打包、由端侧 Google ML Kit Text Recognition v2 驱动的通用实时屏幕 OCR，以及电脑至 JoiPlay 本地 Wi-Fi 二维码传输。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/android-game-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/android-game-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Android 指南",
+          "item": "https://lexiapps.dev/zh-hans/android-game-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator™ 可以在无电脑、无 Root 的情况下直接在 Android 上运行吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。直接将官方 arm64-v8a APK（约 51 MiB，Android 8.0+ / API 26+）下载到手机并侧载安装即可——无需电脑、模拟器或 Root 权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator™ 上架 Google Play 了吗？APK 更新如何校验？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "尚未上架——目前通过 downloads.lexiapps.dev 与 GitHub 发布页提供官方直连侧载 APK。内置更新器在唤起 Android 安装器前，会对每个发布包执行 Ed25519 签名验证、SHA-256 校验和核对、防降级检查及签名证书匹配。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android 应用可以为哪些游戏引擎重打包并离线游玩？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android 可在端侧直接重打包 5 种脚本类引擎：Ren'Py 7/8、RPG Maker MV、RPG Maker MZ、HTML/Twine 以及 TyranoScript/TyranoBuilder。重打包并重新安装后，翻译好的游戏可完全离线游玩。全部 18 种引擎的完整离线文件补丁保留在 Windows 与 Linux / Steam Deck（Beta）上。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Google ML Kit Text Recognition v2 能在 Android 上离线翻译文字吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能——Google ML Kit Text Recognition v2 仅负责端侧离线 OCR 文字识别（自动、拉丁字母、日文、韩文与中文脚本）。要翻译识别出的文本行，请选择免费快速链（在线）、运行局域网 Ollama 的家庭电脑（二维码配对）、自有 API 密钥（BYOK）或可选云端翻译用量包。本地缓存的翻译记忆（TM）与术语表文本计 0 积分。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我可以在 Unity、Unreal、Godot、EasyRPG 或联机游戏上使用实时屏幕 OCR 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。通用实时屏幕 OCR 每次会话均需 Android MediaProjection 授权，并在不修改游戏 APK 的前提下将译文字幕叠加显示在任何游戏上方。联机与反作弊游戏绝不会被修改——实时屏幕 OCR 是唯一受支持的模式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "应该选原生 Android APK，还是电脑至 JoiPlay Wi-Fi 二维码传输？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "如需纯手机零电脑配置、5 种引擎离线 APK 重打包或通用实时屏幕 OCR，请使用原生 Android APK。如果平时已在 Windows 上翻译大型 Ren'Py 或 RPG Maker 游戏库，想通过家庭 Wi-Fi 发送干净的 .zip，则适合使用电脑至 JoiPlay Wi-Fi 二维码传输。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android、Windows 和 Linux / Steam Deck 之间的授权规则如何计算？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "三个平台适用同一授权规则：1 台设备 = 1 个许可证（Windows、Linux / Steam Deck Beta 或 Android）。Basic 版永久免费；可选 Pro 终身版首发价 $19.99（常规价 $40，含 +10,000 奖励积分），Pro 月付版 $6/月，云端翻译用量包 $4.99 起——均享有我们的 14 天退款政策保障。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="主导航">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">应用</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/zh-hans/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="zh-hans">在 Windows、Linux 与 Android 上畅玩游戏</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/zh-hans/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="zh-hans">在任何应用中用说话代替打字</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">指南</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux 指南</span></a>
+              <a class="dd__item gcard__a is-on" href="/zh-hans/android-game-translation-guide/" aria-current="page"><span data-lang="zh-hans">Android 指南</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#game-translator"><span data-lang="zh-hans">全部 26 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/zh-hans/windows-voice-typing-guide/"><span data-lang="zh-hans">Windows 语音输入</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/translate-anywhere-windows-guide/"><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/voice-dictation-comparison/"><span data-lang="zh-hans">语音输入工具对比</span></a>
+              <span class="gcard__sub"><span data-lang="zh-hans">帮助</span></span>
+              <a class="dd__item gcard__a" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/videos/"><span data-lang="zh-hans">视频教程</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#dictate"><span data-lang="zh-hans">全部 3 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">社区</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="zh-hans">社区</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="zh-hans">主题色</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="语言"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">中文</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/android-game-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/android-game-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/android-game-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/android-game-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/android-game-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/android-game-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/android-game-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/android-game-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/android-game-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="zh-hans">Lexi，本站吉祥物</span></span>
+    <span data-msg="kose-close"><span data-lang="zh-hans">隐藏 Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="zh-hans">显示 Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="zh-hans">Lexi 控制</span></span>
+    <span data-msg="kose-smaller"><span data-lang="zh-hans">缩小 Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="zh-hans">放大 Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="zh-hans">让 Lexi 回到角落</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="zh-hans">开启 Lexi 的语音</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="zh-hans">静音 Lexi 的语音</span></span>
+    <span data-msg="kose-volume"><span data-lang="zh-hans">Lexi 语音音量</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="zh-hans">点击查看提示。拖动她或用方向键移动她。</span></span>
+    <span data-msg="kose-dl"><span data-lang="zh-hans">你的下载已开始！</span></span>
+    <span data-msg="kose-lost"><span data-lang="zh-hans">这个页面好像走丢了！我们回<a href="/zh-hans/">首页</a>吧。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="zh-hans">你好！我是 Lexi。想用你自己的语言玩任何 PC 游戏吗？</span></span>
+    <span data-msg="kose-hi"><span data-lang="zh-hans">你好！我是 Lexi。点我看一条小提示。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="zh-hans">Lexi Game Translator Basic 永久免费，无需注册账号。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="zh-hans">关注我们，抢先看新视频和更新动态！</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="zh-hans">安装时 Windows 弹出了警告？<a href="/zh-hans/install-help/">安装帮助</a>页面会告诉你该怎么做。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="zh-hans">所有指南都在顶部菜单的“指南”里。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="zh-hans">想清静一下？点我旁边的 ✕ 按钮就能把我隐藏。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="zh-hans">你可以把我拖到屏幕上的任何位置。我旁边的按钮可以调整我的大小。</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">Android 指南</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">指南 <span>/</span> Android 8.0+ <span>/</span> 直连 ARM64 APK 与实时 OCR</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">直接在手机上翻译 Android 游戏<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="zh-hans">无需电脑或 Root 权限，即可在 <strong>Android 8.0+（API 26+，<code>arm64-v8a</code>）</strong>上直接运行 <strong>Lexi Game Translator™</strong>（约 51 MiB 官方侧载 APK）。为 <strong>5 种脚本类引擎</strong>重打包以便完全离线游玩，或在其他任意游戏（含 Unity、Unreal、Godot、EasyRPG 与联机游戏）上启用<strong>通用实时屏幕 OCR</strong>。想先在电脑上翻译？下方同样附有 <strong>JoiPlay Wi-Fi 二维码</strong>传输流程链接。</p>
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#quick-answer"><span data-lang="zh-hans">快速下载</span></a>
+            <a href="#screens"><span data-lang="zh-hans">Android 界面</span></a>
+            <a href="#native"><span data-lang="zh-hans">方法一：原生 APK</span></a>
+            <a href="#joiplay"><span data-lang="zh-hans">方法二：电脑与 JoiPlay 二维码</span></a>
+            <a href="#platform-matrix"><span data-lang="zh-hans">限制与平台矩阵</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux dl-android" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="zh-hans">快速解答 &middot; ANDROID（ARM64 APK）</span></p>
+              <h2 id="quick-answer-h"><span data-lang="zh-hans">可以 &mdash; 手机端直接翻译，无需电脑或 Root<em>。</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="zh-hans">约 51 MiB &middot; Android 8.0+（API 26+）&middot; arm64-v8a</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="zh-hans"><strong>Lexi Game Translator™ Android 版</strong>在一部手机上提供两条原生路径：针对 <strong>Ren'Py 7/8</strong>、<strong>RPG Maker MV</strong>、<strong>RPG Maker MZ</strong>、<strong>HTML/Twine</strong> 与 <strong>TyranoScript/TyranoBuilder</strong> 的端侧永久 APK 重打包，以及面向其他所有游戏的端侧 <strong>Google ML Kit Text Recognition v2</strong> <strong>通用实时屏幕 OCR</strong> 浮层。</p>
+          <div class="dl-linux__grid">
+            <div>
+              <div class="dl-linux__btns">
+                <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest.apk">
+                  <span data-lang="zh-hans">下载 Android APK（约 51 MiB）</span>
+                  <span aria-hidden="true">&darr;</span>
+                </a>
+                <a class="btn" href="https://github.com/lexi-apps/lexi-game-translator/releases/latest" rel="noopener">
+                  <span data-lang="zh-hans">GitHub 发布页</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+              </div>
+              <p class="dl-linux__meta" data-lang="zh-hans">官方直连侧载 APK（Cloudflare R2）&middot; 无需 Root，无需电脑 &middot; <a href="/zh-hans/download/#android">全部下载选项 &rarr;</a></p>
+            </div>
+            <ol class="dl-linux__steps">
+              <li>
+                <span data-lang="zh-hans"><strong>离线 APK 重打包（5 种引擎）：</strong>重打包并重装后，已翻译的 Ren'Py 7/8、RPG Maker MV/MZ、HTML/Twine 与 Tyrano 游戏可完全离线游玩。</span>
+              </li>
+              <li>
+                <span data-lang="zh-hans"><strong>签名自动更新：</strong>内置更新器通过 <code>Ed25519 + SHA-256</code> 与签名证书匹配校验每个新 APK（优先 R2，回退 GitHub）。</span>
+              </li>
+            </ol>
+          </div>
+          <p class="dl-linux__note" data-lang="zh-hans"><strong>如实商店说明：</strong>Lexi Game Translator™ Android 版尚未上架 Google Play &mdash; 请始终直接从 <code>downloads.lexiapps.dev</code> 或官方 GitHub 发布页下载签名 APK。</p>
+        </section>
+
+        <div class="g-block" id="screens">
+          <h2><span data-lang="zh-hans">原生 Android 应用界面预览（Noir / Kitsune）</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">Android 应用内置 <strong>13 种界面语言</strong>（含完整 RTL 阿拉伯语）、<strong>8 套色彩主题</strong>（主打全新黑橙白 <strong>Noir / Kitsune</strong> 主题）、<strong>K02 Kitsune</strong> 应用图标及可交互 <strong>Lexi™</strong> 吉祥物（支持可选语音）。点击下方任意预览图可查看大图。</p>
+          </div>
+
+          <figure class="android-showcase">
+            <a class="shot__link" href="/img/android/android-showcase.webp" data-lightbox>
+              <img src="/img/android/android-showcase.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Lexi Game Translator Android 版三屏展示：Noir / Kitsune 主题下的通用实时屏幕 OCR、游戏库与进度，以及含 8 套色彩主题的 APK 工具">
+            </a>
+            <figcaption><span data-lang="zh-hans">Noir / Kitsune 主题下的 Android 应用三屏概览：通用实时屏幕 OCR、游戏库与进度，以及含 8 套色彩主题的工具页。图示标题与文本为示例预览。</span></figcaption>
+          </figure>
+
+          <div class="android-shots">
+            <figure class="android-shots__card">
+              <a class="shot__link" href="/img/android/android-home.webp" data-lightbox>
+                <img src="/img/android/android-home.webp" width="540" height="1199" loading="lazy" decoding="async" alt="Noir / Kitsune 主题下的 Android Lexi Game Translator 游戏库与翻译进度界面及 Lexi 吉祥物">
+              </a>
+              <figcaption><span data-lang="zh-hans"><strong>游戏库与进度</strong> — 筛选已完成、进行中与实时 OCR 游戏，随时继续翻译，或查看术语表与翻译记忆（TM）状态。</span></figcaption>
+            </figure>
+            <figure class="android-shots__card">
+              <a class="shot__link" href="/img/android/android-live-ocr.webp" data-lightbox>
+                <img src="/img/android/android-live-ocr.webp" width="540" height="1199" loading="lazy" decoding="async" alt="Android Lexi Game Translator 通用实时屏幕 OCR 面板，展示 MediaProjection 授权提示、温控保护、悬浮球开关与近期 OCR 历史">
+              </a>
+              <figcaption><span data-lang="zh-hans"><strong>通用实时屏幕 OCR</strong> — 单次会话 <code>MediaProjection</code> 授权、悬浮球、温控保护、端侧 ML Kit 文字识别与近期 OCR 历史（画面帧仅留在设备本地）。</span></figcaption>
+            </figure>
+            <figure class="android-shots__card">
+              <a class="shot__link" href="/img/android/android-tools.webp" data-lightbox>
+                <img src="/img/android/android-tools.webp" width="540" height="1199" loading="lazy" decoding="async" alt="Android Lexi Game Translator 工具页面，展示已选中 Noir / Kitsune 的 8 套色彩主题、吉祥物开关、APK 重打包、Wi-Fi 二维码接收、自动字体与阿拉伯语 RTL 补丁工具及备份">
+              </a>
+              <figcaption><span data-lang="zh-hans"><strong>工具与 8 套色彩主题</strong> — 自由切换 <code>Noir / Kitsune</code>（及其他七套主题），开关 <code>Lexi™</code> 吉祥物，执行 APK 重打包、接收电脑 Wi-Fi 二维码补丁、修复字体/RTL 并管理备份。</span></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="g-block" id="native">
+          <h2><span data-lang="zh-hans">方法一（推荐）&mdash; 原生 Android APK</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">按以下四个步骤，无需电脑或 Root 权限，即可在 Android 8.0+（<code>arm64-v8a</code>）手机上直接开始翻译。</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">侧载官方 APK（约 51 MiB）</span></h3>
+              <p data-lang="zh-hans">从 <code>downloads.lexiapps.dev</code> 或官方 GitHub 发布页下载 <code>Lexi-Game-Translator-latest.apk</code>。点击已下载的文件，在 Android 提示时为浏览器或文件管理器开启<em>安装未知应用</em>权限。首次安装后，内置更新器会在打开 Android 安装器前对新版本执行 <code>Ed25519</code> 签名验证、<code>SHA-256</code> 哈希校验、防降级规则与签名证书匹配检查。你也可以在我们的<a href="/zh-hans/install-help/">安装帮助页</a>核对 APK 的 SHA-256 签名证书指纹。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">选项 A：重打包 5 种脚本类引擎以便离线游玩</span></h3>
+              <p data-lang="zh-hans">打开<strong>工具 &rarr; 翻译 Android 游戏</strong>，选择任一受支持的 <strong>5 种 APK 重打包引擎</strong>所对应的已安装 APK（或游戏安装包）：<strong>Ren'Py 7/8</strong>、<strong>RPG Maker MV</strong>、<strong>RPG Maker MZ</strong>、<strong>HTML/Twine</strong> 或 <strong>TyranoScript/TyranoBuilder</strong>。Lexi 会提取可翻译文本、保护标签与变量，按需应用<strong>自动字体与阿拉伯语 RTL 补丁工具</strong>，并直接在手机上重建与签名 APK。重装后，翻译好的游戏即可<strong>完全离线</strong>游玩。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">选项 B：对任意游戏使用通用实时屏幕 OCR</span></h3>
+              <p data-lang="zh-hans">对于 <strong>Unity</strong>、<strong>Unreal</strong>、<strong>Godot</strong>、<strong>EasyRPG</strong>、较旧引擎或联机游戏（<strong>绝不修改其文件</strong>），请切换到<strong>实时 OCR</strong> 标签页并点击<strong>启动实时翻译</strong>。Android 会请求单次会话 <code>MediaProjection</code> 录屏授权 &mdash; 画面帧仅留在本地设备，由离线 <strong>Google ML Kit Text Recognition v2</strong> 进行识别（支持 <code>Auto</code>、<code>Latin</code>、<code>Japanese</code>、<code>Korean</code> 与 <code>Chinese</code> 脚本路由、温控降频保护及可拖动悬浮球）。对话会以精简字幕条呈现，不修改任何游戏文件。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">选择翻译后端与如实的 ML Kit 说明</span></h3>
+              <p data-lang="zh-hans"><strong>重要澄清：</strong>Google ML Kit Text Recognition v2 仅执行<strong>端侧离线 OCR 文字识别</strong> &mdash; 它不是离线翻译器。请根据需要选择翻译后端：<strong>免费快速链</strong>（免费在线机翻）、<strong>家庭电脑局域网 Ollama</strong> 模型（在同一 Wi-Fi 下扫码配对）、自有 API 密钥（<strong>BYOK</strong>，加密封存于硬件级 Android Keystore），或可选<strong>云端翻译用量包</strong>（每 150 字符块：快速模式 <code>1</code> 积分，高质量模式 <code>2</code> 积分）。已保存在本地<strong>翻译记忆（TM）与术语表</strong>中的历史译文计 <strong>0 积分</strong>。</p>
+            </li>
+          </ol>
+
+          <div class="g-tier-strip g-tier-strip--4" style="margin-top:26px;">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Android Keystore（Google Tink AEAD）</span></span>
+              <p data-lang="zh-hans">BYOK API 密钥与凭据通过 Google Tink AEAD 在 Android Keystore 内本地加密保存（存放在 <code>noBackupFilesDir</code>，绝不备份至云端存储）。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Ed25519 + SHA-256 + 证书更新器</span></span>
+              <p data-lang="zh-hans">双镜像更新器优先检查 Cloudflare R2 并回退至 GitHub 发布页，校验原始清单签名、文件哈希、防降级规则及 APK 签名证书一致性。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">13 种界面语言（含 RTL 阿拉伯语）</span></span>
+              <p data-lang="zh-hans">支持土耳其语、英语、俄语、中文、日语、西班牙语、巴西葡萄牙语、德语、法语、韩语、波兰语、阿拉伯语（完整 RTL 布局）及印度尼西亚语。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">8 套色彩主题与 Lexi™ 吉祥物</span></span>
+              <p data-lang="zh-hans">可在 <code>Game Color (Auto)</code>、<code>Noir / Kitsune</code>、<code>Ember / Kitsune</code>、<code>Ice / Sapphire</code>、<code>Emerald / Aurora</code>、<code>Signal / Crimson</code>、<code>Amethyst / Night</code> 与 <code>Amber / Gold</code> 间切换 &mdash; 并配有可交互 <code>Lexi™</code> 吉祥物。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="joiplay">
+          <h2><span data-lang="zh-hans">方法二 &mdash; 在电脑上翻译并通过 Wi-Fi 二维码传输至 JoiPlay</span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">更想借助桌面端 AI Studio、更强本地硬件、Windows DXGI Multi-ROI OCR 或桌面版 Qt 图片工作室在 Windows 电脑上翻译大型 <strong>Ren'Py</strong> 或 <strong>RPG Maker</strong>（MV、MZ、VX Ace、VX、XP）游戏库？可在电脑上运行 Lexi 的免费只读 Android/Linux 导出前检查，导出干净的 JoiPlay <code>.zip</code>（自动生成 <code>JOIPLAY_README.txt</code>，无多余备份杂项），再通过私有家庭 Wi-Fi 使用一次性 128 位二维码直接传送到手机 &mdash; 无需上传云端。</p>
+          </div>
+          <div class="g-cta__actions" style="margin-top:18px;">
+            <a class="btn btn--solid" href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">打开 JoiPlay Wi-Fi 二维码指南</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux（Beta）指南</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </div>
+
+        <div class="g-block" id="platform-matrix">
+          <h2><span data-lang="zh-hans">如实的 Android 限制与三平台对比</span></h2>
+          <p class="cmp-table-hint"><span data-lang="zh-hans">在小屏幕上可横向滚动以对比全部三个平台。</span></p>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">功能能力</span></th>
+                  <th scope="col"><span data-lang="zh-hans">Windows 10/11（x64）</span></th>
+                  <th scope="col"><span data-lang="zh-hans">Linux 与 Steam Deck（Beta）</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="zh-hans">Android（ARM64 APK）</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">安装与运行时</span></th>
+                  <td><span data-lang="zh-hans">原生 Qt 桌面端 + 可选本地 <code>--web</code>（安装包 <code>~141 MiB</code>；应用内增量补丁 <code>~19 MiB</code>）</span></td>
+                  <td><span data-lang="zh-hans">原生 <code>AppImage</code>（<code>~66 MiB</code>）或 <code>.tar.gz</code>（<code>~70 MiB</code>），本地 <code>127.0.0.1</code> <code>--web</code> 模式（无需 Wine）</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">直连侧载 APK（<code>~51 MiB</code>），Android 8.0+ / API 26+，<code>arm64-v8a</code>，无需电脑或 Root</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">离线游戏补丁</span></th>
+                  <td><span data-lang="zh-hans"><strong>全部 18 种引擎</strong></span></td>
+                  <td><span data-lang="zh-hans"><strong>全部 18 种引擎</strong></span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>5 种 APK 重打包引擎</strong>（Ren'Py 7/8、RPG Maker MV/MZ、HTML/Twine、Tyrano）&mdash; 可完全离线游玩</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">实时屏幕 OCR</span></th>
+                  <td><span data-lang="zh-hans">连续 DXGI 游戏浮层（多区域 ROI，<code>Alt+Shift+E</code>）</span></td>
+                  <td><span data-lang="zh-hans">手动单帧 <code>RapidOCR-v4</code>（关闭连续浮层）</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>通用实时屏幕 OCR</strong>（<code>MediaProjection</code> + 端侧离线 ML Kit Text Recognition v2）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">图片工作室与快捷键</span></th>
+                  <td><span data-lang="zh-hans">桌面 Qt + LaMa HD 图片工作室与全局 <code>Alt+Shift+E</code> 快速修复</span></td>
+                  <td><span data-lang="zh-hans">浏览器内 HTML5 <code>&lt;canvas&gt;</code> 工作室（关闭 Qt LaMa HD 与全局快捷键）</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">未包含（桌面专属工具）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">翻译后端</span></th>
+                  <td><span data-lang="zh-hans">免费机翻、离线 MTranServer CPU、Ollama / LM Studio / llama.cpp、BYOK、可选云端用量包</span></td>
+                  <td><span data-lang="zh-hans">免费机翻、离线 MTranServer CPU、Ollama / LM Studio / Vulkan <code>llama-server</code>、BYOK、可选云端用量包</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">免费快速链（在线）、家庭电脑局域网 Ollama（二维码）、BYOK、可选云端用量包（本地 TM/术语表 <code>0</code> 积分）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">保险库与自动更新器</span></th>
+                  <td><span data-lang="zh-hans">Windows 凭据管理器 &middot; <code>Ed25519 + SHA-256</code></span></td>
+                  <td><span data-lang="zh-hans"><code>ChaCha20-Poly1305</code> 本地保险库 &middot; <code>Ed25519 + SHA-256</code></span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">Android Keystore（Google Tink AEAD）&middot; <code>Ed25519 + SHA-256</code> + 证书匹配</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">联机 / 反作弊</span></th>
+                  <td><span data-lang="zh-hans">自动拦截补丁（10 套系统）&mdash; 仅限实时 OCR</span></td>
+                  <td><span data-lang="zh-hans">自动拦截补丁（10 套系统）</span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">绝不打补丁 &mdash; 仅限实时屏幕 OCR</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">分发方式与授权</span></th>
+                  <td><span data-lang="zh-hans">直连 R2 + GitHub &middot; <strong>1 台设备 = 1 个许可证</strong></span></td>
+                  <td><span data-lang="zh-hans">直连 R2 + GitHub &middot; <strong>1 台设备 = 1 个许可证</strong></span></td>
+                  <td class="is-lexi"><span data-lang="zh-hans">直连侧载 APK（尚未上架 Google Play）&middot; <strong>1 台设备 = 1 个许可证</strong></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="zh-hans">安装前需了解的关键限制</span></h2>
+            <p data-lang="zh-hans"><strong>离线补丁范围：</strong>全部 <strong>18 种受支持引擎</strong>的完整离线文件补丁仅在 Windows 与 Linux / Steam Deck（Beta）上提供。在 Android 上，直接 APK 重打包覆盖 <strong>5 种脚本类引擎</strong>（Ren'Py 7/8、RPG Maker MV、RPG Maker MZ、HTML/Twine、TyranoScript/TyranoBuilder）；其余游戏请使用通用实时屏幕 OCR。</p>
+            <p data-lang="zh-hans"><strong>反作弊与授权：</strong>联机及带反作弊保护的游戏绝不会被修改 &mdash; 请仅使用实时屏幕 OCR。单个许可证在 Windows、Linux / Steam Deck（Beta）或 Android 上仅可激活一台设备（<strong>1 台设备 = 1 个许可证</strong>）。</p>
+          </aside>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="zh-hans">常见问题</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Game Translator™ 可以在无电脑、无 Root 的情况下直接在 Android 上运行吗？</span></summary>
+              <p data-lang="zh-hans">可以。直接将官方 <code>arm64-v8a</code> APK（约 51 MiB，Android 8.0+ / API 26+）下载到手机并侧载安装即可 &mdash; 无需电脑、模拟器或 Root 权限。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Game Translator™ 上架 Google Play 了吗？APK 更新如何校验？</span></summary>
+              <p data-lang="zh-hans">尚未上架 &mdash; 目前通过 <code>downloads.lexiapps.dev</code> 与 GitHub 发布页提供官方直连侧载 APK。内置更新器在打开 Android 安装器前，会对每个发布包执行 <code>Ed25519</code> 签名验证、<code>SHA-256</code> 校验和核对、防降级检查及签名证书匹配。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Android 应用可以为哪些游戏引擎重打包并离线游玩？</span></summary>
+              <p data-lang="zh-hans">Android 可在端侧直接重打包 <strong>5 种脚本类引擎</strong>：Ren'Py 7/8、RPG Maker MV、RPG Maker MZ、HTML/Twine 以及 TyranoScript/TyranoBuilder。重打包并重新安装后，翻译好的游戏可完全离线游玩。全部 18 种引擎的完整离线文件补丁保留在 Windows 与 Linux / Steam Deck（Beta）上。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Google ML Kit Text Recognition v2 能在 Android 上离线翻译文字吗？</span></summary>
+              <p data-lang="zh-hans">不能 &mdash; Google ML Kit Text Recognition v2 仅负责<strong>端侧离线 OCR 文字识别</strong>（自动、拉丁字母、日文、韩文与中文脚本）。要翻译识别出的文本行，请选择免费快速链（在线）、运行局域网 Ollama 的家庭电脑（二维码配对）、自有 API 密钥（BYOK）或可选云端翻译用量包。本地缓存的翻译记忆（TM）与术语表文本计 <strong>0 积分</strong>。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">我可以在 Unity、Unreal、Godot、EasyRPG 或联机游戏上使用实时屏幕 OCR 吗？</span></summary>
+              <p data-lang="zh-hans">可以。通用实时屏幕 OCR 每次会话均需 Android <code>MediaProjection</code> 授权，并在不修改游戏 APK 的前提下将译文字幕叠加显示在任何游戏上方。联机与反作弊游戏<strong>绝不会被修改</strong> &mdash; 实时屏幕 OCR 是唯一受支持的模式。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">应该选原生 Android APK，还是电脑至 JoiPlay Wi-Fi 二维码传输？</span></summary>
+              <p data-lang="zh-hans">如需纯手机零电脑配置、5 种引擎离线 APK 重打包或通用实时屏幕 OCR，请使用原生 Android APK。如果平时已在 Windows 上翻译大型 Ren'Py 或 RPG Maker 游戏库，想通过家庭 Wi-Fi 发送干净的 <code>.zip</code>，则请使用<a href="/zh-hans/joiplay-android-translation-guide/">电脑至 JoiPlay Wi-Fi 二维码传输</a>。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Android、Windows 和 Linux / Steam Deck 之间的授权规则如何计算？</span></summary>
+              <p data-lang="zh-hans">三个平台适用同一授权规则：<strong>1 台设备 = 1 个许可证</strong>（Windows、Linux / Steam Deck Beta 或 Android）。Basic 版永久免费；可选 Pro 终身版首发价 $19.99（常规价 $40，含 +10,000 奖励积分），Pro 月付版 $6/月，云端翻译用量包 $4.99 起 &mdash; 均享有我们的 <a href="/zh-hans/refund-policy/">14 天退款政策</a>保障。</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="zh-hans">相关指南与资源</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/download/#android"><span data-lang="zh-hans">下载中心 &mdash; Android APK</span></a></h3>
+              <p data-lang="zh-hans">适用于 Windows、Linux / Steam Deck（Beta）与 Android ARM64 APK 的直连 Cloudflare R2 及 GitHub 发布页链接。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay Wi-Fi 二维码传输指南</span></a></h3>
+              <p data-lang="zh-hans">在 Windows 电脑上翻译 Ren'Py 与 RPG Maker 游戏，并通过家庭 Wi-Fi 将干净的 <code>.zip</code> 发送至 Android。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux（Beta）指南</span></a></h3>
+              <p data-lang="zh-hans">通过 AppImage 或 <code>.tar.gz</code> 以安全本地 <code>--web</code> 模式原生运行 Lexi，覆盖全部 18 种引擎。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">全部 18 种支持的引擎</span></a></h3>
+              <p data-lang="zh-hans">对比 Windows 与 Linux 上的离线文件补丁，以及 Android 上的 5 种 APK 重打包引擎与实时 OCR。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">实时 OCR 与图片工作室指南</span></a></h3>
+              <p data-lang="zh-hans">了解 Windows DXGI OCR、Linux 单帧 RapidOCR-v4 与 Android ML Kit v2 实时屏幕 OCR 的差异。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 积分与用量包指南</span></a></h3>
+              <p data-lang="zh-hans">了解闭环云端翻译用量包如何按每 150 字符块计费（快速模式 1 积分 / 高质量模式 2 积分；TM/术语表 0 积分）。</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro 与云端翻译用量包">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="zh-hans">Lexi Pro 与云端翻译用量包</span></span>
+    <p class="guide-store-cta__h"><span data-lang="zh-hans">零 API 配置，翻译更快更省心</span></p>
+    <p class="guide-store-cta__p"><span data-lang="zh-hans">Lexi Basic 永久免费。升级 Pro 终身版（首发价 $19.99，常规价 $40，附赠 +10,000 奖励点数）即可解锁 AI Studio、实时 OCR、图片工作室与离线 Whisper；也可按需选购 $4.99 起的免密钥云端翻译用量包 — 均享我们的 <a href="/zh-hans/refund-policy/">14 天退款政策</a>。</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/zh-hans/store/#pro"><span data-lang="zh-hans">对比 Basic 与 Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/zh-hans/store/#credits"><span data-lang="zh-hans">云端用量包（$4.99 起）</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数计费说明</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="下载 Android 版 Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="zh-hans">立即开始在 Android 上翻译游戏<em>。</em></span></h2>
+            <p data-lang="zh-hans">无需电脑或 Root 权限，立即下载官方 Android ARM64 APK（约 51 MiB，Android 8.0+ / API 26+），或在下载中心获取 Windows 与 Linux / Steam Deck（Beta）版本。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest.apk"><span data-lang="zh-hans">下载 Android APK（约 51 MiB）</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/zh-hans/download/#android"><span data-lang="zh-hans">全部下载</span></a>
+              <a class="btn" href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay Wi-Fi 二维码指南</span></a>
+              <a class="btn" href="/zh-hans/lexi-game-translator/"><span data-lang="zh-hans">产品概览</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a></li>
+    <li><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a></li>
+    <li><a href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal Engine 指南</span></a></li>
+    <li><a href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a></li>
+    <li><a href="/zh-hans/godot-translation-guide/"><span data-lang="zh-hans">Godot 指南</span></a></li>
+    <li><a href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a></li>
+    <li><a href="/zh-hans/tyrano-translation-guide/"><span data-lang="zh-hans">TyranoBuilder 指南</span></a></li>
+    <li><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">支持的引擎</span></a></li>
+    <li><a href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">实时 OCR 与图片工作室</span></a></li>
+    <li><a href="/zh-hans/ai-ollama-setup-guide/"><span data-lang="zh-hans">AI 与 Ollama 指南</span></a></li>
+    <li><a href="/zh-hans/save-editor-guide/"><span data-lang="zh-hans">存档编辑器指南</span></a></li>
+    <li><a href="/zh-hans/joiplay-android-translation-guide/"><span data-lang="zh-hans">JoiPlay Android 指南</span></a></li>
+    <li><a href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck / Linux 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-playtest-helper-guide/"><span data-lang="zh-hans">RPG Maker F10 助手</span></a></li>
+    <li><a href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="zh-hans">服务条款</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/refund-policy/"><span data-lang="zh-hans">退款政策</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="es" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de traducción en Android — APK nativo y OCR en vivo</title>
+<meta name="description" content="Traduce juegos Android con el APK de Lexi Game Translator™ (Android 8.0+): reempaquetado offline de 5 motores, OCR en vivo o QR de JoiPlay desde PC.">
+<link rel="canonical" href="https://lexiapps.dev/es/android-game-translation-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/android-game-translation-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/android-game-translation-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/android-game-translation-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/android-game-translation-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/android-game-translation-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/android-game-translation-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/android-game-translation-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/android-game-translation-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/android-game-translation-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/android-game-translation-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Guía de traducción en Android — APK nativo y OCR en vivo">
+<meta property="og:description" content="Traduce juegos Android con el APK de Lexi Game Translator™ (Android 8.0+): reempaquetado offline de 5 motores, OCR en vivo o QR de JoiPlay desde PC.">
+<meta property="og:url" content="https://lexiapps.dev/es/android-game-translation-guide/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator en Windows, Linux / Steam Deck (Beta) y APK ARM64 de Android">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guía de traducción en Android — APK nativo y OCR en vivo">
+<meta name="twitter:description" content="Traduce juegos Android con el APK de Lexi Game Translator™ (Android 8.0+): reempaquetado offline de 5 motores, OCR en vivo o QR de JoiPlay desde PC.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Guía de traducción en Android — APK nativo y OCR en vivo",
+      "description": "Cómo traducir juegos de Android directamente en tu móvil con el APK de Lexi Game Translator™ (Android 8.0+ / API 26+, arm64-v8a, ~51 MiB): reempaquetado de APK sin conexión para 5 motores basados en scripts, OCR de pantalla en vivo universal impulsado por Google ML Kit Text Recognition v2 en el dispositivo y transferencia QR por Wi-Fi local de PC a JoiPlay.",
+      "inLanguage": "es",
+      "url": "https://lexiapps.dev/es/android-game-translation-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/es/android-game-translation-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/es/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/es/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guía de Android",
+          "item": "https://lexiapps.dev/es/android-game-translation-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Lexi Game Translator™ funciona directamente en Android sin PC ni root?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Descarga el APK arm64-v8a oficial (~51 MiB, Android 8.0+ / API 26+) directamente en tu móvil e instálalo manualmente (sideload) — no hace falta PC, emulador ni acceso root."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Está Lexi Game Translator™ en Google Play? ¿Cómo se verifican las actualizaciones del APK?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aún no — se distribuye como APK oficial de instalación directa desde downloads.lexiapps.dev y GitHub Releases. El actualizador integrado verifica cada versión con firmas Ed25519, sumas de comprobación SHA-256, validación antidegradación y coincidencia del certificado de firma antes de abrir el instalador de Android."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué motores de juegos puede reempaquetar la app de Android para jugar sin conexión?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android reempaqueta 5 motores basados en scripts directamente en el dispositivo: Ren'Py 7/8, RPG Maker MV, RPG Maker MZ, HTML/Twine y TyranoScript/TyranoBuilder. Una vez reempaquetado y reinstalado, el juego traducido funciona totalmente sin conexión. El parcheo completo de archivos sin conexión en los 18 motores permanece en Windows y Linux / Steam Deck (Beta)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Google ML Kit Text Recognition v2 traduce texto sin conexión en Android?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No — Google ML Kit Text Recognition v2 solo realiza reconocimiento de texto OCR sin conexión en el dispositivo (escrituras Automática, Latina, Japonesa, Coreana y China). Para traducir las líneas reconocidas, elige Free Fast Chain (en línea), un PC doméstico con Ollama en LAN (vinculado por QR), tu propia clave API (BYOK) o paquetes opcionales de uso de traducción en la nube. Las líneas locales en caché de TM y Glosario cuestan 0 créditos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Puedo usar OCR de pantalla en vivo en Unity, Unreal, Godot, EasyRPG o juegos en línea?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. El OCR de pantalla en vivo universal usa el permiso MediaProjection de Android por sesión y superpone subtítulos traducidos sobre cualquier juego sin modificar su APK. Los juegos en línea y con anticheat nunca se parchean — el OCR de pantalla en vivo es el único modo admitido para ellos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Debería usar el APK nativo de Android o la transferencia QR Wi-Fi de PC a JoiPlay?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usa el APK nativo de Android cuando quieras configurarlo solo en el móvil sin PC, reempaquetado de APK sin conexión de 5 motores u OCR de pantalla en vivo universal. Usa la transferencia QR Wi-Fi de PC a JoiPlay cuando ya traduzcas bibliotecas grandes de Ren'Py o RPG Maker en Windows y quieras enviar un .zip limpio por el Wi-Fi de casa."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo funcionan las licencias entre Android, Windows y Linux / Steam Deck?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "La regla de licencia es la misma en las tres plataformas: 1 dispositivo = 1 licencia (Windows, Linux / Steam Deck Beta o Android). Basic es gratis para siempre; Pro de por vida opcional cuesta $19.99 de lanzamiento (normal $40, incluye +10,000 créditos de regalo), Pro mensual cuesta $6/mes y los paquetes de uso de traducción en la nube parten de $4.99 — respaldados por nuestra política de reembolso de 14 días."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/es/" aria-label="Lexi Apps, inicio" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Principal">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="es">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/es/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="es">Traduce juegos en Windows, Linux y Android</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/es/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="es">Habla en lugar de escribir, en cualquier app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="es">Guías</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a>
+              <a class="dd__item gcard__a" href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux</span></a>
+              <a class="dd__item gcard__a is-on" href="/es/android-game-translation-guide/" aria-current="page"><span data-lang="es">Guía de Android</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#game-translator"><span data-lang="es">Las 26 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/es/windows-voice-typing-guide/"><span data-lang="es">Escritura por voz en Windows</span></a>
+              <a class="dd__item gcard__a" href="/es/translate-anywhere-windows-guide/"><span data-lang="es">Traducir en cualquier lugar (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/es/voice-dictation-comparison/"><span data-lang="es">Comparativa de dictado por voz</span></a>
+              <span class="gcard__sub"><span data-lang="es">Ayuda</span></span>
+              <a class="dd__item gcard__a" href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a>
+              <a class="dd__item gcard__a" href="/es/videos/"><span data-lang="es">Videotutoriales</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#dictate"><span data-lang="es">Las 3 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/es/store/"><span data-lang="es">Precios</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="es">Comunidad</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="es">Comunidad</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="es">Color de acento</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Idioma"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">ES</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/android-game-translation-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/android-game-translation-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/android-game-translation-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/android-game-translation-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/android-game-translation-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/android-game-translation-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/android-game-translation-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/android-game-translation-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/android-game-translation-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="top__cta" href="/es/download/"><span data-lang="es">Descargar</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="es">Lexi, la mascota del sitio</span></span>
+    <span data-msg="kose-close"><span data-lang="es">Ocultar a Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="es">Mostrar a Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="es">Controles de Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="es">Hacer a Lexi más pequeña</span></span>
+    <span data-msg="kose-bigger"><span data-lang="es">Hacer a Lexi más grande</span></span>
+    <span data-msg="kose-reset"><span data-lang="es">Devolver a Lexi a su rincón</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="es">Activar la voz de Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="es">Silenciar la voz de Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="es">Volumen de la voz de Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="es">Haz clic para ver un consejo. Arrástrala o usa las flechas del teclado para moverla.</span></span>
+    <span data-msg="kose-dl"><span data-lang="es">¡Tu descarga ha comenzado!</span></span>
+    <span data-msg="kose-lost"><span data-lang="es">¡Esta página parece haberse perdido! Volvamos a la <a href="/es/">página de inicio</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="es">¡Hola! Soy Lexi. ¿Quieres jugar cualquier juego de PC en tu idioma?</span></span>
+    <span data-msg="kose-hi"><span data-lang="es">¡Hola! Soy Lexi. Haz clic en mí para ver un consejo.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="es">Lexi Game Translator Basic es gratis para siempre y no necesita cuenta.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="es">¡Síguenos para ver nuevos videos y novedades!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="es">¿Windows te mostró una advertencia al instalar? La página de <a href="/es/install-help/">ayuda de instalación</a> explica qué hacer.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="es">Todas las guías están en el menú Guías, arriba.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="es">¿Quieres tranquilidad? El botón ✕ que está a mi lado me oculta.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="es">Puedes arrastrarme a cualquier parte de la pantalla. Los botones a mi lado cambian mi tamaño.</span></span>
+  </div>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Ruta de navegación">
+            <p class="g-crumbs"><a href="/es/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="es">Guía de Android</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="es">Guía <span>/</span> Android 8.0+ <span>/</span> APK ARM64 directo y OCR en vivo</span></p>
+          <h1 id="g-title"><span data-lang="es">Traduce juegos de Android — directamente en tu móvil<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="es">Ejecuta <strong>Lexi Game Translator™</strong> directamente en <strong>Android 8.0+ (API 26+, <code>arm64-v8a</code>)</strong> sin necesidad de PC ni root (APK oficial de instalación directa de ~51 MiB). Reempaqueta <strong>5 motores basados en scripts</strong> para jugar completamente sin conexión, o inicia el <strong>OCR de pantalla en vivo universal</strong> sobre cualquier otro juego &mdash; incluidos Unity, Unreal, Godot, EasyRPG y juegos en línea. ¿Prefieres traducir primero en un PC? El flujo de transferencia <strong>QR Wi-Fi de JoiPlay</strong> está enlazado justo debajo.</p>
+          <nav class="g-toc" aria-label="En esta página">
+            <a href="#quick-answer"><span data-lang="es">Descarga rápida</span></a>
+            <a href="#screens"><span data-lang="es">Interfaz de Android</span></a>
+            <a href="#native"><span data-lang="es">Método 1: APK nativo</span></a>
+            <a href="#joiplay"><span data-lang="es">Método 2: PC y QR de JoiPlay</span></a>
+            <a href="#platform-matrix"><span data-lang="es">Límites y matriz de plataformas</span></a>
+            <a href="#faq"><span data-lang="es">Preguntas frecuentes</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux dl-android" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="es">RESPUESTA RÁPIDA &middot; ANDROID (APK ARM64)</span></p>
+              <h2 id="quick-answer-h"><span data-lang="es">Sí &mdash; traduce directamente en tu móvil, sin PC ni root<em>.</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="es">~51 MiB &middot; Android 8.0+ (API 26+) &middot; arm64-v8a</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="es"><strong>Lexi Game Translator™ para Android</strong> te ofrece dos rutas nativas en un solo móvil: reempaquetado permanente de APK en el dispositivo para <strong>Ren'Py 7/8</strong>, <strong>RPG Maker MV</strong>, <strong>RPG Maker MZ</strong>, <strong>HTML/Twine</strong> y <strong>TyranoScript/TyranoBuilder</strong>, además de una capa de <strong>OCR de pantalla en vivo universal</strong> impulsada por <strong>Google ML Kit Text Recognition v2</strong> en el dispositivo para cualquier otro juego.</p>
+          <div class="dl-linux__grid">
+            <div>
+              <div class="dl-linux__btns">
+                <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest.apk">
+                  <span data-lang="es">Descargar APK de Android (~51 MiB)</span>
+                  <span aria-hidden="true">&darr;</span>
+                </a>
+                <a class="btn" href="https://github.com/lexi-apps/lexi-game-translator/releases/latest" rel="noopener">
+                  <span data-lang="es">Versiones en GitHub</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+              </div>
+              <p class="dl-linux__meta" data-lang="es">APK oficial de instalación directa (Cloudflare R2) &middot; Sin root y sin PC &middot; <a href="/es/download/#android">Todas las opciones de descarga &rarr;</a></p>
+            </div>
+            <ol class="dl-linux__steps">
+              <li>
+                <span data-lang="es"><strong>Reempaquetado de APK sin conexión (5 motores):</strong> una vez reempaquetados y reinstalados, los juegos traducidos de Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine y Tyrano funcionan totalmente sin conexión.</span>
+              </li>
+              <li>
+                <span data-lang="es"><strong>Actualizaciones automáticas verificadas:</strong> el actualizador integrado verifica cada nuevo APK con <code>Ed25519 + SHA-256</code> y coincidencia del certificado de firma (R2 principal, respaldo en GitHub).</span>
+              </li>
+            </ol>
+          </div>
+          <p class="dl-linux__note" data-lang="es"><strong>Nota honesta sobre tiendas:</strong> Lexi Game Translator™ para Android aún no está en Google Play &mdash; descarga siempre el APK firmado directamente desde <code>downloads.lexiapps.dev</code> o las versiones oficiales de GitHub Releases.</p>
+        </section>
+
+        <div class="g-block" id="screens">
+          <h2><span data-lang="es">Dentro de la app nativa de Android (Noir / Kitsune)</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">La app de Android se entrega en <strong>13 idiomas de interfaz</strong> (incluido árabe RTL completo), <strong>8 mundos de color</strong> con el nuevo tema negro, naranja y blanco <strong>Noir / Kitsune</strong>, el icono de app <strong>K02 Kitsune</strong> y la mascota interactiva <strong>Lexi™</strong> (con voz opcional). Haz clic en cualquier vista previa abajo para verla a tamaño completo.</p>
+          </div>
+
+          <figure class="android-showcase">
+            <a class="shot__link" href="/img/android/android-showcase.webp" data-lightbox>
+              <img src="/img/android/android-showcase.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Exhibición de 3 pantallas de Lexi Game Translator para Android mostrando OCR de pantalla en vivo universal, Biblioteca y progreso en tema Noir / Kitsune y Herramientas APK con 8 mundos de color">
+            </a>
+            <figcaption><span data-lang="es">Vista general de tres pantallas de la app de Android en el tema Noir / Kitsune: OCR de pantalla en vivo universal, Biblioteca y progreso, y Herramientas con 8 mundos de color. Se muestran títulos y textos de muestra.</span></figcaption>
+          </figure>
+
+          <div class="android-shots">
+            <figure class="android-shots__card">
+              <a class="shot__link" href="/img/android/android-home.webp" data-lightbox>
+                <img src="/img/android/android-home.webp" width="540" height="1199" loading="lazy" decoding="async" alt="Pantalla de Biblioteca y progreso de traducción de Lexi Game Translator para Android en tema Noir / Kitsune con la mascota Lexi">
+              </a>
+              <figcaption><span data-lang="es"><strong>Biblioteca y progreso</strong> — Filtra los títulos listos, en curso y con OCR en vivo, retoma la traducción al instante o revisa el estado del glosario y de la TM.</span></figcaption>
+            </figure>
+            <figure class="android-shots__card">
+              <a class="shot__link" href="/img/android/android-live-ocr.webp" data-lightbox>
+                <img src="/img/android/android-live-ocr.webp" width="540" height="1199" loading="lazy" decoding="async" alt="Panel de OCR de pantalla en vivo universal de Lexi Game Translator para Android mostrando aviso de consentimiento MediaProjection, protección térmica, burbuja flotante e historial reciente de OCR">
+              </a>
+              <figcaption><span data-lang="es"><strong>OCR de pantalla en vivo universal</strong> — Consentimiento <code>MediaProjection</code> por sesión, burbuja flotante, protección térmica, reconocimiento de texto ML Kit en el dispositivo e historial reciente de OCR (los fotogramas no salen del dispositivo).</span></figcaption>
+            </figure>
+            <figure class="android-shots__card">
+              <a class="shot__link" href="/img/android/android-tools.webp" data-lightbox>
+                <img src="/img/android/android-tools.webp" width="540" height="1199" loading="lazy" decoding="async" alt="Pantalla de Herramientas de Lexi Game Translator para Android mostrando 8 mundos de color con Noir / Kitsune seleccionado, controles de la mascota, reempaquetado de APK, receptor QR Wi-Fi, parcheador automático de fuentes y árabe RTL y copias de seguridad">
+              </a>
+              <figcaption><span data-lang="es"><strong>Herramientas y 8 mundos de color</strong> — Elige <code>Noir / Kitsune</code> (u otros 7 mundos), activa la mascota <code>Lexi™</code>, reempaqueta APKs, recibe parches QR Wi-Fi desde PC, corrige fuentes/RTL y gestiona copias de seguridad.</span></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="g-block" id="native">
+          <h2><span data-lang="es">Método 1 (Recomendado) &mdash; APK nativo de Android</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">Sigue estos cuatro pasos para traducir directamente en tu móvil Android 8.0+ (<code>arm64-v8a</code>) sin ordenador ni acceso root.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="es">Instala manualmente el APK oficial (~51 MiB)</span></h3>
+              <p data-lang="es">Descarga <code>Lexi-Game-Translator-latest.apk</code> desde <code>downloads.lexiapps.dev</code> o las versiones oficiales de GitHub Releases. Pulsa el archivo descargado y permite <em>Instalar apps desconocidas</em> para tu navegador o gestor de archivos cuando Android lo solicite. Tras la primera instalación, el actualizador integrado comprueba las nuevas versiones con verificación de firma <code>Ed25519</code>, hash <code>SHA-256</code>, reglas antidegradación y coincidencia del certificado de firma antes de abrir el instalador de Android. También puedes verificar la huella SHA-256 del certificado de firma del APK en nuestra <a href="/es/install-help/">página de ayuda de instalación</a>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Opción A: reempaqueta 5 motores basados en scripts para jugar sin conexión</span></h3>
+              <p data-lang="es">Abre <strong>Herramientas &rarr; Traducir juego de Android</strong> y selecciona tu APK instalado (o paquete del juego) para cualquiera de los <strong>5 motores de reempaquetado de APK compatibles</strong>: <strong>Ren'Py 7/8</strong>, <strong>RPG Maker MV</strong>, <strong>RPG Maker MZ</strong>, <strong>HTML/Twine</strong> o <strong>TyranoScript/TyranoBuilder</strong>. Lexi extrae el texto traducible, protege etiquetas y variables, aplica opcionalmente el <strong>parcheador automático de fuentes y árabe RTL</strong>, reconstruye y firma el APK directamente en tu móvil. Una vez reinstalado, tu juego traducido funciona <strong>totalmente sin conexión</strong>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Opción B: OCR de pantalla en vivo universal sobre cualquier juego</span></h3>
+              <p data-lang="es">Para <strong>Unity</strong>, <strong>Unreal</strong>, <strong>Godot</strong>, <strong>EasyRPG</strong>, motores antiguos o juegos en línea (que <strong>nunca se parchean</strong>), cambia a la pestaña <strong>OCR en vivo</strong> y pulsa <strong>Iniciar traducción en vivo</strong>. Android pide permiso <code>MediaProjection</code> de captura de pantalla por sesión &mdash; los fotogramas se quedan en el dispositivo y se leen localmente mediante <strong>Google ML Kit Text Recognition v2</strong> sin conexión (enrutamiento de escritura <code>Auto</code>, <code>Latin</code>, <code>Japanese</code>, <code>Korean</code> y <code>Chinese</code> con protección contra sobrecalentamiento y una burbuja flotante movible). Los diálogos aparecen como una franja de subtítulos discreta sin alterar ningún archivo del juego.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Elige tu motor de traducción y nota honesta sobre ML Kit</span></h3>
+              <p data-lang="es"><strong>Aclaración importante:</strong> Google ML Kit Text Recognition v2 realiza <strong>solo reconocimiento de texto OCR sin conexión en el dispositivo</strong> &mdash; no es un traductor sin conexión. Elige el backend de traducción que mejor se adapte a ti: <strong>Free Fast Chain</strong> (traducción automática gratis en línea), el modelo <strong>Ollama en LAN de tu PC doméstico</strong> (vinculado por QR en el mismo Wi-Fi), tu propia clave API (<strong>BYOK</strong>, sellada en Android Keystore respaldado por hardware) o <strong>paquetes de uso de traducción en la nube</strong> opcionales (<code>1</code> crédito por bloque de 150 caracteres en Rápido, <code>2</code> créditos en Calidad). Las líneas traducidas previamente y guardadas en tu <strong>TM y Glosario</strong> local cuestan <strong>0 créditos</strong>.</p>
+            </li>
+          </ol>
+
+          <div class="g-tier-strip g-tier-strip--4" style="margin-top:26px;">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">Android Keystore (Google Tink AEAD)</span></span>
+              <p data-lang="es">Las claves API BYOK y las credenciales se cifran localmente con Google Tink AEAD dentro de Android Keystore (guardadas en <code>noBackupFilesDir</code>, nunca respaldadas en la nube).</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">Actualizador Ed25519 + SHA-256 + Cert</span></span>
+              <p data-lang="es">El actualizador de doble espejo consulta primero Cloudflare R2 con respaldo en GitHub Releases, validando firmas sin procesar del manifiesto, hashes de archivo, reglas antidegradación y coincidencia del certificado de firma del APK.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">13 idiomas de interfaz (incl. árabe RTL)</span></span>
+              <p data-lang="es">Usa la app en turco, inglés, ruso, chino, japonés, español, portugués brasileño, alemán, francés, coreano, polaco, árabe (diseño RTL completo) o indonesio.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="es">8 mundos de color y mascota Lexi™</span></span>
+              <p data-lang="es">Alterna entre <code>Game Color (Auto)</code>, <code>Noir / Kitsune</code>, <code>Ember / Kitsune</code>, <code>Ice / Sapphire</code>, <code>Emerald / Aurora</code>, <code>Signal / Crimson</code>, <code>Amethyst / Night</code> y <code>Amber / Gold</code> &mdash; junto a la mascota interactiva <code>Lexi™</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-block" id="joiplay">
+          <h2><span data-lang="es">Método 2 &mdash; Traduce en PC y transfiere a JoiPlay por QR Wi-Fi</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">¿Prefieres traducir grandes bibliotecas de <strong>Ren'Py</strong> o <strong>RPG Maker</strong> (MV, MZ, VX Ace, VX, XP) en un PC con Windows usando AI Studio de escritorio, hardware local más rápido, OCR Multi-ROI DXGI de Windows o Estudio de imágenes Qt de escritorio? Ejecuta en el PC la auditoría previa gratuita de solo lectura para Android/Linux de Lexi, exporta un <code>.zip</code> limpio para JoiPlay (con <code>JOIPLAY_README.txt</code> generado automáticamente y sin copias residuales) y transfiérelo directamente a tu móvil por tu Wi-Fi doméstico privado con un código QR de un solo uso de 128 bits &mdash; sin necesidad de subir nada a la nube.</p>
+          </div>
+          <div class="g-cta__actions" style="margin-top:18px;">
+            <a class="btn btn--solid" href="/es/joiplay-android-translation-guide/"><span data-lang="es">Abrir guía QR Wi-Fi de JoiPlay</span><span aria-hidden="true">&rarr;</span></a>
+            <a class="btn" href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux (Beta)</span><span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </div>
+
+        <div class="g-block" id="platform-matrix">
+          <h2><span data-lang="es">Límites honestos de Android y comparativa en 3 plataformas</span></h2>
+          <p class="cmp-table-hint"><span data-lang="es">Desplaza horizontalmente en pantallas pequeñas para comparar las tres plataformas.</span></p>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="es">Capacidad</span></th>
+                  <th scope="col"><span data-lang="es">Windows 10/11 (x64)</span></th>
+                  <th scope="col"><span data-lang="es">Linux y Steam Deck (Beta)</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="es">Android (APK ARM64)</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="es">Instalación y ejecución</span></th>
+                  <td><span data-lang="es">Escritorio nativo Qt + <code>--web</code> local opcional (instalador de <code>~141 MiB</code>; parche delta en la app de <code>~19 MiB</code>)</span></td>
+                  <td><span data-lang="es"><code>AppImage</code> nativo (<code>~66 MiB</code>) o <code>.tar.gz</code> (<code>~70 MiB</code>) en modo <code>--web</code> local <code>127.0.0.1</code> (sin Wine)</span></td>
+                  <td class="is-lexi"><span data-lang="es">APK oficial de instalación directa (<code>~51 MiB</code>), Android 8.0+ / API 26+, <code>arm64-v8a</code>, sin PC ni root</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Parcheo de juegos sin conexión</span></th>
+                  <td><span data-lang="es"><strong>Los 18 motores</strong></span></td>
+                  <td><span data-lang="es"><strong>Los 18 motores</strong></span></td>
+                  <td class="is-lexi"><span data-lang="es"><strong>5 motores de reempaquetado de APK</strong> (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, Tyrano) &mdash; funciona totalmente sin conexión</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">OCR en vivo</span></th>
+                  <td><span data-lang="es">Capa continua DXGI sobre el juego (Multi-ROI, <code>Alt+Shift+E</code>)</span></td>
+                  <td><span data-lang="es"><code>RapidOCR-v4</code> manual de un fotograma (capa continua desactivada)</span></td>
+                  <td class="is-lexi"><span data-lang="es"><strong>OCR de pantalla en vivo universal</strong> (<code>MediaProjection</code> + ML Kit Text Recognition v2 sin conexión en el dispositivo)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Estudio de imágenes y atajo</span></th>
+                  <td><span data-lang="es">Estudio de imágenes de escritorio Qt + LaMa HD y corrección rápida global <code>Alt+Shift+E</code></span></td>
+                  <td><span data-lang="es">Estudio HTML5 <code>&lt;canvas&gt;</code> en el navegador (Qt LaMa HD y atajo global desactivados)</span></td>
+                  <td class="is-lexi"><span data-lang="es">No incluido (herramientas solo de escritorio)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Backends de traducción</span></th>
+                  <td><span data-lang="es">MT gratis, MTranServer CPU sin conexión, Ollama / LM Studio / llama.cpp, BYOK, paquetes de uso en la nube opcionales</span></td>
+                  <td><span data-lang="es">MT gratis, MTranServer CPU sin conexión, Ollama / LM Studio / <code>llama-server</code> Vulkan, BYOK, paquetes de uso en la nube opcionales</span></td>
+                  <td class="is-lexi"><span data-lang="es">Free Fast Chain (en línea), Ollama en LAN desde tu PC (QR), BYOK, paquetes de uso en la nube opcionales (TM/Glosario local <code>0</code> créditos)</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Bóveda y actualizador</span></th>
+                  <td><span data-lang="es">Administrador de credenciales de Windows &middot; <code>Ed25519 + SHA-256</code></span></td>
+                  <td><span data-lang="es">Bóveda local <code>ChaCha20-Poly1305</code> &middot; <code>Ed25519 + SHA-256</code></span></td>
+                  <td class="is-lexi"><span data-lang="es">Android Keystore (Google Tink AEAD) &middot; <code>Ed25519 + SHA-256</code> + coincidencia de cert.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">En línea / anticheat</span></th>
+                  <td><span data-lang="es">Bloqueo automático de parcheo (10 sistemas) &mdash; solo OCR en vivo</span></td>
+                  <td><span data-lang="es">Bloqueo automático de parcheo (10 sistemas)</span></td>
+                  <td class="is-lexi"><span data-lang="es">Nunca se parchean &mdash; solo OCR de pantalla en vivo</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="es">Distribución y licencia</span></th>
+                  <td><span data-lang="es">R2 directo + GitHub &middot; <strong>1 dispositivo = 1 licencia</strong></span></td>
+                  <td><span data-lang="es">R2 directo + GitHub &middot; <strong>1 dispositivo = 1 licencia</strong></span></td>
+                  <td class="is-lexi"><span data-lang="es">APK oficial de instalación directa (aún no en Google Play) &middot; <strong>1 dispositivo = 1 licencia</strong></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="es">Límites honestos clave antes de instalar</span></h2>
+            <p data-lang="es"><strong>Alcance del parcheo sin conexión:</strong> los <strong>18 motores compatibles</strong> cuentan con parcheo completo de archivos sin conexión en Windows y Linux / Steam Deck (Beta). En Android, el reempaquetado directo de APK cubre <strong>5 motores basados en scripts</strong> (Ren'Py 7/8, RPG Maker MV, RPG Maker MZ, HTML/Twine, TyranoScript/TyranoBuilder); cualquier otro juego usa el OCR de pantalla en vivo universal.</p>
+            <p data-lang="es"><strong>Anticheat y licencias:</strong> los títulos en línea y protegidos con anticheat nunca se parchean &mdash; usa solo OCR de pantalla en vivo. Una licencia activa un dispositivo en Windows, Linux / Steam Deck (Beta) o Android (<strong>1 dispositivo = 1 licencia</strong>).</p>
+          </aside>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="es">Preguntas frecuentes</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="es">¿Lexi Game Translator™ funciona directamente en Android sin PC ni root?</span></summary>
+              <p data-lang="es">Sí. Descarga el APK <code>arm64-v8a</code> oficial (~51 MiB, Android 8.0+ / API 26+) directamente en tu móvil e instálalo manualmente (sideload) &mdash; no hace falta PC, emulador ni acceso root.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Está Lexi Game Translator™ en Google Play? ¿Cómo se verifican las actualizaciones del APK?</span></summary>
+              <p data-lang="es">Aún no &mdash; se distribuye como APK oficial de instalación directa desde <code>downloads.lexiapps.dev</code> y GitHub Releases. El actualizador integrado verifica cada versión con firmas <code>Ed25519</code>, sumas de comprobación <code>SHA-256</code>, validación antidegradación y coincidencia del certificado de firma antes de abrir el instalador de Android.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Qué motores de juegos puede reempaquetar la app de Android para jugar sin conexión?</span></summary>
+              <p data-lang="es">Android reempaqueta <strong>5 motores basados en scripts</strong> directamente en el dispositivo: Ren'Py 7/8, RPG Maker MV, RPG Maker MZ, HTML/Twine y TyranoScript/TyranoBuilder. Una vez reempaquetado y reinstalado, el juego traducido funciona totalmente sin conexión. El parcheo completo de archivos sin conexión en los 18 motores permanece en Windows y Linux / Steam Deck (Beta).</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Google ML Kit Text Recognition v2 traduce texto sin conexión en Android?</span></summary>
+              <p data-lang="es">No &mdash; Google ML Kit Text Recognition v2 solo realiza <strong>reconocimiento de texto OCR sin conexión en el dispositivo</strong> (escrituras Automática, Latina, Japonesa, Coreana y China). Para traducir las líneas reconocidas, elige Free Fast Chain (en línea), un PC doméstico con Ollama en LAN (vinculado por QR), tu propia clave API (BYOK) o paquetes opcionales de uso de traducción en la nube. Las líneas locales en caché de TM y Glosario cuestan <strong>0 créditos</strong>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Puedo usar OCR de pantalla en vivo en Unity, Unreal, Godot, EasyRPG o juegos en línea?</span></summary>
+              <p data-lang="es">Sí. El OCR de pantalla en vivo universal usa el permiso <code>MediaProjection</code> de Android por sesión y superpone subtítulos traducidos sobre cualquier juego sin modificar su APK. Los juegos en línea y con anticheat <strong>nunca se parchean</strong> &mdash; el OCR de pantalla en vivo es el único modo admitido para ellos.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Debería usar el APK nativo de Android o la transferencia QR Wi-Fi de PC a JoiPlay?</span></summary>
+              <p data-lang="es">Usa el APK nativo de Android cuando quieras configurarlo solo en el móvil sin PC, reempaquetado de APK sin conexión de 5 motores u OCR de pantalla en vivo universal. Usa la <a href="/es/joiplay-android-translation-guide/">transferencia QR Wi-Fi de PC a JoiPlay</a> cuando ya traduzcas bibliotecas grandes de Ren'Py o RPG Maker en Windows y quieras enviar un <code>.zip</code> limpio por el Wi-Fi de casa.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Cómo funcionan las licencias entre Android, Windows y Linux / Steam Deck?</span></summary>
+              <p data-lang="es">La regla de licencia es la misma en las tres plataformas: <strong>1 dispositivo = 1 licencia</strong> (Windows, Linux / Steam Deck Beta o Android). Basic es gratis para siempre; Pro de por vida opcional cuesta $19.99 de lanzamiento (normal $40, incluye +10,000 créditos de regalo), Pro mensual cuesta $6/mes y los paquetes de uso de traducción en la nube parten de $4.99 &mdash; respaldados por nuestra <a href="/es/refund-policy/">política de reembolso de 14 días</a>.</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="es">Guías y recursos relacionados</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/es/download/#android"><span data-lang="es">Centro de descargas &mdash; APK de Android</span></a></h3>
+              <p data-lang="es">Enlaces directos de Cloudflare R2 y GitHub Releases para Windows, Linux / Steam Deck (Beta) y APK ARM64 de Android.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/joiplay-android-translation-guide/"><span data-lang="es">Guía de transferencia QR Wi-Fi de JoiPlay</span></a></h3>
+              <p data-lang="es">Traduce juegos de Ren'Py y RPG Maker en PC con Windows y envía un <code>.zip</code> limpio a Android por el Wi-Fi de casa.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux (Beta)</span></a></h3>
+              <p data-lang="es">Ejecuta Lexi de forma nativa mediante AppImage o <code>.tar.gz</code> en modo local seguro <code>--web</code> en los 18 motores.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/supported-engines/"><span data-lang="es">Los 18 motores compatibles</span></a></h3>
+              <p data-lang="es">Compara el parcheo de archivos sin conexión en Windows y Linux frente a los 5 motores de reempaquetado de APK y OCR en vivo en Android.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">Guía de OCR en vivo y Estudio de imágenes</span></a></h3>
+              <p data-lang="es">Consulta cómo se diferencian DXGI OCR en Windows, RapidOCR-v4 de un fotograma en Linux y OCR de pantalla en vivo ML Kit v2 en Android.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/ai-credits-guide/"><span data-lang="es">Guía de créditos de IA y paquetes de uso</span></a></h3>
+              <p data-lang="es">Aprende cómo los paquetes de uso de traducción en la nube de circuito cerrado descuentan 1 crédito en Rápido / 2 créditos en Calidad por bloque de 150 caracteres (TM/Glosario 0 créditos).</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro y paquetes de traducción en la nube">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="es">Lexi Pro y paquetes de uso en la nube</span></span>
+    <p class="guide-store-cta__h"><span data-lang="es">Traduce más rápido sin configurar ninguna API</span></p>
+    <p class="guide-store-cta__p"><span data-lang="es">Lexi Basic es gratis para siempre. Mejora a Pro de por vida ($19.99 precio de lanzamiento, normal $40, incluye +10,000 créditos de regalo) para AI Studio, OCR en vivo, Estudio de imágenes y Whisper sin conexión, o consigue paquetes de uso de traducción en la nube sin clave desde $4.99 — respaldados por nuestra <a href="/es/refund-policy/">política de reembolso de 14 días</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/es/store/#pro"><span data-lang="es">Comparar Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/es/store/#credits"><span data-lang="es">Paquetes en la nube ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/es/ai-credits-guide/"><span data-lang="es">Cómo funcionan los AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="Descargar Lexi Game Translator para Android">
+          <div class="g-cta__box">
+            <h2><span data-lang="es">Empieza a traducir juegos en Android hoy mismo<em>.</em></span></h2>
+            <p data-lang="es">Descarga el APK oficial ARM64 de Android (~51 MiB, Android 8.0+ / API 26+) sin necesidad de PC ni root, u obtén las versiones para Windows y Linux / Steam Deck (Beta) desde el centro de descargas.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest.apk"><span data-lang="es">Descargar APK de Android (~51 MiB)</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/es/download/#android"><span data-lang="es">Todas las descargas</span></a>
+              <a class="btn" href="/es/joiplay-android-translation-guide/"><span data-lang="es">Guía QR Wi-Fi de JoiPlay</span></a>
+              <a class="btn" href="/es/lexi-game-translator/"><span data-lang="es">Resumen del producto</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/es/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+    <li><a href="/es/download/"><span data-lang="es">Descargar</span></a></li>
+    <li><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+    <li><a href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a></li>
+    <li><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a></li>
+    <li><a href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a></li>
+    <li><a href="/es/unreal-engine-translation-guide/"><span data-lang="es">Guía de Unreal Engine</span></a></li>
+    <li><a href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a></li>
+    <li><a href="/es/godot-translation-guide/"><span data-lang="es">Guía de Godot</span></a></li>
+    <li><a href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a></li>
+    <li><a href="/es/tyrano-translation-guide/"><span data-lang="es">Guía de TyranoBuilder</span></a></li>
+    <li><a href="/es/supported-engines/"><span data-lang="es">Motores compatibles</span></a></li>
+    <li><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">OCR en vivo y Estudio de imágenes</span></a></li>
+    <li><a href="/es/ai-ollama-setup-guide/"><span data-lang="es">Guía de AI y Ollama</span></a></li>
+    <li><a href="/es/save-editor-guide/"><span data-lang="es">Guía del Editor de partidas</span></a></li>
+    <li><a href="/es/joiplay-android-translation-guide/"><span data-lang="es">Guía de JoiPlay Android</span></a></li>
+    <li><a href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck / Linux</span></a></li>
+    <li><a href="/es/rpg-maker-playtest-helper-guide/"><span data-lang="es">Asistente F10 de RPG Maker</span></a></li>
+    <li><a href="/es/store/"><span data-lang="es">Precios</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="es">Términos del servicio</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="es">Política de privacidad</span></a></li>
+    <li><a href="/es/refund-policy/"><span data-lang="es">Política de reembolsos</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="es">Cerrar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

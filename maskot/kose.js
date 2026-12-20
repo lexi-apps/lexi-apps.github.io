@@ -19,7 +19,7 @@ const SOC_SES_KEY = 'lexi-kose-soc'; // sessionStorage '1': social follow remind
 const SOC_CLICK_KEY = 'lexi-kose-soc-clicked'; // localStorage unix ms: 7-day cooldown only after clicking a social icon
 const SOC_CLICK_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // if visitor clicked a social link, wait 7 days
 const SOC_AFTER_GREET_MS = 11500; // 10-15 s after greeting finishes (even if scrolling down)
-const DL_HREF_RE = /\/get\/[a-z-]+\/?(?:[?#]|$)|\.(?:exe|AppImage|tar\.gz)(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i;
+const DL_HREF_RE = /\/get\/[a-z-]+\/?(?:[?#]|$)|\.(?:exe|AppImage|tar\.gz|apk)(?:[?#]|$)|\/releases\/latest\/?(?:[?#]|$)/i;
 const SIZE_KEY = 'lexi-kose-size'; // localStorage '0' | '1' | '2'
 // Parts: v3 = 1.5x full-pose rig (534 x 968 logical canvas, 6 right-arm poses, 2 left-arm poses, split legs/shoes,
 // 13 expressions, 371 KB WebP total, cached 1 year immutable via _headers).
@@ -35,6 +35,7 @@ const LANG_RE = /^\/(?:tr|es|pt-br|ru|zh-hans|ja|ko|id|xx-ps)(?=\/)/;
 const TIPS = {
   home: ['tip-free', 'tip-social', 'tip-drag', 'tip-guides'],
   gt: ['tip-free', 'tip-social', 'tip-help', 'tip-drag'],
+  altos: ['tip-free', 'tip-social', 'tip-guides', 'tip-drag'],
   help: ['tip-guides', 'tip-social', 'tip-drag'],
   other: ['tip-social', 'tip-help', 'tip-guides', 'tip-drag'],
   nf: [],
@@ -166,6 +167,7 @@ function pageKind() {
   if (is404()) return 'nf';
   const path = location.pathname.replace(LANG_RE, '') || '/';
   if (document.body.classList.contains('home') || path === '/' || path === '/index.html') return 'home';
+  if (/^\/(?:android-game-translation-guide|steam-deck-game-translation-guide)\//.test(path)) return 'altos';
   if (/^\/(?:store|download|lexi-game-translator)\//.test(path)) return 'gt';
   if (path.startsWith('/install-help/')) return 'help';
   return 'other';
@@ -353,7 +355,7 @@ export function start(opts = {}) {
     return z;
   };
   if (!nf) {
-    // 1. Final CTA footer (Home, GT, LDM, Dictate): huge starry right half on desktop + open top sky on phones
+    // 1. Final CTA footer (Home, GT, Dictate): huge starry right half on desktop + open top sky on phones
     const fin = document.querySelector('footer.final');
     if (fin && !fin.querySelector('[data-kose-zone]')) {
       mkAuto(fin, 'auto-final', { 'data-kose-h': 560, 'data-kose-align': 'bottom', 'data-kose-mobile': '1' }, (z) => {
@@ -409,7 +411,7 @@ export function start(opts = {}) {
         z.style.cssText = `left:auto;right:clamp(16px,3vw,56px);top:84px;width:min(38vw,440px);height:${h}px;bottom:auto;`;
       }, gxPage);
     }
-    // 4. Guide / subpage top hero section (all 28 guides, /supported-engines/, /install-help/, comparisons)
+    // 4. Guide / subpage top hero section (all 29 guides, /supported-engines/, /install-help/, comparisons)
     const topSec = document.querySelector('main > section.sec:first-of-type, main > .deep > section.sec:first-of-type');
     if (topSec && !topSec.querySelector('[data-kose-zone]') && !topSec.matches(EXCLUDED_HOST)) {
       mkAuto(topSec, 'auto-top', { 'data-kose-h': 520, 'data-kose-align': 'top', 'data-kose-halign': 'right' }, (z) => {
