@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="es" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corregir errores de traducción: cierres, mojibake y □□□</title>
+<meta name="description" content="Corrige juegos traducidos de PC y Android que se cierran, muestran recuadros □□□, texto Shift-JIS corrupto o vuelven atrás tras actualizar Steam.">
+<link rel="canonical" href="https://lexiapps.dev/es/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/game-translation-troubleshooting-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Corregir errores de traducción: cierres, mojibake y □□□">
+<meta property="og:description" content="Corrige juegos traducidos de PC y Android que se cierran, muestran recuadros □□□, texto Shift-JIS corrupto o vuelven atrás tras actualizar Steam.">
+<meta property="og:url" content="https://lexiapps.dev/es/game-translation-troubleshooting-guide/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Guía de solución de problemas de Lexi Game Translator para Windows, Linux / Steam Deck (Beta) y APK ARM64 de Android">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Corregir errores de traducción: cierres, mojibake y □□□">
+<meta name="twitter:description" content="Corrige juegos traducidos de PC y Android que se cierran, muestran recuadros □□□, texto Shift-JIS corrupto o vuelven atrás tras actualizar Steam.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Corrige errores en juegos traducidos: cierres, mojibake y recuadros cuadrados",
+      "description": "Guía paso a paso para corregir juegos traducidos de PC y Android que se cierran al abrir, muestran recuadros □□□, texto Shift-JIS corrupto (mojibake) o vuelven al idioma original tras una actualización de Steam o itch.io.",
+      "inLanguage": "es",
+      "url": "https://lexiapps.dev/es/game-translation-troubleshooting-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/es/game-translation-troubleshooting-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/es/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/es/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Guía de solución de problemas",
+          "item": "https://lexiapps.dev/es/game-translation-troubleshooting-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Por qué se cierra mi juego traducido justo después de abrirlo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "La causa más común es un marcador, código de control, comilla o nivel de sangría modificado — por ejemplo [player], {i}, \\n, \\V[1], comillas rotas en Ren'Py o sintaxis JSON no válida en RPG Maker. Abre Calidad y edición en Lexi Game Translator™ para aislar la línea marcada exacta, ejecuta Volver a traducir problemas (o corrígela manualmente) o restaura la copia original verificada con SHA-256 en un clic."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Por qué las letras traducidas aparecen como recuadros □□□ o sin acentos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Los recuadros (tofu) indican que la codificación del texto se lee bien, pero la fuente integrada del juego no incluye glifos para turco (ğ, ş, ı), cirílico, CJK o árabe. Aplica el parche de fuente de Lexi (fuente de reserva integrada en Ren'Py, parche automático de fuente en RPG Maker MV/MZ, parcheador automático de fuente y RTL árabe en Android), activa Simplificación inteligente para fuentes de mapa de bits o sigue la Guía de fuentes TMP en Unity para juegos con Unity TextMeshPro."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo corrijo texto Shift-JIS corrupto o mojibake como æ–‡å—— o ???? tras traducir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "El mojibake ocurre cuando un archivo antiguo Shift-JIS (cp932) o Windows-1251 se lee o guarda con la codificación equivocada, o cuando un BOM UTF-8 rompe un analizador estricto. Lexi detecta la codificación original automáticamente, actualiza scripts .ks de KiriKiri a UTF-16LE con BOM cuando hace falta, escribe UTF-8 compatible con WOLF RPG Editor 3 cuando Shift-JIS no admite tus letras y guarda archivos de idioma externos de GameMaker como UTF-8 sin BOM."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Una actualización de Steam o itch.io devolvió mi juego al idioma original — ¿tengo que traducir todo de nuevo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Las actualizaciones de la tienda sobrescriben los archivos parcheados dentro de la carpeta del juego, mientras que tu Memoria de traducción (TM) y tu Glosario locales siguen guardados a salvo fuera de ella. Vuelve a ejecutar Traducir en la carpeta actualizada — las líneas sin cambios se reaplican desde la TM por 0 créditos y solo se envían las líneas nuevas o modificadas. Pro también incluye Transferencia tras actualización (Migrador entre actualizaciones) para migraciones más limpias entre versiones grandes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué hago si un juego de Unity muestra recuadros □□□ o BepInEx deja de traducir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Los juegos de Unity tienen su propio atlas de fuentes TextMeshPro y comprobaciones de hook Mono/IL2CPP. Si faltan glifos, sigue nuestra Guía de fuentes TMP en Unity (Fuente del sistema, Paquete TMP automático o simplificación en IL2CPP). Si no aparecen traducciones, abre nuestra Guía de solución de problemas de BepInEx y XUnity para revisar LogOutput.log, la arquitectura en ejecución y los ajustes WINEDLLOVERRIDES en Steam Deck / Proton."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Puedo deshacer un parche de traducción roto y volver a los archivos originales del juego?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Antes de escribir cambios, Lexi Game Translator™ guarda una copia de seguridad verificada con SHA-256 de los archivos originales. Abre Copias de seguridad y memoria → Restaurar última copia para revertir limpiamente en un clic y vuelve a ejecutar Calidad y edición antes de parchear de nuevo."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/es/" aria-label="Lexi Apps, inicio" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Principal">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="es">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/es/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="es">Traduce juegos en Windows, Linux y Android</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/es/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="es">Habla en lugar de escribir, en cualquier app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="es">Guías</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/es/engine-finder/"><span data-lang="es">Buscador de motores</span></a>
+              <a class="dd__item gcard__a" href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a>
+              <a class="dd__item gcard__a" href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux</span></a>
+              <a class="dd__item gcard__a" href="/es/android-game-translation-guide/"><span data-lang="es">Guía de Android</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#game-translator"><span data-lang="es">Las 32 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/es/windows-voice-typing-guide/"><span data-lang="es">Escritura por voz en Windows</span></a>
+              <a class="dd__item gcard__a" href="/es/translate-anywhere-windows-guide/"><span data-lang="es">Traducir en cualquier lugar (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/es/voice-dictation-comparison/"><span data-lang="es">Comparativa de dictado por voz</span></a>
+              <span class="gcard__sub"><span data-lang="es">Ayuda</span></span>
+              <a class="dd__item gcard__a" href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a>
+              <a class="dd__item gcard__a" href="/es/videos/"><span data-lang="es">Videotutoriales</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#dictate"><span data-lang="es">Las 3 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/es/store/"><span data-lang="es">Precios</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="es">Comunidad</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="es">Comunidad</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="es">Color de acento</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Idioma"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">ES</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/game-translation-troubleshooting-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/game-translation-troubleshooting-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/game-translation-troubleshooting-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/game-translation-troubleshooting-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/game-translation-troubleshooting-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/game-translation-troubleshooting-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/game-translation-troubleshooting-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/game-translation-troubleshooting-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/game-translation-troubleshooting-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="Buscar">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="es">Buscar</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/es/download/"><span data-lang="es">Descargar</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="es">Lexi, la mascota del sitio</span></span>
+    <span data-msg="kose-close"><span data-lang="es">Ocultar a Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="es">Mostrar a Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="es">Controles de Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="es">Hacer a Lexi más pequeña</span></span>
+    <span data-msg="kose-bigger"><span data-lang="es">Hacer a Lexi más grande</span></span>
+    <span data-msg="kose-reset"><span data-lang="es">Devolver a Lexi a su rincón</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="es">Activar la voz de Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="es">Silenciar la voz de Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="es">Volumen de la voz de Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="es">Haz clic para ver un consejo. Arrástrala o usa las flechas del teclado para moverla.</span></span>
+    <span data-msg="kose-dl"><span data-lang="es">¡Tu descarga ha comenzado!</span></span>
+    <span data-msg="kose-lost"><span data-lang="es">¡Esta página parece haberse perdido! Volvamos a la <a href="/es/">página de inicio</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="es">¡Hola! Soy Lexi. ¿Quieres jugar cualquier juego de PC en tu idioma?</span></span>
+    <span data-msg="kose-hi"><span data-lang="es">¡Hola! Soy Lexi. Haz clic en mí para ver un consejo.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="es">Lexi Game Translator Basic es gratis para siempre y no necesita cuenta.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="es">¡Síguenos para ver nuevos videos y novedades!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="es">¿Windows te mostró una advertencia al instalar? La página de <a href="/es/install-help/">ayuda de instalación</a> explica qué hacer.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="es">Todas las guías están en el menú Guías, arriba.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="es">¿Quieres tranquilidad? El botón ✕ que está a mi lado me oculta.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="es">Puedes arrastrarme a cualquier parte de la pantalla. Los botones a mi lado cambian mi tamaño.</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Ruta de navegación">
+            <p class="g-crumbs"><a href="/es/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="es">Guía de solución de problemas</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="es">Guía <span>/</span> Solución de problemas <span>/</span> PC, Steam Deck y Android</span></p>
+          <h1 id="g-title"><span data-lang="es">Corrige errores en juegos traducidos: cierres, mojibake y recuadros<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="es">¿Tu juego traducido se cierra al abrir, convierte el japonés en símbolos rotos, dibuja recuadros <code>□□□</code> o vuelve atrás tras una actualización de Steam? Identifica tu síntoma abajo para ver soluciones paso a paso en <strong>Ren'Py</strong>, <strong>RPG Maker</strong>, <strong>WOLF RPG</strong>, <strong>KiriKiri</strong>, <strong>GameMaker</strong>, <strong>Unity</strong> y <strong>Android</strong> con <strong>Lexi Game Translator™</strong>.</p>
+          <nav class="g-toc" aria-label="En esta página">
+            <a href="#quick-answer"><span data-lang="es">Diagnóstico rápido</span></a>
+            <a href="#crash"><span data-lang="es">Cierre / línea dañada</span></a>
+            <a href="#mojibake"><span data-lang="es">Mojibake / Shift-JIS</span></a>
+            <a href="#boxes"><span data-lang="es">Recuadros □□□</span></a>
+            <a href="#update-revert"><span data-lang="es">Actualización revertida</span></a>
+            <a href="#faq"><span data-lang="es">Preguntas frecuentes</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="es">DIAGNÓSTICO RÁPIDO &middot; SÍNTOMA &rarr; SOLUCIÓN INMEDIATA</span></p>
+              <h2 id="quick-answer-h"><span data-lang="es">Elige tu error exacto y ve directo a la solución<em>.</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="es">18 motores &middot; Windows, Linux (Beta) y Android</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="es">¿No sabes qué motor usa tu juego? Compruébalo primero con el <a href="/es/engine-finder/">Buscador de motores</a> gratuito y sigue la tarjeta o la tabla de diagnóstico.</p>
+
+          <div class="g-engine-grid" style="margin-top:22px;">
+            <div class="g-mini-engine">
+              <h3><a href="#crash"><span data-lang="es">El juego no abre / se cierra</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="es">Marcadores rotos (<code>[player]</code>, <code>{i}</code>, <code>\V[1]</code>), comillas, sangría o sintaxis JSON. Corrige desde <strong>Calidad y edición</strong> o con <strong>restauración SHA-256</strong> en un clic.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="#mojibake"><span data-lang="es">Texto Shift-JIS corrupto / Mojibake</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="es">Símbolos rotos como <code>æ–‡å——</code> o <code>????</code> por desajuste <strong>Shift-JIS frente a UTF-8 / UTF-16LE</strong> en RPG Maker XP/VX Ace, WOLF RPG, KiriKiri y GameMaker.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="#boxes"><span data-lang="es">Recuadros □□□</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="es">Glifos ausentes de turco, cirílico, CJK o árabe en Ren'Py, RPG Maker MV/MZ, GameMaker, KiriKiri, APK de Android o Unity TextMeshPro.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="#update-revert"><span data-lang="es">Steam revirtió el texto</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="es">La actualización reemplazó los archivos parcheados. Reaplica líneas sin cambios desde la <strong>Memoria de traducción (TM)</strong> por <strong>0 créditos</strong> y traduce solo las nuevas.</p>
+            </div>
+          </div>
+
+          <p class="cmp-table-hint" style="margin-top:22px;"><span data-lang="es">Desplázate horizontalmente en pantallas pequeñas para ver todas las columnas.</span></p>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table" style="min-width:640px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="es">Síntoma</span></th>
+                  <th scope="col"><span data-lang="es">Causa raíz</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="es">Solución más rápida</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><a href="#crash"><span data-lang="es">Cierre o traceback al iniciar</span></a></th>
+                  <td><span data-lang="es">Código/marcador alterado (<code>[player]</code>, <code>{i}</code>, <code>\V[1]</code>), sangría o JSON roto</span></td>
+                  <td class="is-lexi"><span data-lang="es">Revisa <strong>Calidad y edición</strong> &rarr; <strong>Volver a traducir problemas</strong> o restaura la copia SHA-256</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="#mojibake"><span data-lang="es">Símbolos rotos / <code>????</code></span></a></th>
+                  <td><span data-lang="es">Desajuste Shift-JIS (<code>cp932</code>) frente a UTF-8 / UTF-16LE o BOM no deseado</span></td>
+                  <td class="is-lexi"><span data-lang="es">Detección automática de codificación, KiriKiri a UTF-16LE BOM y GameMaker UTF-8 sin BOM</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="#boxes"><span data-lang="es">Recuadros <code>□□□</code></span></a></th>
+                  <td><span data-lang="es">La fuente del juego no tiene glifos turcos, cirílicos, CJK ni árabes</span></td>
+                  <td class="is-lexi"><span data-lang="es">Parche de fuente automático / fuente de reserva / Simplificación inteligente o <a href="/es/unity-tmp-font-guide/">Guía de fuentes TMP en Unity</a></span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="#update-revert"><span data-lang="es">Volvió al idioma original</span></a></th>
+                  <td><span data-lang="es">Una actualización de Steam o itch.io sobrescribió los archivos parcheados</span></td>
+                  <td class="is-lexi"><span data-lang="es">Vuelve a ejecutar <strong>Traducir</strong> (la TM reutiliza líneas por <code>0</code> créditos) o <strong>Migrador entre actualizaciones</strong> de Pro</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="dl-linux__btns" style="margin-top:22px;">
+            <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe">
+              <span data-lang="es">Descargar instalador de Windows (~141 MiB)</span>
+              <span aria-hidden="true">&darr;</span>
+            </a>
+            <a class="btn" href="/es/download/#android">
+              <span data-lang="es">APK de Android (~51 MiB)</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/es/engine-finder/">
+              <span data-lang="es">Abrir Buscador de motores</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="dl-linux__meta" data-lang="es">Lexi Basic es gratis para siempre &middot; Instalador Windows directo en Cloudflare R2 (<code>~141 MiB</code>) &middot; Linux / Steam Deck (Beta) y APK de Android en <a href="/es/download/">el centro de descargas &rarr;</a></p>
+        </section>
+
+        <!-- FIX 1: Crash / Won't Start -->
+        <section class="g-block" id="crash" aria-labelledby="crash-h">
+          <h2 id="crash-h"><span data-lang="es">Solución 1 &mdash; El juego traducido no abre o se cierra</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">Cuando un juego funciona antes del parcheo y se cierra o lanza un error de script justo después de traducirlo, casi siempre hay una sola línea dañada. Los modelos pueden traducir nombres de variables, eliminar una llave de cierre, romper comillas o alterar espacios.</p>
+          </div>
+
+          <h3 class="g-subhead"><span data-lang="es">Causas habituales de cierre (ejemplos ilustrativos &mdash; no copiar)</span></h3>
+          <pre class="g-code" data-no-copy><code># Ren'Py: broken placeholder, tag, quote, or indentation
+<span class="t">BAD:</span>   "Merhaba [oyuncu], {i}dikkatli" ol!
+<span class="t">GOOD:</span>  "Merhaba [player], {i}dikkatli{/i} ol!"
+
+# RPG Maker MV/MZ: broken control code or unescaped JSON quote
+<span class="t">BAD:</span>   "Altın: \v[1] - "Hadi" gidelim!"
+<span class="t">GOOD:</span>  "Altın: \V[1] - \"Hadi\" gidelim!\n"</code></pre>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="es">Aísla la línea errónea exacta con Comprobación de calidad (QA)</span></h3>
+              <p data-lang="es">Abre <strong>Calidad y edición</strong> en Lexi Game Translator™. El validador QA automático revisa cada línea en busca de marcadores perdidos o alterados (<code>[player]</code>, <code>{i}</code>, <code>\n</code>, <code>\V[1]</code>, <code>\C[2]</code>), comillas sin pareja, etiquetas sin cerrar, sangría incorrecta en Ren'Py y errores de sintaxis JSON en RPG Maker &mdash; señalando archivo y número de línea exactos.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Corrige solo las líneas marcadas con Volver a traducir problemas</span></h3>
+              <p data-lang="es">Haz clic en <strong>Volver a traducir problemas</strong> para repetir solo las filas marcadas con protección de marcadores activa, o edita el texto dentro del editor integrado (o por exportación/importación <strong>CSV</strong> en Excel o LibreOffice). Fíjate en la diferencia entre <code>\v[1]</code> (código en minúscula no válido en algunos scripts) y el original <code>\V[1]</code>, y escapa siempre las comillas internas como <code>\"</code> en cadenas JSON sin procesar.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Revierte sin riesgos con restauración SHA-256 en un clic</span></h3>
+              <p data-lang="es">Antes de tocar la carpeta del juego, Lexi guarda una copia de seguridad original sin modificar verificada con hashes <strong>SHA-256</strong>. Si el juego sigue sin abrir, ve a <strong>Copias de seguridad y memoria &rarr; Restaurar última copia</strong> para recuperar cada archivo byte a byte. Comprueba que el juego limpio abre y reaplica la traducción corregida.</p>
+            </li>
+          </ol>
+
+          <aside class="g-note">
+            <h2><span data-lang="es">Comprobaciones rápidas de inicio en Ren'Py y RPG Maker</span></h2>
+            <p data-lang="es"><strong>Ren'Py:</strong> revisa <code>traceback.txt</code> en la carpeta raíz del juego &mdash; muestra el archivo <code>game/tl/&lt;lang&gt;/</code> y la línea exactos. Busca dos puntos ausentes, sangrías de 4 espacios desplazadas o caracteres <code>"</code> sueltos dentro de diálogos.</p>
+            <p data-lang="es"><strong>RPG Maker MV/MZ:</strong> pulsa <code>F8</code> o <code>F12</code> en la ventana del juego (con consola de pruebas activa) para ver el archivo JSON exacto en <code>www/data/</code> o <code>data/</code> que falló al analizarse. Consulta la <a href="/es/renpy-translation-guide/">guía de Ren'Py</a> y la <a href="/es/rpg-maker-translation-guide/">guía de RPG Maker</a> para cada estructura.</p>
+          </aside>
+        </section>
+
+        <!-- FIX 2: Mojibake / Shift-JIS -->
+        <section class="g-block" id="mojibake" aria-labelledby="mojibake-h">
+          <h2 id="mojibake-h"><span data-lang="es">Solución 2 &mdash; Texto corrupto y mojibake Shift-JIS</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">El texto corrupto como <code>æ–‡å——</code>, <code>Ã¶</code>, <code>ï¿½</code> o filas de <code>????</code> se llama <strong>mojibake</strong>. Aparece cuando un archivo codificado en <strong>Shift-JIS (<code>cp932</code>)</strong> o <strong>Windows-1251</strong> se abre o guarda como <strong>UTF-8</strong> (o viceversa), o cuando un editor añade un <strong>BOM</strong> UTF-8 en un archivo que el motor espera sin él.</p>
+          </div>
+
+          <h3 class="g-subhead"><span data-lang="es">Ejemplo: bytes Shift-JIS mal leídos como Latin-1 / UTF-8 (no copiar)</span></h3>
+          <pre class="g-code" data-no-copy><code><span class="t">MOJIBAKE:</span>  æ—¥æœ¬èªž / Ã‡eviri baÅŸarÄ±sÄ±z / ????
+<span class="t">EXPECTED:</span>  日本語 / Çeviri başarılı</code></pre>
+
+          <p class="cmp-table-hint"><span data-lang="es">Desplázate horizontalmente en pantallas pequeñas para ver cada regla por motor.</span></p>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table" style="min-width:660px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="es">Motor y formato</span></th>
+                  <th scope="col"><span data-lang="es">Por qué ocurre el mojibake</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="es">Cómo lo evita y corrige Lexi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">RPG Maker XP / VX / VX Ace (<code>.rgssad</code> / <code>.rgss2a</code> / <code>.rgss3a</code>)</span></a></th>
+                  <td><span data-lang="es">Las cadenas heredadas de Ruby Marshal y scripts de archivo japoneses mezclan Shift-JIS o páginas de códigos de Windows con texto no ASCII</span></td>
+                  <td class="is-lexi"><span data-lang="es">Lee de forma segura archivos <code>.rgss*</code> compatibles y datos binarios de Ruby, manteniendo compatibilidad de codificación con copia SHA-256</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="/es/wolf-rpg-translation-guide/"><span data-lang="es">WOLF RPG Editor (<code>Data.wolf</code> / <code>Data/</code>)</span></a></th>
+                  <td><span data-lang="es">WOLF RPG Editor 2 espera Shift-JIS (<code>cp932</code>), que no puede guardar letras turcas <em>ğ / ş / ı</em> ni letras latinas acentuadas</span></td>
+                  <td class="is-lexi"><span data-lang="es">Detecta Shift-JIS frente a UTF-8 automáticamente; sugiere <strong>Simplificación inteligente</strong> en Editor 2 o escribe UTF-8 compatible con Editor 3 cuando hace falta</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="/es/kirikiri-translation-guide/"><span data-lang="es">KiriKiri / KAG (<code>.ks</code> / <code>.tjs</code>)</span></a></th>
+                  <td><span data-lang="es">Los scripts antiguos <code>.ks</code> en Shift-JIS corrompen acentos turcos, cirílicos y europeos si se guardan de nuevo a ciegas</span></td>
+                  <td class="is-lexi"><span data-lang="es">Actualiza automáticamente los archivos <code>.ks</code> escritos a <strong>UTF-16LE con BOM</strong> (el formato Unicode nativo de KiriKiri) manteniendo los saltos de línea originales</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="/es/gamemaker-translation-guide/"><span data-lang="es">GameMaker (<code>data.win</code> / JSON, INI, CSV)</span></a></th>
+                  <td><span data-lang="es">Las ediciones manuales guardadas con BOM UTF-8 rompen analizadores o corrompen la primera clave; las codificaciones ANSI estrictas alteran letras extendidas</span></td>
+                  <td class="is-lexi"><span data-lang="es">Añade cadenas UTF-8 limpiamente a <code>STRG</code> y guarda archivos de idioma externos de forma atómica como <strong>UTF-8 sin BOM</strong></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="es">Nota sobre ediciones manuales y archivos QSP Windows-1251</span></h2>
+            <p data-lang="es">Al editar archivos CSV o JSON exportados en editores externos, elige siempre <strong>UTF-8 (sin BOM)</strong> salvo que el motor pida explícitamente UTF-16LE BOM (como KiriKiri). En juegos rusos <a href="/es/qsp-translation-guide/">QSP</a>, Lexi convierte automáticamente archivos <strong>Windows-1251</strong> a <strong>UTF-16 QSP</strong> para conservar tanto cirílico como caracteres latinos sin mojibake.</p>
+          </aside>
+        </section>
+
+        <!-- FIX 3: Square Boxes -->
+        <section class="g-block" id="boxes" aria-labelledby="boxes-h">
+          <h2 id="boxes-h"><span data-lang="es">Solución 3 &mdash; Recuadros (□□□) y glifos ausentes</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">Si ves rectángulos vacíos (<code>□□□</code>, llamados <em>tofu</em>) o faltan letras turcas (<code>ğ ş ı İ ö ü ç</code>), cirílicas, CJK o árabes, tu archivo de traducción suele ser válido &mdash; la <strong>fuente</strong> original del juego simplemente no contiene esos glifos. Corrígelo según tu motor:</p>
+          </div>
+
+          <div class="g-engine-grid" style="margin-top:20px;">
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Ren'Py (<code>gui.rpy</code> / reemplazo de fuente)</span></h3>
+              <p data-lang="es">Lexi incluye una <strong>fuente de reserva integrada (con RTL)</strong> vinculada dentro de tu carpeta <code>game/tl/&lt;lang&gt;/</code>, dejando intacto el juego original. Para reemplazos manuales, apunta <code>gui.text_font</code>, <code>gui.name_text_font</code> y <code>gui.interface_text_font</code> a una fuente Unicode completa <code>.ttf</code>/<code>.otf</code>.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">RPG Maker MV y MZ (<code>fonts/</code> + CSS)</span></h3>
+              <p data-lang="es">MV carga fuentes mediante <code>www/fonts/gamefont.css</code>; MZ las configura en <code>fonts/</code> y <code>data/System.json</code>. El <strong>Parche de fuente automático</strong> de Lexi añade fuentes Unicode con copia SHA-256. Para texto de mapa de bits en RPG Maker 2000/2003, activa <strong>Simplificación inteligente</strong>.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">GameMaker y KiriKiri</span></h3>
+              <p data-lang="es">Las compilaciones clásicas de GameMaker incrustan un atlas <code>FONT</code> fijo (a menudo solo ASCII 32&ndash;127); Lexi avisa antes de parchear y ofrece <strong>Simplificación inteligente</strong> para idiomas latinos. En KiriKiri, revisa la fuente en <code>Config.tjs</code> junto con la conversión automática Shift-JIS &rarr; UTF-16LE.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="es">Android (Parcheador automático de fuente y RTL árabe)</span></h3>
+              <p data-lang="es">Al reempaquetar cualquiera de los 5 motores APK en el dispositivo (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, Tyrano), activa el <strong>Parcheador automático de fuente y RTL árabe</strong> en <a href="/es/android-game-translation-guide/">Herramientas</a>. Los juegos con <strong>OCR de pantalla en vivo universal</strong> usan las fuentes Unicode del sistema Android y no muestran recuadros.</p>
+            </div>
+          </div>
+
+          <h3 class="g-subhead"><span data-lang="es">Fragmento ilustrativo para reemplazar fuente en Ren'Py (<code>game/tl/&lt;lang&gt;/font_fix.rpy</code> &mdash; ajusta el nombre)</span></h3>
+          <pre class="g-code" data-no-copy><code>translate turkish python:
+    gui.text_font = "LexiFallback-Regular.ttf"
+    gui.name_text_font = "LexiFallback-Bold.ttf"
+    gui.interface_text_font = "LexiFallback-Regular.ttf"</code></pre>
+
+          <aside class="g-note">
+            <h2><span data-lang="es">¿Traduces un juego de Unity? Usa las guías específicas de Unity</span></h2>
+            <p data-lang="es">Los juegos de Unity guardan los glifos en atlas SDF de <strong>TextMeshPro (TMP)</strong> en lugar de archivos <code>.ttf</code> sueltos, así que cambiar una fuente normal no elimina los recuadros. Sigue la <strong><a href="/es/unity-tmp-font-guide/">Guía de fuentes TMP en Unity</a></strong> (Fuente del sistema, Paquete TMP automático o simplificación en IL2CPP). Si dejan de aparecer las traducciones o <code>BepInEx</code> no carga, abre nuestra <strong><a href="/es/bepinex-xunity-autotranslator-not-working/">Guía de solución de problemas de BepInEx y XUnity</a></strong> (comprobaciones Mono/IL2CPP, <code>LogOutput.log</code> y <code>WINEDLLOVERRIDES</code> en Steam Deck / Proton).</p>
+          </aside>
+        </section>
+
+        <!-- FIX 4: Steam / itch.io Update Reverted Text -->
+        <section class="g-block" id="update-revert" aria-labelledby="update-revert-h">
+          <h2 id="update-revert-h"><span data-lang="es">Solución 4 &mdash; Steam o itch.io revirtieron el juego</span></h2>
+          <div class="g-prose">
+            <p data-lang="es">Cuando un desarrollador publica un parche en Steam, itch.io o GOG &mdash; o ejecutas <em>Verificar integridad de los archivos del juego</em> &mdash; el lanzador reemplaza los archivos modificados por los originales nuevos. Eso <strong>no</strong> significa que hayas perdido tu traducción.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="es">Conserva intacta tu Memoria de traducción (TM) local</span></h3>
+              <p data-lang="es">Lexi guarda tu <strong>Memoria de traducción (TM)</strong>, tu <strong>Glosario</strong> y las copias del proyecto fuera de los archivos sobrescritos. Deja que Steam o itch.io terminen de actualizar con normalidad &mdash; no borres nunca tu carpeta de proyecto de Lexi.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Reaplica líneas traducidas por 0 créditos mediante TM</span></h3>
+              <p data-lang="es">Selecciona la carpeta actualizada del juego en Lexi Game Translator™ y pulsa <strong>Traducir</strong>. Todas las líneas sin cambios coinciden con tu <strong>TM y Glosario</strong> locales al instante por <strong>0 créditos</strong> (y sin llamadas duplicadas a la API). Solo las líneas nuevas o editadas se envían a tu motor de traducción.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="es">Usa Transferencia tras actualización (Migrador entre actualizaciones) en versiones grandes</span></h3>
+              <p data-lang="es">En actualizaciones narrativas grandes &mdash; sobre todo títulos de Ren'Py o RPG de varios capítulos &mdash; usa la <strong>Transferencia tras actualización (Migrador entre actualizaciones)</strong> de Lexi Pro para migrar las traducciones existentes, reaplica tu parche de fuente si fue sobrescrito y haz una prueba rápida de arranque. Lee nuestra <a href="/es/ai-game-translation-glossary-guide/">Guía de traducción con IA y glosario</a> para mantener los nombres idénticos entre actualizaciones.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 6-ITEM FAQ (exact 1:1 literal parity with EN & TR FAQPage JSON-LD) -->
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="es">Preguntas frecuentes</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="es">¿Por qué se cierra mi juego traducido justo después de abrirlo?</span></summary>
+              <p data-lang="es">La causa más común es un marcador, código de control, comilla o nivel de sangría modificado — por ejemplo <code>[player]</code>, <code>{i}</code>, <code>\n</code>, <code>\V[1]</code>, comillas rotas en Ren'Py o sintaxis JSON no válida en RPG Maker. Abre <strong>Calidad y edición</strong> en Lexi Game Translator™ para aislar la línea marcada exacta, ejecuta <strong>Volver a traducir problemas</strong> (o corrígela manualmente) o restaura la copia original verificada con SHA-256 en un clic.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Por qué las letras traducidas aparecen como recuadros □□□ o sin acentos?</span></summary>
+              <p data-lang="es">Los recuadros (tofu) indican que la codificación del texto se lee bien, pero la fuente integrada del juego no incluye glifos para turco (ğ, ş, ı), cirílico, CJK o árabe. Aplica el parche de fuente de Lexi (fuente de reserva integrada en Ren'Py, parche automático de fuente en RPG Maker MV/MZ, parcheador automático de fuente y RTL árabe en Android), activa Simplificación inteligente para fuentes de mapa de bits o sigue la <a href="/es/unity-tmp-font-guide/">Guía de fuentes TMP en Unity</a> para juegos con Unity TextMeshPro.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Cómo corrijo texto Shift-JIS corrupto o mojibake como æ–‡å—— o ???? tras traducir?</span></summary>
+              <p data-lang="es">El mojibake ocurre cuando un archivo antiguo Shift-JIS (<code>cp932</code>) o Windows-1251 se lee o guarda con la codificación equivocada, o cuando un BOM UTF-8 rompe un analizador estricto. Lexi detecta la codificación original automáticamente, actualiza scripts <code>.ks</code> de KiriKiri a UTF-16LE con BOM cuando hace falta, escribe UTF-8 compatible con WOLF RPG Editor 3 cuando Shift-JIS no admite tus letras y guarda archivos de idioma externos de GameMaker como UTF-8 sin BOM.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">Una actualización de Steam o itch.io devolvió mi juego al idioma original — ¿tengo que traducir todo de nuevo?</span></summary>
+              <p data-lang="es">No. Las actualizaciones de la tienda sobrescriben los archivos parcheados dentro de la carpeta del juego, mientras que tu Memoria de traducción (TM) y tu Glosario locales siguen guardados a salvo fuera de ella. Vuelve a ejecutar <strong>Traducir</strong> en la carpeta actualizada — las líneas sin cambios se reaplican desde la TM por 0 créditos y solo se envían las líneas nuevas o modificadas. Pro también incluye <strong>Transferencia tras actualización (Migrador entre actualizaciones)</strong> para migraciones más limpias entre versiones grandes.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Qué hago si un juego de Unity muestra recuadros □□□ o BepInEx deja de traducir?</span></summary>
+              <p data-lang="es">Los juegos de Unity tienen su propio atlas de fuentes TextMeshPro y comprobaciones de hook Mono/IL2CPP. Si faltan glifos, sigue nuestra <a href="/es/unity-tmp-font-guide/">Guía de fuentes TMP en Unity</a> (Fuente del sistema, Paquete TMP automático o simplificación en IL2CPP). Si no aparecen traducciones, abre nuestra <a href="/es/bepinex-xunity-autotranslator-not-working/">Guía de solución de problemas de BepInEx y XUnity</a> para revisar <code>LogOutput.log</code>, la arquitectura en ejecución y los ajustes <code>WINEDLLOVERRIDES</code> en Steam Deck / Proton.</p>
+            </details>
+            <details>
+              <summary><span data-lang="es">¿Puedo deshacer un parche de traducción roto y volver a los archivos originales del juego?</span></summary>
+              <p data-lang="es">Sí. Antes de escribir cambios, Lexi Game Translator™ guarda una copia de seguridad verificada con SHA-256 de los archivos originales. Abre <strong>Copias de seguridad y memoria &rarr; Restaurar última copia</strong> para revertir limpiamente en un clic y vuelve a ejecutar <strong>Calidad y edición</strong> antes de parchear de nuevo.</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="es">Guías y herramientas relacionadas</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/es/engine-finder/"><span data-lang="es">Buscador de motores</span></a></h3>
+              <p data-lang="es">Identifica el motor exacto del juego desde el contenido de su carpeta antes de elegir una solución o guía.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/unity-tmp-font-guide/"><span data-lang="es">Guía de fuentes TMP en Unity</span></a></h3>
+              <p data-lang="es">Corrige glifos ausentes y recuadros □□□ en juegos Unity TextMeshPro con Fuente del sistema, Paquete TMP automático o simplificación en IL2CPP.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/bepinex-xunity-autotranslator-not-working/"><span data-lang="es">Solución de problemas BepInEx y XUnity</span></a></h3>
+              <p data-lang="es">Corrige hooks de Unity que cargan en silencio, revisa <code>LogOutput.log</code> y configura sobrescrituras para Steam Deck / Proton.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/supported-engines/"><span data-lang="es">Los 18 motores compatibles</span></a></h3>
+              <p data-lang="es">Matriz completa de estructura de carpetas, parches de fuentes, mejoras de codificación y copias de seguridad en los 18 motores.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/ai-game-translation-glossary-guide/"><span data-lang="es">Guía de traducción con IA y glosario</span></a></h3>
+              <p data-lang="es">Evita cambios en nombres de personajes, protege marcadores ante la IA y compara MT gratis, Ollama y paquetes de uso en la nube.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación y sumas</span></a></h3>
+              <p data-lang="es">Resuelve avisos de instalación en Windows, permisos de AppImage en Linux o verifica huellas SHA-256 del APK de Android.</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro y paquetes de traducción en la nube">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="es">Lexi Pro y paquetes de uso en la nube</span></span>
+    <p class="guide-store-cta__h"><span data-lang="es">Traduce más rápido sin configurar ninguna API</span></p>
+    <p class="guide-store-cta__p"><span data-lang="es">Lexi Basic es gratis para siempre. Mejora a Pro de por vida ($19.99 precio de lanzamiento, normal $40, incluye +10,000 créditos de regalo) para AI Studio, OCR en vivo, Estudio de imágenes y Whisper sin conexión, o consigue paquetes de uso de traducción en la nube sin clave desde $4.99 — respaldados por nuestra <a href="/es/refund-policy/">política de reembolso de 14 días</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/es/store/#pro"><span data-lang="es">Comparar Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/es/store/#credits"><span data-lang="es">Paquetes en la nube ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/es/ai-credits-guide/"><span data-lang="es">Cómo funcionan los AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="Descargar Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="es">Repara y traduce juegos sin fallos<em>.</em></span></h2>
+            <p data-lang="es">Validación QA integrada, copias originales SHA-256, mejora automática de codificación, parches de fuente y reaplicación de TM por 0 créditos tras actualizaciones de Steam &mdash; gratis en Lexi Game Translator™ Basic.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe"><span data-lang="es">Instalador de Windows (~141 MiB)</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/es/download/#android"><span data-lang="es">APK de Android (~51 MiB)</span></a>
+              <a class="btn" href="/es/download/"><span data-lang="es">Todas las descargas</span></a>
+              <a class="btn" href="/es/store/"><span data-lang="es">Precios</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/es/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+    <li><a href="/es/download/"><span data-lang="es">Descargar</span></a></li>
+    <li><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+    <li><a href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a></li>
+    <li><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a></li>
+    <li><a href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a></li>
+    <li><a href="/es/unreal-engine-translation-guide/"><span data-lang="es">Guía de Unreal Engine</span></a></li>
+    <li><a href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a></li>
+    <li><a href="/es/godot-translation-guide/"><span data-lang="es">Guía de Godot</span></a></li>
+    <li><a href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a></li>
+    <li><a href="/es/tyrano-translation-guide/"><span data-lang="es">Guía de TyranoBuilder</span></a></li>
+    <li><a href="/es/supported-engines/"><span data-lang="es">Motores compatibles</span></a></li>
+    <li><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">OCR en vivo y Estudio de imágenes</span></a></li>
+    <li><a href="/es/ai-ollama-setup-guide/"><span data-lang="es">Guía de AI y Ollama</span></a></li>
+    <li><a href="/es/save-editor-guide/"><span data-lang="es">Guía del Editor de partidas</span></a></li>
+    <li><a href="/es/joiplay-android-translation-guide/"><span data-lang="es">Guía de JoiPlay Android</span></a></li>
+    <li><a href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck / Linux</span></a></li>
+    <li><a href="/es/rpg-maker-playtest-helper-guide/"><span data-lang="es">Asistente F10 de RPG Maker</span></a></li>
+    <li><a href="/es/store/"><span data-lang="es">Precios</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="es">Términos del servicio</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="es">Política de privacidad</span></a></li>
+    <li><a href="/es/refund-policy/"><span data-lang="es">Política de reembolsos</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="es">Cerrar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="es" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscador de motores de juego — Herramienta gratis</title>
+<meta name="description" content="Identifica el motor de tu juego en el navegador sin subidas: suelta una carpeta o lista para ver guías de parcheo, APK de Android u OCR en vivo.">
+<link rel="canonical" href="https://lexiapps.dev/es/engine-finder/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/engine-finder/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/engine-finder/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/engine-finder/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/engine-finder/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/engine-finder/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/engine-finder/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/engine-finder/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/engine-finder/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/engine-finder/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/engine-finder/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Buscador de motores de juego — Herramienta gratis">
+<meta property="og:description" content="Identifica el motor de tu juego en el navegador sin subidas: suelta una carpeta o lista para ver guías de parcheo, APK de Android u OCR en vivo.">
+<meta property="og:url" content="https://lexiapps.dev/es/engine-finder/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Buscador de motores de Lexi Game Translator y resumen de soporte multiplataforma">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Buscador de motores de juego — Herramienta gratis">
+<meta name="twitter:description" content="Identifica el motor de tu juego en el navegador sin subidas: suelta una carpeta o lista para ver guías de parcheo, APK de Android u OCR en vivo.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="es">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Buscador de motor de juego y método de traducción",
+      "description": "Identificador gratuito de motores de juego en el navegador sin subidas. Comprueba una carpeta de juego, una lista pegada de archivos o tarjetas visuales para saber si usar parcheo de archivos sin conexión, puente BepInEx/UE4SS, reempaquetado de APK de Android de 5 motores u OCR de pantalla en vivo.",
+      "inLanguage": "es",
+      "url": "https://lexiapps.dev/es/engine-finder/",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+      "browserRequirements": "Requires JavaScript. Runs 100% locally in your browser with zero file uploads.",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/es/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/es/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Buscador de motores",
+          "item": "https://lexiapps.dev/es/engine-finder/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Esta herramienta sube los archivos de mi juego o analiza su contenido?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Cero bytes salen de tu dispositivo. El buscador solo revisa nombres de archivo y rutas relativas localmente en tu navegador y nunca lee el contenido de los archivos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo puedo saber qué motor usa un juego en Windows, Linux o Android?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Suelta la carpeta del juego en el Modo A, pega algunos nombres de archivo en el Modo B o toca una tarjeta visual del motor en el Modo C en el móvil. Elige tu plataforma para ver las opciones de descarga de Windows, Linux / Steam Deck (Beta) o APK de Android."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué motores de juego funcionan sin conexión en Android sin PC?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "El APK nativo de Android reempaqueta 5 motores basados en scripts en el dispositivo para jugar sin conexión: Ren'Py, RPG Maker MV, RPG Maker MZ, HTML/Twine y TyranoScript/TyranoBuilder. Otros motores y títulos en línea usan OCR de pantalla en vivo universal con Google ML Kit Text Recognition v2 en el dispositivo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué debo hacer si un juego está cifrado o tiene anticheat?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Game Translator™ nunca rompe el cifrado ni parchea juegos con anticheat en línea como EasyAntiCheat o BattlEye. Usa OCR de pantalla en vivo de solo lectura en Windows o Android, o el Piloto automático UE4SS para juegos de Unreal para un jugador sin anticheat."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Puedo compartir un resultado de motor detectado en Discord o Reddit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Haz clic en Copiar enlace de resultado compartible en cualquier tarjeta para copiar un enlace con ?e=(motor). Al abrir ese enlace se cargan de inmediato la misma guía del motor, los chips de plataforma y las notas de solución de problemas."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/engine-finder/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="es">Saltar al contenido</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/es/" aria-label="Lexi Apps, inicio" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Principal">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="es">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/es/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="es">Traduce juegos en Windows, Linux y Android</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/es/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="es">Habla en lugar de escribir, en cualquier app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="es">Guías</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a is-on" href="/es/engine-finder/" aria-current="page"><span data-lang="es">Buscador de motores</span></a>
+              <a class="dd__item gcard__a" href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a>
+              <a class="dd__item gcard__a" href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck y Linux</span></a>
+              <a class="dd__item gcard__a" href="/es/android-game-translation-guide/"><span data-lang="es">Guía de Android</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#game-translator"><span data-lang="es">Las 32 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/es/windows-voice-typing-guide/"><span data-lang="es">Escritura por voz en Windows</span></a>
+              <a class="dd__item gcard__a" href="/es/translate-anywhere-windows-guide/"><span data-lang="es">Traducir en cualquier lugar (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/es/voice-dictation-comparison/"><span data-lang="es">Comparativa de dictado por voz</span></a>
+              <span class="gcard__sub"><span data-lang="es">Ayuda</span></span>
+              <a class="dd__item gcard__a" href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a>
+              <a class="dd__item gcard__a" href="/es/videos/"><span data-lang="es">Videotutoriales</span></a>
+              <a class="dd__item gcard__all" href="/es/guides/#dictate"><span data-lang="es">Las 3 guías</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/es/store/"><span data-lang="es">Precios</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="es">Comunidad</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="es">Comunidad</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="es">Color de acento</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Idioma"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">ES</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/engine-finder/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/engine-finder/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/es/engine-finder/" hreflang="es" lang="es" data-set-lang="es" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/engine-finder/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/engine-finder/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/engine-finder/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/engine-finder/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/engine-finder/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/engine-finder/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="Buscar">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="es">Buscar</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/es/download/"><span data-lang="es">Descargar</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="es">Menú</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="es">Lexi, la mascota del sitio</span></span>
+    <span data-msg="kose-close"><span data-lang="es">Ocultar a Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="es">Mostrar a Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="es">Controles de Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="es">Hacer a Lexi más pequeña</span></span>
+    <span data-msg="kose-bigger"><span data-lang="es">Hacer a Lexi más grande</span></span>
+    <span data-msg="kose-reset"><span data-lang="es">Devolver a Lexi a su rincón</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="es">Activar la voz de Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="es">Silenciar la voz de Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="es">Volumen de la voz de Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="es">Haz clic para ver un consejo. Arrástrala o usa las flechas del teclado para moverla.</span></span>
+    <span data-msg="kose-dl"><span data-lang="es">¡Tu descarga ha comenzado!</span></span>
+    <span data-msg="kose-lost"><span data-lang="es">¡Esta página parece haberse perdido! Volvamos a la <a href="/es/">página de inicio</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="es">¡Hola! Soy Lexi. ¿Quieres jugar cualquier juego de PC en tu idioma?</span></span>
+    <span data-msg="kose-hi"><span data-lang="es">¡Hola! Soy Lexi. Haz clic en mí para ver un consejo.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="es">Lexi Game Translator Basic es gratis para siempre y no necesita cuenta.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="es">¡Síguenos para ver nuevos videos y novedades!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="es">¿Windows te mostró una advertencia al instalar? La página de <a href="/es/install-help/">ayuda de instalación</a> explica qué hacer.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="es">Todas las guías están en el menú Guías, arriba.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="es">¿Quieres tranquilidad? El botón ✕ que está a mi lado me oculta.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="es">Puedes arrastrarme a cualquier parte de la pantalla. Los botones a mi lado cambian mi tamaño.</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <section class="sec" aria-labelledby="ef-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Ruta de navegación">
+            <p class="g-crumbs"><a href="/es/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="es">Buscador de motores</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="es">Herramienta gratis <span>/</span> 18 motores y APK de Android</span></p>
+          <h1 id="ef-title"><span data-lang="es">Buscador de motor de juego y método de traducción<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="es">Identifica el motor de tu juego y consulta el método exacto de traducción para <strong>Windows</strong>, <strong>Linux / Steam Deck (Beta)</strong> o <strong>APK de Android</strong> — parcheo sin conexión, puente en ejecución, reempaquetado de APK de 5 motores u OCR de pantalla en vivo.</p>
+          <p class="ef-privacy" role="note">
+            <span class="ef-privacy__dot" aria-hidden="true"></span>
+            <span data-lang="es">100% local en tu navegador — 0 bytes subidos. Solo se revisan los nombres de archivo.</span>
+          </p>
+        </header>
+
+        <div class="ef-shell">
+          <section class="ef-panel" aria-label="Detector de motores de juego">
+            <div class="ef-bar">
+              <div>
+                <span class="ef-bar__label"><span data-lang="es">Tu plataforma</span></span>
+                <div class="ef-platforms" role="group" aria-label="Selecciona tu plataforma">
+                  <button type="button" class="ef-pill" data-ef-platform="windows" aria-pressed="true"><span lang="en">Windows</span></button>
+                  <button type="button" class="ef-pill" data-ef-platform="linux" aria-pressed="false"><span lang="en">Linux / Steam Deck (Beta)</span></button>
+                  <button type="button" class="ef-pill" data-ef-platform="android" aria-pressed="false"><span lang="en">Android</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ef-tabs" role="tablist" aria-label="Modo de detección">
+              <button type="button" class="ef-tab" role="tab" id="tab-drop" aria-controls="pane-drop" aria-selected="true" data-ef-tab="drop"><span data-lang="es">A · Soltar / elegir carpeta</span></button>
+              <button type="button" class="ef-tab" role="tab" id="tab-paste" aria-controls="pane-paste" aria-selected="false" tabindex="-1" data-ef-tab="paste"><span data-lang="es">B · Pegar nombres de archivo</span></button>
+              <button type="button" class="ef-tab" role="tab" id="tab-pick" aria-controls="pane-pick" aria-selected="false" tabindex="-1" data-ef-tab="pick"><span data-lang="es">C · Selector visual en 2 clics</span></button>
+            </div>
+
+            <div class="ef-pane" id="pane-drop" role="tabpanel" aria-labelledby="tab-drop" data-ef-pane="drop">
+              <div class="ef-drop" id="ef-drop">
+                <p class="ef-drop__title"><span data-lang="es">Suelta aquí la carpeta de un juego</span></p>
+                <p class="ef-drop__sub"><span data-lang="es">Solo leemos nombres de archivo y rutas relativas para detectar 18 motores, APK de Android y marcadores de anticheat. El contenido de los archivos nunca se abre.</span></p>
+                <div class="ef-drop__actions">
+                  <button type="button" class="btn btn--solid" id="ef-pick-btn"><span data-lang="es">Elegir carpeta del juego</span></button>
+                  <button type="button" class="btn" id="ef-pick-files-btn"><span data-lang="es">Elegir archivos / APK</span></button>
+                </div>
+                <input class="ef-file-input" type="file" id="ef-folder-input" webkitdirectory multiple aria-label="Elegir carpeta del juego">
+                <input class="ef-file-input" type="file" id="ef-files-input" multiple aria-label="Elegir archivos del juego o APK">
+                <p class="ef-drop__hint"><span data-lang="es">Consejo: en navegadores móviles, usa el Modo C o Elegir archivos / APK.</span></p>
+              </div>
+            </div>
+
+            <div class="ef-pane" id="pane-paste" role="tabpanel" aria-labelledby="tab-paste" data-ef-pane="paste" hidden>
+              <label class="ef-label" for="ef-paste"><span data-lang="es">Pega uno o más nombres de archivo, rutas o extensiones</span></label>
+              <textarea class="ef-textarea" id="ef-paste" spellcheck="false" autocomplete="off" placeholder="game/archive.rpa www/data/Map001.json GameAssembly.dll"></textarea>
+              <div class="ef-paste-actions">
+                <button type="button" class="btn btn--solid" id="ef-detect-btn"><span data-lang="es">Detectar motor</span></button>
+                <button type="button" class="btn" id="ef-clear-btn"><span data-lang="es">Limpiar</span></button>
+              </div>
+              <div class="ef-examples" role="group" aria-label="Firmas de ejemplo rápidas">
+                <span class="ef-examples__lbl"><span data-lang="es">Ejemplos:</span></span>
+                <button type="button" class="ef-chip" data-ef-example="game/archive.rpa"><code>game/archive.rpa</code></button>
+                <button type="button" class="ef-chip" data-ef-example="www/data/Map001.json"><code>www/data/Map001.json</code></button>
+                <button type="button" class="ef-chip" data-ef-example="GameAssembly.dll"><code>GameAssembly.dll</code></button>
+                <button type="button" class="ef-chip" data-ef-example="Content/Paks/*.pak"><code>Content/Paks/*.pak</code></button>
+                <button type="button" class="ef-chip" data-ef-example="Data.wolf"><code>Data.wolf</code></button>
+                <button type="button" class="ef-chip" data-ef-example="MyGame.apk"><code>MyGame.apk</code></button>
+              </div>
+            </div>
+
+            <div class="ef-pane" id="pane-pick" role="tabpanel" aria-labelledby="tab-pick" data-ef-pane="pick" hidden>
+              <div class="ef-grid">
+                <button type="button" class="ef-card" data-ef-engine="renpy" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Ren'Py</span>
+                  <span class="ef-card__sig"><code>game/ · .rpa · .rpyc</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="rpgm-mv-mz" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">RPG Maker MV / MZ</span>
+                  <span class="ef-card__sig"><code>www/data/ · System.json</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="rpgm-classic" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">RPG Maker VX Ace / XP / 2000 / 2003</span>
+                  <span class="ef-card__sig"><code>.rgss3a · .rvdata2 · .ldb</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="unity-mono" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Unity Mono</span>
+                  <span class="ef-card__sig"><code>Assembly-CSharp.dll</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="unity-il2cpp" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Unity IL2CPP</span>
+                  <span class="ef-card__sig"><code>GameAssembly.dll</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="unreal" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Unreal Engine 4 / 5</span>
+                  <span class="ef-card__sig"><code>Content/Paks/*.pak · .utoc</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="godot" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Godot 3 / 4</span>
+                  <span class="ef-card__sig"><code>.pck · project.godot</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="wolf-rpg" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">WOLF RPG</span>
+                  <span class="ef-card__sig"><code>Data.wolf · BasicData</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="kirikiri" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">KiriKiri</span>
+                  <span class="ef-card__sig"><code>.xp3 · startup.tjs</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="tyrano" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">TyranoBuilder</span>
+                  <span class="ef-card__sig"><code>tyrano/ · data/scenario</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="twine-html" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Twine / HTML</span>
+                  <span class="ef-card__sig"><code>.html · SugarCube</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="gamemaker" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">GameMaker</span>
+                  <span class="ef-card__sig"><code>data.win · game.unx</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="qsp" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">QSP</span>
+                  <span class="ef-card__sig"><code>.qsp · .gam · .qsps</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="srpg-studio" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">SRPG Studio</span>
+                  <span class="ef-card__sig"><code>data.dts · project.dat</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="android-apk" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Android APK</span>
+                  <span class="ef-card__sig"><code>.apk · .xapk</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="encrypted-online" aria-pressed="false">
+                  <span class="ef-card__name"><span data-lang="es">Juego cifrado / en línea</span></span>
+                  <span class="ef-card__sig"><code>EasyAntiCheat · BattlEye</code></span>
+                </button>
+              </div>
+            </div>
+
+            <p class="ef-status" id="ef-status" aria-live="polite"></p>
+          </section>
+
+          <section class="ef-result" id="ef-result" aria-live="polite" hidden></section>
+        </div>
+
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="es">FAQ <span>/</span> Buscador de motores</span></p>
+              <h2 id="faq-title"><span data-lang="es">Respuestas breves<em>.</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="es">¿Esta herramienta sube los archivos de mi juego o analiza su contenido?</span></summary>
+                <p data-lang="es">No. Cero bytes salen de tu dispositivo. El buscador solo revisa nombres de archivo y rutas relativas localmente en tu navegador y nunca lee el contenido de los archivos.</p>
+              </details>
+              <details>
+                <summary><span data-lang="es">¿Cómo puedo saber qué motor usa un juego en Windows, Linux o Android?</span></summary>
+                <p data-lang="es">Suelta la carpeta del juego en el Modo A, pega algunos nombres de archivo en el Modo B o toca una tarjeta visual del motor en el Modo C en el móvil. Elige tu plataforma para ver las opciones de descarga de Windows, Linux / Steam Deck (Beta) o APK de Android.</p>
+              </details>
+              <details>
+                <summary><span data-lang="es">¿Qué motores de juego funcionan sin conexión en Android sin PC?</span></summary>
+                <p data-lang="es">El APK nativo de Android reempaqueta 5 motores basados en scripts en el dispositivo para jugar sin conexión: Ren'Py, RPG Maker MV, RPG Maker MZ, HTML/Twine y TyranoScript/TyranoBuilder. Otros motores y títulos en línea usan OCR de pantalla en vivo universal con Google ML Kit Text Recognition v2 en el dispositivo.</p>
+              </details>
+              <details>
+                <summary><span data-lang="es">¿Qué debo hacer si un juego está cifrado o tiene anticheat?</span></summary>
+                <p data-lang="es">Lexi Game Translator™ nunca rompe el cifrado ni parchea juegos con anticheat en línea como EasyAntiCheat o BattlEye. Usa OCR de pantalla en vivo de solo lectura en Windows o Android, o el Piloto automático UE4SS para juegos de Unreal para un jugador sin anticheat.</p>
+              </details>
+              <details>
+                <summary><span data-lang="es">¿Puedo compartir un resultado de motor detectado en Discord o Reddit?</span></summary>
+                <p data-lang="es">Sí. Haz clic en Copiar enlace de resultado compartible en cualquier tarjeta para copiar un enlace con <code>?e=&lt;engine&gt;</code>. Al abrir ese enlace se cargan de inmediato la misma guía del motor, los chips de plataforma y las notas de solución de problemas.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro y paquetes de traducción en la nube">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="es">Lexi Pro y paquetes de uso en la nube</span></span>
+    <p class="guide-store-cta__h"><span data-lang="es">Traduce más rápido sin configurar ninguna API</span></p>
+    <p class="guide-store-cta__p"><span data-lang="es">Lexi Basic es gratis para siempre. Mejora a Pro de por vida ($19.99 precio de lanzamiento, normal $40, incluye +10,000 créditos de regalo) para AI Studio, OCR en vivo, Estudio de imágenes y Whisper sin conexión, o consigue paquetes de uso de traducción en la nube sin clave desde $4.99 — respaldados por nuestra <a href="/es/refund-policy/">política de reembolso de 14 días</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/es/store/#pro"><span data-lang="es">Comparar Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/es/store/#credits"><span data-lang="es">Paquetes en la nube ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/es/ai-credits-guide/"><span data-lang="es">Cómo funcionan los AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/es/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/es/"><span data-lang="es">Sitio principal</span></a></li>
+    <li><a href="/es/download/"><span data-lang="es">Descargar</span></a></li>
+    <li><a href="/es/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/es/install-help/"><span data-lang="es">Ayuda de instalación</span></a></li>
+    <li><a href="/es/supported-engines/"><span data-lang="es">Motores compatibles</span></a></li>
+    <li><a href="/es/renpy-translation-guide/"><span data-lang="es">Guía de Ren'Py</span></a></li>
+    <li><a href="/es/rpg-maker-translation-guide/"><span data-lang="es">Guía de RPG Maker</span></a></li>
+    <li><a href="/es/unity-translation-guide/"><span data-lang="es">Guía de Unity</span></a></li>
+    <li><a href="/es/unreal-engine-translation-guide/"><span data-lang="es">Guía de Unreal Engine</span></a></li>
+    <li><a href="/es/wolf-rpg-translation-guide/"><span data-lang="es">Guía de WOLF RPG</span></a></li>
+    <li><a href="/es/godot-translation-guide/"><span data-lang="es">Guía de Godot</span></a></li>
+    <li><a href="/es/kirikiri-translation-guide/"><span data-lang="es">Guía de KiriKiri</span></a></li>
+    <li><a href="/es/tyrano-translation-guide/"><span data-lang="es">Guía de TyranoBuilder</span></a></li>
+    <li><a href="/es/live-ocr-image-studio-guide/"><span data-lang="es">OCR en vivo y Estudio de imágenes</span></a></li>
+    <li><a href="/es/ai-ollama-setup-guide/"><span data-lang="es">Guía de AI y Ollama</span></a></li>
+    <li><a href="/es/steam-deck-game-translation-guide/"><span data-lang="es">Guía de Steam Deck / Linux</span></a></li>
+    <li><a href="/es/android-game-translation-guide/"><span data-lang="es">Guía de Android</span></a></li>
+    <li><a href="/es/store/"><span data-lang="es">Precios</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="es">Términos del servicio</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="es">Política de privacidad</span></a></li>
+    <li><a href="/es/refund-policy/"><span data-lang="es">Política de reembolsos</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+  <a data-dl-src="windows" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe" tabindex="-1"><span data-lang="es">Descarga Windows</span></a>
+  <a data-dl-src="linux" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest-x86_64.AppImage" tabindex="-1"><span data-lang="es">Descarga Linux</span></a>
+  <a data-dl-src="android" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest.apk" tabindex="-1"><span data-lang="es">Descarga Android</span></a>
+
+  <span data-msg="res-detected-eyebrow"><span data-lang="es">MOTOR DETECTADO</span></span>
+  <span data-msg="res-matched-prefix"><span data-lang="es">Coincidencia:</span></span>
+  <span data-msg="res-unknown-eyebrow"><span data-lang="es">SIN COINCIDENCIA DIRECTA DE MOTOR</span></span>
+  <span data-msg="res-unknown-title"><span data-lang="es">Motor desconocido — usa OCR de pantalla en vivo</span></span>
+  <span data-msg="res-unknown-sum"><span data-lang="es">No coincidió ninguna firma de los 18 motores de parcheo sin conexión. Aun así puedes jugar con OCR de pantalla en vivo de solo lectura sin modificar archivos del juego, o elegir el motor manualmente en el Modo C.</span></span>
+  <span data-msg="res-method-lbl"><span data-lang="es">Método de traducción recomendado</span></span>
+  <span data-msg="res-tips-lbl"><span data-lang="es">Solución de problemas y notas</span></span>
+
+  <span data-msg="method-patch"><span data-lang="es">Parcheo de archivos sin conexión</span></span>
+  <span data-msg="method-bridge-unity"><span data-lang="es">Puente en ejecución BepInEx / XUnity</span></span>
+  <span data-msg="method-bridge-ue"><span data-lang="es">Parche ~mods .locres o puente en ejecución UE4SS</span></span>
+  <span data-msg="method-apk"><span data-lang="es">Reempaquetado de APK de Android (5 motores)</span></span>
+  <span data-msg="method-ocr"><span data-lang="es">OCR de pantalla en vivo universal</span></span>
+
+  <span data-msg="plat-lbl-win"><span data-lang="es">Windows 10 / 11</span></span>
+  <span data-msg="plat-lbl-lin"><span data-lang="es">Linux / Steam Deck (Beta)</span></span>
+  <span data-msg="plat-lbl-and"><span data-lang="es">APK de Android (8.0+)</span></span>
+
+  <span data-msg="plat-win-patch"><span data-lang="es">Parche sin conexión completo + copia SHA-256</span></span>
+  <span data-msg="plat-lin-patch"><span data-lang="es">Parche sin conexión completo en modo local --web</span></span>
+  <span data-msg="plat-win-bridge"><span data-lang="es">Piloto automático BepInEx + Puente en vivo + OCR DXGI</span></span>
+  <span data-msg="plat-lin-bridge"><span data-lang="es">BepInEx por sustitución en Proton (solo OCR de fotograma único)</span></span>
+  <span data-msg="plat-win-ue"><span data-lang="es">~mods .locres o Piloto automático UE4SS + OCR DXGI</span></span>
+  <span data-msg="plat-lin-ue"><span data-lang="es">Parcheo ~mods .locres vía --web (OCR de fotograma único)</span></span>
+  <span data-msg="plat-win-ocr"><span data-lang="es">OCR de pantalla en vivo (DXGI) — no parchea archivos</span></span>
+  <span data-msg="plat-lin-ocr"><span data-lang="es">Solo RapidOCR de fotograma único (sin capa continua)</span></span>
+  <span data-msg="plat-and-repack"><span data-lang="es">Reempaquetado de APK sin conexión en el dispositivo (lista de 5 motores)</span></span>
+  <span data-msg="plat-and-ocr"><span data-lang="es">OCR de pantalla en vivo (ML Kit v2 en el dispositivo)</span></span>
+  <span data-msg="plat-win-apk"><span data-lang="es">Traduce la copia de PC y luego envíala por QR de JoiPlay</span></span>
+  <span data-msg="plat-lin-apk"><span data-lang="es">Exporta el parche .zip o traduce primero la copia de PC</span></span>
+  <span data-msg="plat-and-both"><span data-lang="es">Reempaquetado de APK sin conexión (5 motores) u OCR en vivo (ML Kit v2)</span></span>
+
+  <span data-msg="btn-guide-engine"><span data-lang="es">Abrir guía del motor</span></span>
+  <span data-msg="btn-guide-ocr"><span data-lang="es">Abrir guía de OCR en vivo</span></span>
+  <span data-msg="btn-guide-android"><span data-lang="es">Abrir guía de Android</span></span>
+  <span data-msg="btn-dl-windows"><span data-lang="es">Descargar Windows (.exe ~141 MiB)</span></span>
+  <span data-msg="btn-dl-linux"><span data-lang="es">Descargar AppImage para Linux (~66 MiB)</span></span>
+  <span data-msg="btn-dl-android"><span data-lang="es">Descargar APK de Android (~51 MiB)</span></span>
+  <span data-msg="btn-copy-link"><span data-lang="es">Copiar enlace de resultado compartible</span></span>
+  <span data-msg="msg-copied"><span data-lang="es">¡Enlace copiado!</span></span>
+
+  <span data-msg="lnk-live-ocr"><span data-lang="es">Guía de OCR en vivo y Estudio de imágenes</span></span>
+  <span data-msg="lnk-android-guide"><span data-lang="es">Guía de APK de Android</span></span>
+  <span data-msg="lnk-joiplay"><span data-lang="es">Guía QR Wi-Fi de JoiPlay</span></span>
+  <span data-msg="lnk-f10-helper"><span data-lang="es">Guía del asistente de prueba F10 sin conexión</span></span>
+  <span data-msg="lnk-supported"><span data-lang="es">Los 18 motores compatibles</span></span>
+  <span data-msg="lnk-unity-tmp"><span data-lang="es">Guía de fuentes Unity TMP</span></span>
+  <span data-msg="lnk-bepinex-fix"><span data-lang="es">Solución de problemas de BepInEx y XUnity</span></span>
+  <span data-msg="lnk-unreal-guide"><span data-lang="es">Guía de Unreal Engine</span></span>
+  <span data-msg="lnk-deck-guide"><span data-lang="es">Guía de Steam Deck y Linux</span></span>
+  <span data-msg="lnk-save-editor"><span data-lang="es">Guía del Editor de partidas</span></span>
+  <span data-msg="lnk-install-help"><span data-lang="es">Ayuda de instalación y SHA-256</span></span>
+  <span data-msg="lnk-credits"><span data-lang="es">Paquetes de uso de traducción en la nube</span></span>
+
+  <span data-msg="status-empty"><span data-lang="es">Añade primero al menos un nombre de archivo o ruta de carpeta.</span></span>
+  <span data-msg="status-found"><span data-lang="es">Se revisaron {n} nombre(s) de archivo localmente — 0 bytes subidos.</span></span>
+  <span data-msg="status-none"><span data-lang="es">Se revisaron {n} nombre(s) de archivo localmente — sin coincidencia de motor sin conexión.</span></span>
+  <span data-msg="status-picked"><span data-lang="es">Seleccionado desde el selector visual.</span></span>
+  <span data-msg="status-shared"><span data-lang="es">Cargado desde un enlace de resultado compartido.</span></span>
+  <span data-msg="status-shared-sig"><span data-lang="es">Enlace compartido</span></span>
+
+  <span data-msg="eng-renpy-name"><span data-lang="es">Ren'Py</span></span>
+  <span data-msg="eng-renpy-sum"><span data-lang="es">Genera una carpeta limpia game/tl/&lt;lang&gt;/ con cambio de idioma Shift+L en el juego sin modificar los scripts originales.</span></span>
+  <span data-msg="eng-renpy-tip"><span data-lang="es">Incluye fuentes de respaldo integradas (compatible con RTL). En Android puedes reempaquetar en el dispositivo o enviar una traducción de PC por Wi-Fi QR de JoiPlay.</span></span>
+
+  <span data-msg="eng-rpgmmvmz-name"><span data-lang="es">RPG Maker MV / MZ</span></span>
+  <span data-msg="eng-rpgmmvmz-sum"><span data-lang="es">Parchea archivos JSON, package.nw, EXE con ZIP adjunto o EXE único EVB con protección de códigos de control y copias SHA-256.</span></span>
+  <span data-msg="eng-rpgmmvmz-tip"><span data-lang="es">Admite parche de fuente automático, ajuste de línea y asistente de prueba F10 sin conexión (Pro). Tanto MV como MZ se reempaquetan directamente en Android para jugar sin conexión.</span></span>
+
+  <span data-msg="eng-rpgmclassic-name"><span data-lang="es">RPG Maker VX Ace / VX / XP / 2000 / 2003</span></span>
+  <span data-msg="eng-rpgmclassic-sum"><span data-lang="es">Traduce archivos .rgss3a/.rgss2a/.rgssad, carpetas Data/ y mapas clásicos .ldb/.lmt/.lmu de forma segura tras crear copias SHA-256.</span></span>
+  <span data-msg="eng-rpgmclassic-tip"><span data-lang="es">Los juegos antiguos de 2000/2003 usan páginas de códigos heredadas; activa Simplificación inteligente si faltan letras. En Android, usa OCR de pantalla en vivo.</span></span>
+
+  <span data-msg="eng-unity-mono-name"><span data-lang="es">Unity (Mono)</span></span>
+  <span data-msg="eng-unity-mono-sum"><span data-lang="es">Parchea directamente archivos .po sueltos, CSV de Unity Localization y Yarn Spinner, o instala BepInEx + XUnity.AutoTranslator con Puente en vivo.</span></span>
+  <span data-msg="eng-unity-mono-tip"><span data-lang="es">¿Ves cajas cuadradas en lugar de letras o BepInEx no carga? Consulta la guía de fuentes Unity TMP y los pasos de solución de BepInEx abajo.</span></span>
+
+  <span data-msg="eng-unity-il2cpp-name"><span data-lang="es">Unity (IL2CPP)</span></span>
+  <span data-msg="eng-unity-il2cpp-sum"><span data-lang="es">Usa el perfil IL2CPP de BepInEx + XUnity (incluido modo seguro de Unity 6), extracción previa de solo lectura desde global-metadata.dat y Puente en vivo.</span></span>
+  <span data-msg="eng-unity-il2cpp-tip"><span data-lang="es">No mezcles complementos Mono e IL2CPP. Si el texto muestra cajas cuadradas o deja de traducirse, abre la guía de fuentes Unity TMP y la guía de errores de BepInEx.</span></span>
+
+  <span data-msg="eng-unreal-name"><span data-lang="es">Unreal Engine 4 / 5</span></span>
+  <span data-msg="eng-unreal-sum"><span data-lang="es">Genera un parche ~mods/ .locres aparte desde archivos .pak abiertos o IoStore .utoc/.ucas de UE 5.0–5.6, o ejecuta el Piloto automático UE4SS en 2 pasos para tablas cerradas.</span></span>
+  <span data-msg="eng-unreal-tip"><span data-lang="es">Las compilaciones de Unreal firmadas (.sig) o cifradas con AES no se pueden leer directamente: usa UE4SS en versiones de Windows para un jugador u OCR de pantalla en vivo.</span></span>
+
+  <span data-msg="eng-godot-name"><span data-lang="es">Godot 3 / 4</span></span>
+  <span data-msg="eng-godot-sum"><span data-lang="es">Parchea archivos .po, CSV, .translation binarios, .tscn y Dialogic mediante override.cfg en Godot 4 o ediciones de .pck con copia de seguridad.</span></span>
+  <span data-msg="eng-godot-tip"><span data-lang="es">Las entradas cifradas de .pck se omiten sin romper la protección. Usa OCR de pantalla en vivo de solo lectura si los archivos cifrados devuelven cero líneas.</span></span>
+
+  <span data-msg="eng-wolf-name"><span data-lang="es">WOLF RPG Editor</span></span>
+  <span data-msg="eng-wolf-sum"><span data-lang="es">Extrae y parchea mensajes, elecciones, eventos comunes y bases de datos dentro de Data.wolf o carpetas Data/ sueltas con copias SHA-256.</span></span>
+  <span data-msg="eng-wolf-tip"><span data-lang="es">Los archivos protegidos con contraseña se omiten. Los juegos Shift-JIS pueden activar Simplificación inteligente si faltan signos diacríticos.</span></span>
+
+  <span data-msg="eng-kirikiri-name"><span data-lang="es">KiriKiri (KAG)</span></span>
+  <span data-msg="eng-kirikiri-sum"><span data-lang="es">Traduce diálogos de escenario .ks, nombres de hablantes y elecciones [link] sueltos o dentro de archivos .xp3 legibles respetando las capas patch.xp3.</span></span>
+  <span data-msg="eng-kirikiri-tip"><span data-lang="es">Los archivos .xp3 cifrados no se pueden desempaquetar directamente — cambia a OCR de pantalla en vivo en Windows o Android cuando haga falta.</span></span>
+
+  <span data-msg="eng-tyrano-name"><span data-lang="es">TyranoScript / TyranoBuilder</span></span>
+  <span data-msg="eng-tyrano-sum"><span data-lang="es">Parchea scripts de escenario .ks y archivos Electron resources/app.asar validando etiquetas como [glink] y [ptext].</span></span>
+  <span data-msg="eng-tyrano-tip"><span data-lang="es">Compatible con reempaquetado de APK sin conexión en el dispositivo en Android, además de parcheo completo de escritorio en Windows y Linux / Steam Deck (Beta).</span></span>
+
+  <span data-msg="eng-twine-name"><span data-lang="es">HTML / Twine</span></span>
+  <span data-msg="eng-twine-sum"><span data-lang="es">Traduce pasajes, enlaces y texto de interfaz de SugarCube y Harlowe dentro de archivos de historia .html con protección de macros Code Shield.</span></span>
+  <span data-msg="eng-twine-tip"><span data-lang="es">También admite reempaquetado de APK sin conexión en Android y se combina con el Editor de partidas de SugarCube integrado en escritorio.</span></span>
+
+  <span data-msg="eng-gamemaker-name"><span data-lang="es">GameMaker</span></span>
+  <span data-msg="eng-gamemaker-sum"><span data-lang="es">Parchea tablas de cadenas dentro de data.win o game.unx y archivos externos de idioma JSON/CSV/TXT/INI tras una copia SHA-256.</span></span>
+  <span data-msg="eng-gamemaker-tip"><span data-lang="es">Lexi comprueba automáticamente los glifos del atlas FONT integrado y sugiere Simplificación inteligente si una fuente carece de los caracteres de destino.</span></span>
+
+  <span data-msg="eng-qsp-name"><span data-lang="es">QSP (Quest Soft Player)</span></span>
+  <span data-msg="eng-qsp-sum"><span data-lang="es">Extrae y reempaqueta texto impreso y nombres de acciones desde archivos .qsp, .gam y .qsps sin tocar saltos ni variables.</span></span>
+  <span data-msg="eng-qsp-tip"><span data-lang="es">Los archivos antiguos Windows-1251 sin glifos de destino se actualizan automáticamente al formato QSP UTF-16.</span></span>
+
+  <span data-msg="eng-srpg-name"><span data-lang="es">SRPG Studio</span></span>
+  <span data-msg="eng-srpg-sum"><span data-lang="es">Parchea Localization/, texto de interfaz de Plugin/Script, Material y texto legible de project.dat suelto o dentro de archivos data.dts.</span></span>
+  <span data-msg="eng-srpg-tip"><span data-lang="es">Si project.dat usa cifrado personalizado y no existe carpeta Localization/, Lexi traduce el texto de interfaz de los scripts y te avisa de antemano.</span></span>
+
+  <span data-msg="eng-apk-name"><span data-lang="es">Android APK / XAPK</span></span>
+  <span data-msg="eng-apk-sum"><span data-lang="es">Instala el APK de Lexi Game Translator™ (Android 8.0+, arm64-v8a) para reempaquetar 5 motores de script sin conexión en el dispositivo, o usa OCR de pantalla en vivo en cualquier otro juego.</span></span>
+  <span data-msg="eng-apk-tip"><span data-lang="es">Aún no está en Google Play — instálalo siempre desde R2 oficial o GitHub Releases. Las actualizaciones integradas verifican firmas Ed25519 + SHA-256.</span></span>
+
+  <span data-msg="eng-online-name"><span data-lang="es">Juego cifrado o en línea / con anticheat</span></span>
+  <span data-msg="eng-online-sum"><span data-lang="es">Los juegos multijugador en línea y con anticheat (EasyAntiCheat, BattlEye, etc.) nunca se parchean de forma intencional. Usa OCR de pantalla en vivo de solo lectura.</span></span>
+  <span data-msg="eng-online-tip"><span data-lang="es">En Windows, el OCR en vivo DXGI muestra una barra fina de subtítulos. En Android, ML Kit v2 en el dispositivo lee los fotogramas localmente mediante permiso de MediaProjection.</span></span>
+</div>
+<script type="module" src="/engine-finder/page.js"></script>
+</body>
+</html>

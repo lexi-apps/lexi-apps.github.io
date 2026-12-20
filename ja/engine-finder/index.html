@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="ja" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゲームエンジン＆翻訳方式判定ツール — 無料</title>
+<meta name="description" content="アップロードなしでブラウザ上からゲームエンジンを特定：フォルダ名やファイル一覧からオフラインパッチ・Android APK・ライブ OCR ガイドを案内します。">
+<link rel="canonical" href="https://lexiapps.dev/ja/engine-finder/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/engine-finder/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/engine-finder/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/engine-finder/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/engine-finder/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/engine-finder/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/engine-finder/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/engine-finder/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/engine-finder/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/engine-finder/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/engine-finder/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="ゲームエンジン＆翻訳方式判定ツール — 無料">
+<meta property="og:description" content="アップロードなしでブラウザ上からゲームエンジンを特定：フォルダ名やファイル一覧からオフラインパッチ・Android APK・ライブ OCR ガイドを案内します。">
+<meta property="og:url" content="https://lexiapps.dev/ja/engine-finder/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator エンジン判定ツールとマルチプラットフォーム対応概要">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ゲームエンジン＆翻訳方式判定ツール — 無料">
+<meta name="twitter:description" content="アップロードなしでブラウザ上からゲームエンジンを特定：フォルダ名やファイル一覧からオフラインパッチ・Android APK・ライブ OCR ガイドを案内します。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ja">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "ゲームエンジン＆翻訳方式判定ツール",
+      "description": "アップロード不要のブラウザ完結型ゲームエンジン判定ツール。ゲームフォルダ、貼り付けたファイル一覧、またはビジュアルカードから、オフラインファイルパッチ、BepInEx/UE4SS ランタイムブリッジ、Android 5 エンジン APK 再パック、ライブ画面 OCR のいずれを使うべきか確認できます。",
+      "inLanguage": "ja",
+      "url": "https://lexiapps.dev/ja/engine-finder/",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+      "browserRequirements": "Requires JavaScript. Runs 100% locally in your browser with zero file uploads.",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ja/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ja/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "エンジン判定ツール",
+          "item": "https://lexiapps.dev/ja/engine-finder/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "このツールはゲームファイルをアップロードしたりファイルの中身をスキャンしたりしますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。端末から外へ送られるデータはゼロバイトです。判定ツールはブラウザ内のみでファイル名と相対フォルダパスを確認し、ファイルの内容は一切読み込みません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows、Linux、Android でゲームのエンジンを調べるにはどうすればよいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "モード A にゲームフォルダをドロップするか、モード B にいくつかのファイル名を貼り付けるか、モバイルではモード C のビジュアルエンジンカードをタップしてください。プラットフォームピルを選ぶと、Windows、Linux / Steam Deck（Beta）、Android APK の該当ダウンロード案内が表示されます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PC なしで Android 上にてオフライン動作するゲームエンジンはどれですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ネイティブ Android APK は、スクリプト系 5 エンジンを端末内でオフラインプレイ向けに再パックします：Ren'Py、RPG Maker MV、RPG Maker MZ、HTML/Twine、TyranoScript/TyranoBuilder。その他のエンジンやオンラインタイトルには、端末内 Google ML Kit Text Recognition v2 を用いたユニバーサル・ライブ画面 OCR を使用します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "暗号化されているゲームやアンチチート搭載ゲームの場合はどうすればよいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Game Translator™ は暗号化の解除を行わず、EasyAntiCheat や BattlEye などのオンラインアンチチートを搭載したゲームには一切パッチを適用しません。代わりに Windows または Android で読み取り専用のライブ画面 OCR を使用するか、アンチチートのないシングルプレイヤー Unreal ゲームでは UE4SS オートパイロットをご利用ください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "判定結果を Discord や Reddit で共有できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。結果カード上の「共有用結果リンクをコピー」をクリックすると、「?e=エンジンID」を含むリンクがコピーされます。そのリンクを開くと、同じエンジンガイド・プラットフォーム表示・トラブルシューティングの注記がすぐに読み込まれます。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/engine-finder/page.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ja">コンテンツへスキップ</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ja/" aria-label="Lexi Apps、ホーム" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="メインナビゲーション">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ja">アプリ</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ja/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ja">Windows・Linux &amp; Android でゲームをプレイ</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ja/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ja">どのアプリでも、タイプする代わりに話すだけ</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ja">ガイド</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a is-on" href="/ja/engine-finder/" aria-current="page"><span data-lang="ja">エンジン判定ツール</span></a>
+              <a class="dd__item gcard__a" href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/kirikiri-translation-guide/"><span data-lang="ja">KiriKiri ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/steam-deck-game-translation-guide/"><span data-lang="ja">Steam Deck・Linux ガイド</span></a>
+              <a class="dd__item gcard__a" href="/ja/android-game-translation-guide/"><span data-lang="ja">Android ガイド</span></a>
+              <a class="dd__item gcard__all" href="/ja/guides/#game-translator"><span data-lang="ja">全 32 本のガイド</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ja/windows-voice-typing-guide/"><span data-lang="ja">Windows音声入力</span></a>
+              <a class="dd__item gcard__a" href="/ja/translate-anywhere-windows-guide/"><span data-lang="ja">どこでも翻訳（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/ja/voice-dictation-comparison/"><span data-lang="ja">音声入力ツールの比較</span></a>
+              <span class="gcard__sub"><span data-lang="ja">ヘルプ</span></span>
+              <a class="dd__item gcard__a" href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a>
+              <a class="dd__item gcard__a" href="/ja/videos/"><span data-lang="ja">動画チュートリアル</span></a>
+              <a class="dd__item gcard__all" href="/ja/guides/#dictate"><span data-lang="ja">全3本のガイド</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ja/store/"><span data-lang="ja">料金</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ja">コミュニティ</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ja">コミュニティ</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ja">アクセントカラー</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="言語"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">JA</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/engine-finder/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/engine-finder/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/engine-finder/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/engine-finder/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/engine-finder/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/engine-finder/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ja/engine-finder/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/engine-finder/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/engine-finder/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="検索">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="ja">検索</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/ja/download/"><span data-lang="ja">ダウンロード</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ja">メニュー</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ja">Lexi（サイトのマスコット）</span></span>
+    <span data-msg="kose-close"><span data-lang="ja">Lexi を隠す</span></span>
+    <span data-msg="kose-show"><span data-lang="ja">Lexi を表示</span></span>
+    <span data-msg="kose-tools"><span data-lang="ja">Lexi の操作</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ja">Lexi を小さくする</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ja">Lexi を大きくする</span></span>
+    <span data-msg="kose-reset"><span data-lang="ja">Lexi を元の隅に戻す</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ja">Lexi の音声をオンにする</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ja">Lexi の音声をミュートにする</span></span>
+    <span data-msg="kose-volume"><span data-lang="ja">Lexi の音声ボリューム</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ja">クリックでヒントを表示。ドラッグするか矢印キーで動かせます。</span></span>
+    <span data-msg="kose-dl"><span data-lang="ja">ダウンロードが始まりました！</span></span>
+    <span data-msg="kose-lost"><span data-lang="ja">このページは迷子になったみたい！<a href="/ja/">ホーム</a>に戻りましょう。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ja">こんにちは！Lexi です。どんなPCゲームも、あなたの言語で遊んでみませんか？</span></span>
+    <span data-msg="kose-hi"><span data-lang="ja">こんにちは！Lexi です。クリックするとヒントをお見せします。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ja">Lexi Game Translator Basic はずっと無料で、アカウントも不要です。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ja">新しい動画や最新情報をお届けします！ぜひフォローしてくださいね。</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ja">インストール中に Windows の警告が出ましたか？<a href="/ja/install-help/">インストールヘルプ</a>のページで対処法を確認できます。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ja">すべてのガイドは上部メニューの「ガイド」にあります。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ja">静かにしたいときは、私の横の ✕ ボタンで隠せます。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ja">私は画面のどこへでもドラッグできます。横のボタンで大きさを変えられます。</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <section class="sec" aria-labelledby="ef-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="パンくずリスト">
+            <p class="g-crumbs"><a href="/ja/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ja">エンジン判定ツール</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ja">無料ツール <span>/</span> 18 エンジン＆Android APK</span></p>
+          <h1 id="ef-title"><span data-lang="ja">ゲームエンジン＆翻訳方式判定ツール<em>。</em></span></h1>
+          <p class="sec__lede" data-lang="ja">ゲームのエンジンを特定し、<strong>Windows</strong>・<strong>Linux / Steam Deck（Beta）</strong>・<strong>Android APK</strong> それぞれに最適な翻訳方式（オフラインファイルパッチ、ランタイムブリッジ、5 エンジン APK 再パック、ライブ画面 OCR）を確認できます。</p>
+          <p class="ef-privacy" role="note">
+            <span class="ef-privacy__dot" aria-hidden="true"></span>
+            <span data-lang="ja">ブラウザ内で完全ローカル処理 — アップロード 0 バイト。ファイル名のみを確認します。</span>
+          </p>
+        </header>
+
+        <div class="ef-shell">
+          <section class="ef-panel" aria-label="ゲームエンジン判定ツール">
+            <div class="ef-bar">
+              <div>
+                <span class="ef-bar__label"><span data-lang="ja">ご利用のプラットフォーム</span></span>
+                <div class="ef-platforms" role="group" aria-label="プラットフォームを選択">
+                  <button type="button" class="ef-pill" data-ef-platform="windows" aria-pressed="true"><span lang="en">Windows</span></button>
+                  <button type="button" class="ef-pill" data-ef-platform="linux" aria-pressed="false"><span lang="en">Linux / Steam Deck (Beta)</span></button>
+                  <button type="button" class="ef-pill" data-ef-platform="android" aria-pressed="false"><span lang="en">Android</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ef-tabs" role="tablist" aria-label="判定モード">
+              <button type="button" class="ef-tab" role="tab" id="tab-drop" aria-controls="pane-drop" aria-selected="true" data-ef-tab="drop"><span data-lang="ja">A · フォルダをドロップ／選択</span></button>
+              <button type="button" class="ef-tab" role="tab" id="tab-paste" aria-controls="pane-paste" aria-selected="false" tabindex="-1" data-ef-tab="paste"><span data-lang="ja">B · ファイル名を貼り付け</span></button>
+              <button type="button" class="ef-tab" role="tab" id="tab-pick" aria-controls="pane-pick" aria-selected="false" tabindex="-1" data-ef-tab="pick"><span data-lang="ja">C · 2 クリックビジュアル選択</span></button>
+            </div>
+
+            <div class="ef-pane" id="pane-drop" role="tabpanel" aria-labelledby="tab-drop" data-ef-pane="drop">
+              <div class="ef-drop" id="ef-drop">
+                <p class="ef-drop__title"><span data-lang="ja">ここにゲームフォルダをドロップ</span></p>
+                <p class="ef-drop__sub"><span data-lang="ja">18 エンジン、Android APK、アンチチートの目印を照合するため、ファイル名と相対フォルダパスのみを読み取ります。ファイル内容は一切開きません。</span></p>
+                <div class="ef-drop__actions">
+                  <button type="button" class="btn btn--solid" id="ef-pick-btn"><span data-lang="ja">ゲームフォルダを選択</span></button>
+                  <button type="button" class="btn" id="ef-pick-files-btn"><span data-lang="ja">ファイル / APK を選択</span></button>
+                </div>
+                <input class="ef-file-input" type="file" id="ef-folder-input" webkitdirectory multiple aria-label="ゲームフォルダを選択">
+                <input class="ef-file-input" type="file" id="ef-files-input" multiple aria-label="ゲームファイルまたは APK を選択">
+                <p class="ef-drop__hint"><span data-lang="ja">ヒント：モバイルブラウザではモード C または「ファイル / APK を選択」をご利用ください。</span></p>
+              </div>
+            </div>
+
+            <div class="ef-pane" id="pane-paste" role="tabpanel" aria-labelledby="tab-paste" data-ef-pane="paste" hidden>
+              <label class="ef-label" for="ef-paste"><span data-lang="ja">ファイル名・パス・拡張子を貼り付けてください</span></label>
+              <textarea class="ef-textarea" id="ef-paste" spellcheck="false" autocomplete="off" placeholder="game/archive.rpa www/data/Map001.json GameAssembly.dll"></textarea>
+              <div class="ef-paste-actions">
+                <button type="button" class="btn btn--solid" id="ef-detect-btn"><span data-lang="ja">エンジンを判定</span></button>
+                <button type="button" class="btn" id="ef-clear-btn"><span data-lang="ja">クリア</span></button>
+              </div>
+              <div class="ef-examples" role="group" aria-label="クイックサンプル署名">
+                <span class="ef-examples__lbl"><span data-lang="ja">例：</span></span>
+                <button type="button" class="ef-chip" data-ef-example="game/archive.rpa"><code>game/archive.rpa</code></button>
+                <button type="button" class="ef-chip" data-ef-example="www/data/Map001.json"><code>www/data/Map001.json</code></button>
+                <button type="button" class="ef-chip" data-ef-example="GameAssembly.dll"><code>GameAssembly.dll</code></button>
+                <button type="button" class="ef-chip" data-ef-example="Content/Paks/*.pak"><code>Content/Paks/*.pak</code></button>
+                <button type="button" class="ef-chip" data-ef-example="Data.wolf"><code>Data.wolf</code></button>
+                <button type="button" class="ef-chip" data-ef-example="MyGame.apk"><code>MyGame.apk</code></button>
+              </div>
+            </div>
+
+            <div class="ef-pane" id="pane-pick" role="tabpanel" aria-labelledby="tab-pick" data-ef-pane="pick" hidden>
+              <div class="ef-grid">
+                <button type="button" class="ef-card" data-ef-engine="renpy" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Ren'Py</span>
+                  <span class="ef-card__sig"><code>game/ · .rpa · .rpyc</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="rpgm-mv-mz" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">RPG Maker MV / MZ</span>
+                  <span class="ef-card__sig"><code>www/data/ · System.json</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="rpgm-classic" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">RPG Maker VX Ace / XP / 2000 / 2003</span>
+                  <span class="ef-card__sig"><code>.rgss3a · .rvdata2 · .ldb</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="unity-mono" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Unity Mono</span>
+                  <span class="ef-card__sig"><code>Assembly-CSharp.dll</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="unity-il2cpp" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Unity IL2CPP</span>
+                  <span class="ef-card__sig"><code>GameAssembly.dll</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="unreal" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Unreal Engine 4 / 5</span>
+                  <span class="ef-card__sig"><code>Content/Paks/*.pak · .utoc</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="godot" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Godot 3 / 4</span>
+                  <span class="ef-card__sig"><code>.pck · project.godot</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="wolf-rpg" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">WOLF RPG</span>
+                  <span class="ef-card__sig"><code>Data.wolf · BasicData</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="kirikiri" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">KiriKiri</span>
+                  <span class="ef-card__sig"><code>.xp3 · startup.tjs</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="tyrano" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">TyranoBuilder</span>
+                  <span class="ef-card__sig"><code>tyrano/ · data/scenario</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="twine-html" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Twine / HTML</span>
+                  <span class="ef-card__sig"><code>.html · SugarCube</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="gamemaker" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">GameMaker</span>
+                  <span class="ef-card__sig"><code>data.win · game.unx</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="qsp" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">QSP</span>
+                  <span class="ef-card__sig"><code>.qsp · .gam · .qsps</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="srpg-studio" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">SRPG Studio</span>
+                  <span class="ef-card__sig"><code>data.dts · project.dat</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="android-apk" aria-pressed="false">
+                  <span class="ef-card__name" lang="en">Android APK</span>
+                  <span class="ef-card__sig"><code>.apk · .xapk</code></span>
+                </button>
+                <button type="button" class="ef-card" data-ef-engine="encrypted-online" aria-pressed="false">
+                  <span class="ef-card__name"><span data-lang="ja">暗号化 / オンラインゲーム</span></span>
+                  <span class="ef-card__sig"><code>EasyAntiCheat · BattlEye</code></span>
+                </button>
+              </div>
+            </div>
+
+            <p class="ef-status" id="ef-status" aria-live="polite"></p>
+          </section>
+
+          <section class="ef-result" id="ef-result" aria-live="polite" hidden></section>
+        </div>
+
+        <section class="sec faq" id="faq" aria-labelledby="faq-title">
+          <div class="faq__grid">
+            <header class="sec__head">
+              <p class="eyebrow"><span data-lang="ja">FAQ <span>/</span> エンジン判定ツール</span></p>
+              <h2 id="faq-title"><span data-lang="ja">かんたん回答<em>。</em></span></h2>
+            </header>
+            <div class="faq__list">
+              <details>
+                <summary><span data-lang="ja">このツールはゲームファイルをアップロードしたりファイルの中身をスキャンしたりしますか？</span></summary>
+                <p data-lang="ja">いいえ。端末から外へ送られるデータはゼロバイトです。判定ツールはブラウザ内のみでファイル名と相対フォルダパスを確認し、ファイルの内容は一切読み込みません。</p>
+              </details>
+              <details>
+                <summary><span data-lang="ja">Windows、Linux、Android でゲームのエンジンを調べるにはどうすればよいですか？</span></summary>
+                <p data-lang="ja">モード A にゲームフォルダをドロップするか、モード B にいくつかのファイル名を貼り付けるか、モバイルではモード C のビジュアルエンジンカードをタップしてください。プラットフォームピルを選ぶと、Windows、Linux / Steam Deck（Beta）、Android APK の該当ダウンロード案内が表示されます。</p>
+              </details>
+              <details>
+                <summary><span data-lang="ja">PC なしで Android 上にてオフライン動作するゲームエンジンはどれですか？</span></summary>
+                <p data-lang="ja">ネイティブ Android APK は、スクリプト系 5 エンジンを端末内でオフラインプレイ向けに再パックします：Ren'Py、RPG Maker MV、RPG Maker MZ、HTML/Twine、TyranoScript/TyranoBuilder。その他のエンジンやオンラインタイトルには、端末内 Google ML Kit Text Recognition v2 を用いたユニバーサル・ライブ画面 OCR を使用します。</p>
+              </details>
+              <details>
+                <summary><span data-lang="ja">暗号化されているゲームやアンチチート搭載ゲームの場合はどうすればよいですか？</span></summary>
+                <p data-lang="ja">Lexi Game Translator™ は暗号化の解除を行わず、EasyAntiCheat や BattlEye などのオンラインアンチチートを搭載したゲームには一切パッチを適用しません。代わりに Windows または Android で読み取り専用のライブ画面 OCR を使用するか、アンチチートのないシングルプレイヤー Unreal ゲームでは UE4SS オートパイロットをご利用ください。</p>
+              </details>
+              <details>
+                <summary><span data-lang="ja">判定結果を Discord や Reddit で共有できますか？</span></summary>
+                <p data-lang="ja">はい。結果カード上の「共有用結果リンクをコピー」をクリックすると、<code>?e=&lt;engine&gt;</code> を含むリンクがコピーされます。そのリンクを開くと、同じエンジンガイド・プラットフォーム表示・トラブルシューティングの注記がすぐに読み込まれます。</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro とクラウド翻訳パック">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="ja">Lexi Pro &amp; クラウド利用パック</span></span>
+    <p class="guide-store-cta__h"><span data-lang="ja">API 設定ゼロで、より速く翻訳</span></p>
+    <p class="guide-store-cta__p"><span data-lang="ja">Lexi Basic は永久に無料です。AI Studio、ライブ OCR、画像スタジオ、オフライン Whisper を使うなら Pro 買い切り版（発売記念価格 $19.99、通常 $40、ボーナス +10,000 クレジット付き）へアップグレードするか、キー不要のクラウド翻訳利用パック（$4.99〜）をご利用ください — <a href="/ja/refund-policy/">14 日間の返金ポリシー</a>付きです。</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/ja/store/#pro"><span data-lang="ja">Basic と Pro を比較</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/ja/store/#credits"><span data-lang="ja">クラウドパック（$4.99〜）</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/ja/ai-credits-guide/"><span data-lang="ja">AI クレジットの仕組み</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ja/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ja/"><span data-lang="ja">メインサイト</span></a></li>
+    <li><a href="/ja/download/"><span data-lang="ja">ダウンロード</span></a></li>
+    <li><a href="/ja/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ja/install-help/"><span data-lang="ja">インストールヘルプ</span></a></li>
+    <li><a href="/ja/supported-engines/"><span data-lang="ja">対応エンジン</span></a></li>
+    <li><a href="/ja/renpy-translation-guide/"><span data-lang="ja">Ren'Pyガイド</span></a></li>
+    <li><a href="/ja/rpg-maker-translation-guide/"><span data-lang="ja">RPG Maker（RPGツクール）ガイド</span></a></li>
+    <li><a href="/ja/unity-translation-guide/"><span data-lang="ja">Unityガイド</span></a></li>
+    <li><a href="/ja/unreal-engine-translation-guide/"><span data-lang="ja">Unreal Engineガイド</span></a></li>
+    <li><a href="/ja/wolf-rpg-translation-guide/"><span data-lang="ja">ウディタ（WOLF RPG）ガイド</span></a></li>
+    <li><a href="/ja/godot-translation-guide/"><span data-lang="ja">Godot ガイド</span></a></li>
+    <li><a href="/ja/kirikiri-translation-guide/"><span data-lang="ja">KiriKiri ガイド</span></a></li>
+    <li><a href="/ja/tyrano-translation-guide/"><span data-lang="ja">TyranoBuilder ガイド</span></a></li>
+    <li><a href="/ja/live-ocr-image-studio-guide/"><span data-lang="ja">ライブOCRと画像スタジオ</span></a></li>
+    <li><a href="/ja/ai-ollama-setup-guide/"><span data-lang="ja">AIとOllamaのガイド</span></a></li>
+    <li><a href="/ja/steam-deck-game-translation-guide/"><span data-lang="ja">Steam Deck / Linux ガイド</span></a></li>
+    <li><a href="/ja/android-game-translation-guide/"><span data-lang="ja">Android ガイド</span></a></li>
+    <li><a href="/ja/store/"><span data-lang="ja">料金</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ja">利用規約</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ja">プライバシーポリシー</span></a></li>
+    <li><a href="/ja/refund-policy/"><span data-lang="ja">返金ポリシー</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+  <a data-dl-src="windows" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe" tabindex="-1"><span data-lang="ja">Windows 版をダウンロード</span></a>
+  <a data-dl-src="linux" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest-x86_64.AppImage" tabindex="-1"><span data-lang="ja">Linux 版をダウンロード</span></a>
+  <a data-dl-src="android" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-latest.apk" tabindex="-1"><span data-lang="ja">Android 版をダウンロード</span></a>
+
+  <span data-msg="res-detected-eyebrow"><span data-lang="ja">検出されたエンジン</span></span>
+  <span data-msg="res-matched-prefix"><span data-lang="ja">一致項目：</span></span>
+  <span data-msg="res-unknown-eyebrow"><span data-lang="ja">一致するエンジンがありません</span></span>
+  <span data-msg="res-unknown-title"><span data-lang="ja">不明なエンジン — ライブ画面 OCR を使用</span></span>
+  <span data-msg="res-unknown-sum"><span data-lang="ja">オフラインパッチ対応の 18 エンジンの署名には一致しませんでした。ゲームファイルを変更せず読み取り専用のライブ画面 OCR でプレイするか、モード C からエンジンを手動で選択できます。</span></span>
+  <span data-msg="res-method-lbl"><span data-lang="ja">推奨される翻訳方式</span></span>
+  <span data-msg="res-tips-lbl"><span data-lang="ja">トラブルシューティング＆注記</span></span>
+
+  <span data-msg="method-patch"><span data-lang="ja">オフラインファイルパッチ</span></span>
+  <span data-msg="method-bridge-unity"><span data-lang="ja">BepInEx / XUnity ランタイムブリッジ</span></span>
+  <span data-msg="method-bridge-ue"><span data-lang="ja">~mods .locres パッチまたは UE4SS ランタイムブリッジ</span></span>
+  <span data-msg="method-apk"><span data-lang="ja">Android 5 エンジン APK 再パック</span></span>
+  <span data-msg="method-ocr"><span data-lang="ja">ユニバーサル・ライブ画面 OCR</span></span>
+
+  <span data-msg="plat-lbl-win"><span data-lang="ja">Windows 10 / 11</span></span>
+  <span data-msg="plat-lbl-lin"><span data-lang="ja">Linux / Steam Deck（Beta）</span></span>
+  <span data-msg="plat-lbl-and"><span data-lang="ja">Android APK（8.0+）</span></span>
+
+  <span data-msg="plat-win-patch"><span data-lang="ja">完全オフラインパッチ＋SHA-256 バックアップ</span></span>
+  <span data-msg="plat-lin-patch"><span data-lang="ja">ローカル --web モードで完全オフラインパッチ</span></span>
+  <span data-msg="plat-win-bridge"><span data-lang="ja">BepInEx オートパイロット＋ライブブリッジ＋DXGI OCR</span></span>
+  <span data-msg="plat-lin-bridge"><span data-lang="ja">Proton オーバーライド経由の BepInEx（単一フレーム OCR のみ）</span></span>
+  <span data-msg="plat-win-ue"><span data-lang="ja">~mods .locres または UE4SS オートパイロット＋DXGI OCR</span></span>
+  <span data-msg="plat-lin-ue"><span data-lang="ja">--web 経由の ~mods .locres パッチ（単一フレーム OCR）</span></span>
+  <span data-msg="plat-win-ocr"><span data-lang="ja">ライブ画面 OCR（DXGI）— ファイル変更なし</span></span>
+  <span data-msg="plat-lin-ocr"><span data-lang="ja">単一フレーム RapidOCR のみ（連続オーバーレイなし）</span></span>
+  <span data-msg="plat-and-repack"><span data-lang="ja">端末内オフライン APK 再パック（対象 5 エンジン）</span></span>
+  <span data-msg="plat-and-ocr"><span data-lang="ja">ライブ画面 OCR（端末内 ML Kit v2）</span></span>
+  <span data-msg="plat-win-apk"><span data-lang="ja">PC 版を翻訳し、JoiPlay QR 経由で転送</span></span>
+  <span data-msg="plat-lin-apk"><span data-lang="ja">パッチ .zip を出力するか、先に PC 版を翻訳</span></span>
+  <span data-msg="plat-and-both"><span data-lang="ja">5 エンジンオフライン APK 再パックまたはライブ OCR（ML Kit v2）</span></span>
+
+  <span data-msg="btn-guide-engine"><span data-lang="ja">エンジンガイドを開く</span></span>
+  <span data-msg="btn-guide-ocr"><span data-lang="ja">ライブ OCR ガイドを開く</span></span>
+  <span data-msg="btn-guide-android"><span data-lang="ja">Android ガイドを開く</span></span>
+  <span data-msg="btn-dl-windows"><span data-lang="ja">Windows 版をダウンロード（.exe 約 141 MiB）</span></span>
+  <span data-msg="btn-dl-linux"><span data-lang="ja">Linux AppImage をダウンロード（約 66 MiB）</span></span>
+  <span data-msg="btn-dl-android"><span data-lang="ja">Android APK をダウンロード（約 51 MiB）</span></span>
+  <span data-msg="btn-copy-link"><span data-lang="ja">共有用結果リンクをコピー</span></span>
+  <span data-msg="msg-copied"><span data-lang="ja">リンクをコピーしました！</span></span>
+
+  <span data-msg="lnk-live-ocr"><span data-lang="ja">ライブOCRと画像スタジオのガイド</span></span>
+  <span data-msg="lnk-android-guide"><span data-lang="ja">Android APK ガイド</span></span>
+  <span data-msg="lnk-joiplay"><span data-lang="ja">JoiPlay Wi-Fi QR ガイド</span></span>
+  <span data-msg="lnk-f10-helper"><span data-lang="ja">オフライン F10 プレイテストヘルパーガイド</span></span>
+  <span data-msg="lnk-supported"><span data-lang="ja">対応する全18エンジン</span></span>
+  <span data-msg="lnk-unity-tmp"><span data-lang="ja">Unity TMP フォントガイド</span></span>
+  <span data-msg="lnk-bepinex-fix"><span data-lang="ja">BepInEx &amp; XUnity トラブルシューティング</span></span>
+  <span data-msg="lnk-unreal-guide"><span data-lang="ja">Unreal Engineガイド</span></span>
+  <span data-msg="lnk-deck-guide"><span data-lang="ja">Steam Deck・Linux ガイド</span></span>
+  <span data-msg="lnk-save-editor"><span data-lang="ja">セーブエディターガイド</span></span>
+  <span data-msg="lnk-install-help"><span data-lang="ja">インストール＆SHA-256 ヘルプ</span></span>
+  <span data-msg="lnk-credits"><span data-lang="ja">クラウド翻訳利用パック</span></span>
+
+  <span data-msg="status-empty"><span data-lang="ja">先にファイル名またはフォルダパスを入力してください。</span></span>
+  <span data-msg="status-found"><span data-lang="ja">{n} 件のファイル名をローカル確認しました — アップロード 0 バイト。</span></span>
+  <span data-msg="status-none"><span data-lang="ja">{n} 件のファイル名をローカル確認しました — オフライン対応エンジンは一致しませんでした。</span></span>
+  <span data-msg="status-picked"><span data-lang="ja">ビジュアル選択から選ばれました。</span></span>
+  <span data-msg="status-shared"><span data-lang="ja">共有リンクから読み込みました。</span></span>
+  <span data-msg="status-shared-sig"><span data-lang="ja">共有リンク</span></span>
+
+  <span data-msg="eng-renpy-name"><span data-lang="ja">Ren'Py</span></span>
+  <span data-msg="eng-renpy-sum"><span data-lang="ja">元のスクリプトを変更せず、ゲーム内 Shift+L 言語切替付きのクリーンな game/tl/&lt;lang&gt;/ フォルダを出力します。</span></span>
+  <span data-msg="eng-renpy-tip"><span data-lang="ja">同梱フォールバックフォント付き（RTL 対応）。Android では端末内で直接再パックするか、PC の翻訳結果を JoiPlay Wi-Fi QR で転送できます。</span></span>
+
+  <span data-msg="eng-rpgmmvmz-name"><span data-lang="ja">RPG Maker MV / MZ</span></span>
+  <span data-msg="eng-rpgmmvmz-sum"><span data-lang="ja">制御コード保護と SHA-256 バックアップ付きで、JSON ファイル・package.nw・ZIP 結合 EXE・EVB 単一 EXE にパッチを適用します。</span></span>
+  <span data-msg="eng-rpgmmvmz-tip"><span data-lang="ja">自動フォントパッチ、折り返し、オフライン F10 プレイテストヘルパー（Pro）に対応。MV と MZ はどちらも Android 上でオフライン再パック可能です。</span></span>
+
+  <span data-msg="eng-rpgmclassic-name"><span data-lang="ja">RPG Maker VX Ace / VX / XP / 2000 / 2003</span></span>
+  <span data-msg="eng-rpgmclassic-sum"><span data-lang="ja">SHA-256 バックアップ作成後、.rgss3a/.rgss2a/.rgssad アーカイブ、Data/ ファイル、クラシック .ldb/.lmt/.lmu マップを安全に翻訳します。</span></span>
+  <span data-msg="eng-rpgmclassic-tip"><span data-lang="ja">古い 2000/2003 のゲームは旧コードページを使います。訳文の文字が欠ける場合はスマート文字簡略化を有効にしてください。Android ではライブ画面 OCR を使用します。</span></span>
+
+  <span data-msg="eng-unity-mono-name"><span data-lang="ja">Unity (Mono)</span></span>
+  <span data-msg="eng-unity-mono-sum"><span data-lang="ja">個別の .po、Unity Localization CSV、Yarn Spinner ファイルを直接パッチするか、ライブブリッジ付きの BepInEx + XUnity.AutoTranslator を導入します。</span></span>
+  <span data-msg="eng-unity-mono-tip"><span data-lang="ja">文字が四角い豆腐になる、または BepInEx が読み込まれない場合は、下の Unity TMP フォントガイドと BepInEx トラブルシューティングをご確認ください。</span></span>
+
+  <span data-msg="eng-unity-il2cpp-name"><span data-lang="ja">Unity (IL2CPP)</span></span>
+  <span data-msg="eng-unity-il2cpp-sum"><span data-lang="ja">IL2CPP 用 BepInEx + XUnity プロファイル（Unity 6 セーフモード含む）、global-metadata.dat からの読み取り専用事前抽出、ライブブリッジを使用します。</span></span>
+  <span data-msg="eng-unity-il2cpp-tip"><span data-lang="ja">Mono 用と IL2CPP 用のプラグインを混在させないでください。四角表示や翻訳停止が起きる場合は、Unity TMP フォントガイドと BepInEx 修正ガイドを開いてください。</span></span>
+
+  <span data-msg="eng-unreal-name"><span data-lang="ja">Unreal Engine 4 / 5</span></span>
+  <span data-msg="eng-unreal-sum"><span data-lang="ja">オープンな .pak または UE 5.0–5.6 IoStore .utoc/.ucas アーカイブから別個の ~mods/ .locres パッチを構築するか、非公開テーブル向けに 2 ステップの UE4SS オートパイロットを実行します。</span></span>
+  <span data-msg="eng-unreal-tip"><span data-lang="ja">署名済み（.sig）または AES 暗号化された Unreal ビルドは直接読み込めません。シングルプレイヤー Windows ビルドでは UE4SS またはライブ画面 OCR を使用してください。</span></span>
+
+  <span data-msg="eng-godot-name"><span data-lang="ja">Godot 3 / 4</span></span>
+  <span data-msg="eng-godot-sum"><span data-lang="ja">Godot 4 の override.cfg またはバックアップ付き .pck 編集を通じて、.po、CSV、バイナリ .translation、.tscn、Dialogic ファイルにパッチを適用します。</span></span>
+  <span data-msg="eng-godot-tip"><span data-lang="ja">暗号化された .pck エントリは保護を破らずスキップします。暗号化ファイルで一行も抽出できない場合は読み取り専用のライブ画面 OCR を使用してください。</span></span>
+
+  <span data-msg="eng-wolf-name"><span data-lang="ja">WOLF RPG Editor（ウディタ）</span></span>
+  <span data-msg="eng-wolf-sum"><span data-lang="ja">SHA-256 バックアップ付きで、Data.wolf 内または展開済み Data/ フォルダ内のメッセージ・選択肢・コモンイベント・データベースを抽出してパッチ適用します。</span></span>
+  <span data-msg="eng-wolf-tip"><span data-lang="ja">パスワード保護アーカイブはスキップされます。Shift-JIS ゲームで訳文のアクセント付き文字が欠ける場合はスマート文字簡略化を有効にしてください。</span></span>
+
+  <span data-msg="eng-kirikiri-name"><span data-lang="ja">KiriKiri（KAG）</span></span>
+  <span data-msg="eng-kirikiri-sum"><span data-lang="ja">patch.xp3 レイヤーを尊重しつつ、展開済みまたは読み込み可能な .xp3 アーカイブ内の .ks シナリオセリフ、話者名、[link] 選択肢を翻訳します。</span></span>
+  <span data-msg="eng-kirikiri-tip"><span data-lang="ja">暗号化された .xp3 アーカイブは直接展開できません。必要に応じて Windows または Android のライブ画面 OCR に切り替えてください。</span></span>
+
+  <span data-msg="eng-tyrano-name"><span data-lang="ja">TyranoScript / TyranoBuilder</span></span>
+  <span data-msg="eng-tyrano-sum"><span data-lang="ja">[glink] や [ptext] などのタグを検証しながら、.ks シナリオスクリプトおよび Electron の resources/app.asar アーカイブにパッチを適用します。</span></span>
+  <span data-msg="eng-tyrano-tip"><span data-lang="ja">Windows および Linux / Steam Deck（Beta）でのフルデスクトップパッチに加え、Android での端末内オフライン APK 再パックにも対応します。</span></span>
+
+  <span data-msg="eng-twine-name"><span data-lang="ja">HTML / Twine</span></span>
+  <span data-msg="eng-twine-sum"><span data-lang="ja">Code Shield マクロ保護付きで、.html ストーリーファイル内の SugarCube・Harlowe パッセージ、リンク、UI テキストを翻訳します。</span></span>
+  <span data-msg="eng-twine-tip"><span data-lang="ja">Android オフライン APK 再パックにも対応し、デスクトップ版では内蔵の SugarCube セーブエディターと併用できます。</span></span>
+
+  <span data-msg="eng-gamemaker-name"><span data-lang="ja">GameMaker</span></span>
+  <span data-msg="eng-gamemaker-sum"><span data-lang="ja">SHA-256 バックアップ後、data.win や game.unx 内の文字列テーブル、および外部の JSON/CSV/TXT/INI 言語ファイルにパッチを適用します。</span></span>
+  <span data-msg="eng-gamemaker-tip"><span data-lang="ja">Lexi は内蔵 FONT アトラスのグリフを自動確認し、対象文字が不足している場合はスマート文字簡略化を提案します。</span></span>
+
+  <span data-msg="eng-qsp-name"><span data-lang="ja">QSP（Quest Soft Player）</span></span>
+  <span data-msg="eng-qsp-sum"><span data-lang="ja">ジャンプ先や変数に触れず、.qsp・.gam・.qsps ファイルから表示テキストとアクション名を抽出・再パックします。</span></span>
+  <span data-msg="eng-qsp-tip"><span data-lang="ja">対象文字が不足している旧 Windows-1251 ファイルは、自動で UTF-16 QSP 形式へアップグレードされます。</span></span>
+
+  <span data-msg="eng-srpg-name"><span data-lang="ja">SRPG Studio</span></span>
+  <span data-msg="eng-srpg-sum"><span data-lang="ja">展開済みまたは data.dts アーカイブ内の Localization/、Plugin/Script UI テキスト、Material、読み込み可能な project.dat テキストにパッチを適用します。</span></span>
+  <span data-msg="eng-srpg-tip"><span data-lang="ja">project.dat が独自暗号化されており Localization/ フォルダもない場合、スクリプト UI テキストを翻訳した上で事前にお知らせします。</span></span>
+
+  <span data-msg="eng-apk-name"><span data-lang="ja">Android APK / XAPK</span></span>
+  <span data-msg="eng-apk-sum"><span data-lang="ja">Lexi Game Translator™ APK（Android 8.0+、arm64-v8a）を導入すると、端末内でスクリプト系 5 エンジンをオフライン再パックできるほか、他のゲームでもライブ画面 OCR を実行できます。</span></span>
+  <span data-msg="eng-apk-tip"><span data-lang="ja">Google Play ではまだ配信していません — 必ず公式 R2 または GitHub Releases からサイドロードしてください。内蔵アップデーターは Ed25519 + SHA-256 署名を検証します。</span></span>
+
+  <span data-msg="eng-online-name"><span data-lang="ja">暗号化・オンライン・アンチチート搭載ゲーム</span></span>
+  <span data-msg="eng-online-sum"><span data-lang="ja">オンラインマルチプレイおよびアンチチート搭載ゲーム（EasyAntiCheat、BattlEye など）には意図的にパッチを適用しません。代わりに読み取り専用のライブ画面 OCR をご使用ください。</span></span>
+  <span data-msg="eng-online-tip"><span data-lang="ja">Windows では DXGI ライブ OCR がスリムな字幕オーバーレイを表示します。Android では端末内 ML Kit v2 が MediaProjection の同意を得てローカルで画面を読み取ります。</span></span>
+</div>
+<script type="module" src="/engine-finder/page.js"></script>
+</body>
+</html>

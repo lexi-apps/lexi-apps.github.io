@@ -105,6 +105,23 @@ function setupLiveCheckout() {
   const errorEl = document.getElementById('cmodal-error');
   const retryBtn = document.getElementById('cmodal-retry');
 
+  const statusEls = Array.from(document.querySelectorAll('[data-checkout-status]'));
+  const showStatus = (text, trigger) => {
+    statusEls.forEach((el) => {
+      el.textContent = '';
+      el.hidden = true;
+    });
+    if (!text || !statusEls.length) return;
+    let target = statusEls[0];
+    if (trigger) {
+      const sec = trigger.closest('section');
+      const scoped = sec ? sec.querySelector('[data-checkout-status]') : null;
+      if (scoped) target = scoped;
+    }
+    target.textContent = text;
+    target.hidden = false;
+  };
+
   let inFlight = false;
   let activePlanKey = 'pro-lifetime';
   let activeTrigger = null;
@@ -120,6 +137,7 @@ function setupLiveCheckout() {
     if (activeTrigger && savedHtml) {
       activeTrigger.innerHTML = savedHtml;
     }
+    showStatus('', null);
     activeTrigger = null;
     savedHtml = '';
   };
@@ -164,6 +182,7 @@ function setupLiveCheckout() {
       activeTrigger.setAttribute('aria-busy', 'true');
       activeTrigger.textContent = loadingText;
     }
+    showStatus(loadingText, activeTrigger);
 
     // Open the tab synchronously inside the click gesture so popup blockers allow it.
     let checkoutWin = null;
@@ -275,12 +294,14 @@ function setupCalculator() {
   const slider = document.getElementById('calc-lines');
   const linesVal = document.getElementById('calc-lines-val');
   const creditsVal = document.getElementById('calc-credits-val');
+  const gameEquiv = document.getElementById('calc-game-equiv');
   const recName = document.getElementById('calc-rec-name');
   const recNote = document.getElementById('calc-rec-note');
   const packCta = document.getElementById('calc-pack-cta');
   const bonusMsg = document.getElementById('calc-bonus-msg');
   const netWrap = document.getElementById('calc-net-wrap');
   const netVal = document.getElementById('calc-net-val');
+  const comboWrap = document.getElementById('calc-combo-wrap');
   const presetBtns = Array.from(root.querySelectorAll('[data-calc-preset]'));
   const tierBtns = Array.from(root.querySelectorAll('[data-calc-tier]'));
   const scaleSpans = Array.from(root.querySelectorAll('.calc__scale span'));
@@ -306,6 +327,14 @@ function setupCalculator() {
     if (slider && Number(slider.value) !== lines) slider.value = String(lines);
     if (linesVal) linesVal.textContent = formatCount(lines);
     if (creditsVal) creditsVal.textContent = formatCount(credits);
+
+    let equivMsg = 'calc-equiv-short';
+    if (credits <= 10000) equivMsg = 'calc-equiv-short';
+    else if (credits <= 25000) equivMsg = 'calc-equiv-indie';
+    else if (credits <= 65000) equivMsg = 'calc-equiv-rpg';
+    else if (credits <= 150000) equivMsg = 'calc-equiv-multi';
+    else equivMsg = 'calc-equiv-studio';
+    setLocalizedContent(gameEquiv, equivMsg);
 
     let planKey = 'credits-starter';
     let recMsg = 'calc-rec-starter';
@@ -346,10 +375,21 @@ function setupCalculator() {
     if (credits <= PRO_BONUS) {
       setLocalizedContent(bonusMsg, 'calc-bonus-covered');
       if (netWrap) netWrap.hidden = true;
+      if (comboWrap) comboWrap.hidden = true;
     } else {
       setLocalizedContent(bonusMsg, 'calc-bonus-reduces');
       if (netWrap) netWrap.hidden = false;
-      if (netVal) netVal.textContent = formatCount(credits - PRO_BONUS);
+      const remaining = credits - PRO_BONUS;
+      if (netVal) netVal.textContent = formatCount(remaining);
+      if (comboWrap) {
+        comboWrap.hidden = false;
+        let comboMsg = 'calc-combo-starter';
+        if (remaining <= 25000) comboMsg = 'calc-combo-starter';
+        else if (remaining <= 65000) comboMsg = 'calc-combo-popular';
+        else if (remaining <= 150000) comboMsg = 'calc-combo-studio';
+        else comboMsg = 'calc-combo-multi';
+        setLocalizedContent(comboWrap, comboMsg);
+      }
     }
 
     presetBtns.forEach((btn) => {
@@ -416,5 +456,34 @@ function setupCalculator() {
   render();
 }
 
+function setupPlanQueryHighlight() {
+  let plan = '';
+  try {
+    plan = (new URLSearchParams(window.location.search).get('plan') || '').trim().toLowerCase();
+  } catch (e) {
+    return;
+  }
+  const VALID = new Set(['pro-monthly', 'pro-lifetime', 'credits-starter', 'credits-popular', 'credits-studio']);
+  if (!VALID.has(plan)) return;
+
+  const targetCard = plan.startsWith('credits-')
+    ? document.querySelector('[data-pack-card="' + plan + '"]')
+    : null;
+  const targetBtn = targetCard
+    ? targetCard.querySelector('[data-checkout-plan="' + plan + '"]')
+    : document.querySelector('.pcmp__t [data-checkout-plan="' + plan + '"]') ||
+      document.querySelector('[data-checkout-plan="' + plan + '"]');
+
+  const highlightEl = targetCard || targetBtn;
+  if (!highlightEl) return;
+
+  highlightEl.classList.add('is-selected');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.requestAnimationFrame(() => {
+    highlightEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  });
+}
+
 setupCalculator();
 setupLiveCheckout();
+setupPlanQueryHighlight();

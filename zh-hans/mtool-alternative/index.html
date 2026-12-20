@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="zh-Hans" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>面向 PC 与 Android 游戏的 MTool 替代方案 — Lexi Apps</title>
+<meta name="description" content="对比 Lexi Game Translator 与 MTool：带 SHA-256 备份的离线补丁对比 DLL 挂钩、18 种 PC 引擎、Android APK、Steam Deck、AI 与价格。">
+<link rel="canonical" href="https://lexiapps.dev/zh-hans/mtool-alternative/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/mtool-alternative/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/mtool-alternative/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/mtool-alternative/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/mtool-alternative/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/mtool-alternative/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/mtool-alternative/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/mtool-alternative/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/mtool-alternative/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/mtool-alternative/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/mtool-alternative/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="面向 PC 与 Android 游戏的 MTool 替代方案 — Lexi Apps">
+<meta property="og:description" content="对比 Lexi Game Translator 与 MTool：带 SHA-256 备份的离线补丁对比 DLL 挂钩、18 种 PC 引擎、Android APK、Steam Deck、AI 与价格。">
+<meta property="og:url" content="https://lexiapps.dev/zh-hans/mtool-alternative/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Windows、Linux / Steam Deck（Beta）与 Android ARM64 APK 版 Lexi Game Translator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="面向 PC 与 Android 游戏的 MTool 替代方案 — Lexi Apps">
+<meta name="twitter:description" content="对比 Lexi Game Translator 与 MTool：带 SHA-256 备份的离线补丁对比 DLL 挂钩、18 种 PC 引擎、Android APK、Steam Deck、AI 与价格。">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="zh-hans">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "正在寻找 MTool 游戏翻译器的替代方案？",
+      "description": "对比 Lexi Game Translator 与 MTool：带 SHA-256 备份的离线补丁对比 DLL 挂钩、18 种 PC 引擎、Android APK、Steam Deck、AI 与价格。",
+      "inLanguage": "zh-Hans",
+      "url": "https://lexiapps.dev/zh-hans/mtool-alternative/",
+      "mainEntityOfPage": "https://lexiapps.dev/zh-hans/mtool-alternative/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/zh-hans/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/zh-hans/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/zh-hans/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "MTool 替代方案",
+          "item": "https://lexiapps.dev/zh-hans/mtool-alternative/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "这里的 MTool 是指 NFC 应用还是 MT 管理器？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "都不是。本页面对比的是 PC 与 Android 游戏翻译工具——Lexi Game Translator™ 与 MTool（mtool.app），并非 NFC MTools 或 MT 管理器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator™ 在技术上与 MTool 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "MTool 通过运行时辅助组件（如 version.dll）动态挂钩受支持的游戏，或加载缓存的 TrsData.bin / ManualTransFile.json 文件，并提供 MCenter 社区分享。Lexi Game Translator™ 则在锁定经 SHA-256 校验的自动原始备份后，直接将译文写入 18 种桌面引擎各自的原生格式——并支持一键还原、经用户确认后配置的 Unity/Unreal 运行时桥接以及实时屏幕 OCR。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么安全工具偶尔会重点审查游戏翻译器——Lexi 有签名吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "通常而言，运行时 DLL 挂钩辅助组件（如 version.dll）因需要附加到另一个正在运行的进程，更容易受到安全软件的重点检查。Lexi 专注于单机游戏的离线文件补丁，并禁止对联机或反作弊游戏打补丁。透明说明：Lexi 的 Windows 安装程序目前尚未进行代码签名，因此 Windows SmartScreen 会弹出警告——请在我们的安装帮助页面核对 SHA-256 校验和。Android APK 更新会校验 Ed25519 签名、SHA-256 哈希、防降级规则以及签名证书匹配。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我可以在不订阅的情况下离线翻译 RPG Maker、WOLF RPG、Ren'Py 和 Unity 游戏吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。Lexi 的免费 Basic 版包含免密钥的 Google 和 Microsoft Edge 在线机翻、无需 GPU 的离线 CPU 翻译 MTranServer、15 款硬件感知本地 Ollama 模型目录（以及 LM Studio 与 llama.cpp）和自带密钥（BYOK）AI——无需登录、不限速且不限行数。据 mtool.app 显示，MTool 可离线加载先前缓存的译文，并为内置在线翻译引擎提供按月订阅档位。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lexi Game Translator™ 支持 Android 和 Steam Deck / Linux 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "支持。原生 Linux x86_64 与 Steam Deck（Beta）通过安全本地 --web 模式支持全部 18 种引擎（AppImage 约 66 MiB，.tar.gz 约 70 MiB）。在 Android 8.0+（arm64-v8a）上，约 51 MiB 的官方直连侧载 APK 可离线重打包 5 种脚本类引擎（Ren'Py 7/8、RPG Maker MV/MZ、HTML/Twine、TyranoScript/TyranoBuilder），并为其他任意游戏提供通用实时屏幕 OCR——无需电脑或 Root。Lexi 不支持 macOS。据 mtool.app 显示，MTool 支持 Windows 7+ 和 Android 10+。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "与 MTool 相比，Lexi Game Translator™ 价格如何，是否支持退款？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi Basic 永久免费。可选的 Pro 终身版首发价为 $19.99（常规价 $40，附赠 +10,000 奖励点数），或选择 Pro 月付版 $6/月；可选的封闭式云端翻译用量包 $4.99 起（每 150 字符块：快速计 1 点 / 质量计 2 点；本地缓存的翻译记忆与术语表计 0 点）。未激活的 Pro 终身版兑换码（已激活的终身版不可退款）、新订阅的 Pro 月付版以及未使用的云端用量包均适用我们的 14 天退款政策。据 mtool.app 显示，MTool 提供免费版，以及面向内置在线引擎的 $3 / $7 / $15 月付档位。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="zh-hans">跳到正文</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/zh-hans/" aria-label="Lexi Apps，首页" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="主导航">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">应用</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/zh-hans/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="zh-hans">在 Windows、Linux 与 Android 上畅玩游戏</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/zh-hans/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="zh-hans">在任何应用中用说话代替打字</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">指南</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/zh-hans/engine-finder/"><span data-lang="zh-hans">引擎检测工具</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck 与 Linux 指南</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/android-game-translation-guide/"><span data-lang="zh-hans">Android 指南</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#game-translator"><span data-lang="zh-hans">全部 32 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/zh-hans/windows-voice-typing-guide/"><span data-lang="zh-hans">Windows 语音输入</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/translate-anywhere-windows-guide/"><span data-lang="zh-hans">随处翻译（Alt+Q/W）</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/voice-dictation-comparison/"><span data-lang="zh-hans">语音输入工具对比</span></a>
+              <span class="gcard__sub"><span data-lang="zh-hans">帮助</span></span>
+              <a class="dd__item gcard__a" href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a>
+              <a class="dd__item gcard__a" href="/zh-hans/videos/"><span data-lang="zh-hans">视频教程</span></a>
+              <a class="dd__item gcard__all" href="/zh-hans/guides/#dictate"><span data-lang="zh-hans">全部 3 篇指南</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="zh-hans">社区</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="zh-hans">社区</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="zh-hans">主题色</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="语言"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">中文</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/mtool-alternative/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/mtool-alternative/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/mtool-alternative/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/mtool-alternative/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/mtool-alternative/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/zh-hans/mtool-alternative/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/mtool-alternative/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/mtool-alternative/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/mtool-alternative/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="搜索">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="zh-hans">搜索</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="zh-hans">菜单</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="zh-hans">Lexi，本站吉祥物</span></span>
+    <span data-msg="kose-close"><span data-lang="zh-hans">隐藏 Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="zh-hans">显示 Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="zh-hans">Lexi 控制</span></span>
+    <span data-msg="kose-smaller"><span data-lang="zh-hans">缩小 Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="zh-hans">放大 Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="zh-hans">让 Lexi 回到角落</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="zh-hans">开启 Lexi 的语音</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="zh-hans">静音 Lexi 的语音</span></span>
+    <span data-msg="kose-volume"><span data-lang="zh-hans">Lexi 语音音量</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="zh-hans">点击查看提示。拖动她或用方向键移动她。</span></span>
+    <span data-msg="kose-dl"><span data-lang="zh-hans">你的下载已开始！</span></span>
+    <span data-msg="kose-lost"><span data-lang="zh-hans">这个页面好像走丢了！我们回<a href="/zh-hans/">首页</a>吧。</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="zh-hans">你好！我是 Lexi。想用你自己的语言玩任何 PC 游戏吗？</span></span>
+    <span data-msg="kose-hi"><span data-lang="zh-hans">你好！我是 Lexi。点我看一条小提示。</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="zh-hans">Lexi Game Translator Basic 永久免费，无需注册账号。</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="zh-hans">关注我们，抢先看新视频和更新动态！</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="zh-hans">安装时 Windows 弹出了警告？<a href="/zh-hans/install-help/">安装帮助</a>页面会告诉你该怎么做。</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="zh-hans">所有指南都在顶部菜单的“指南”里。</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="zh-hans">想清静一下？点我旁边的 ✕ 按钮就能把我隐藏。</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="zh-hans">你可以把我拖到屏幕上的任何位置。我旁边的按钮可以调整我的大小。</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="面包屑导航">
+            <p class="g-crumbs"><a href="/zh-hans/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="zh-hans">MTool 替代方案</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="zh-hans">工具对比 <span>/</span> MTool 对比 Lexi <span>/</span> Windows、Linux（Beta）与 Android</span></p>
+          <h1 id="g-title"><span data-lang="zh-hans">正在寻找 MTool 游戏翻译器的替代方案？</span></h1>
+          <p class="sec__lede" data-lang="zh-hans">基于来源核实的 <strong>Lexi Game Translator™</strong> 与 <strong>MTool</strong>（<code>mtool.app</code>）客观对比：带锁定 <code>SHA-256</code> 原始备份的离线文件补丁对比运行时 <code>version.dll</code> 挂钩，涵盖 18 种 PC 引擎、原生 Linux / Steam Deck（Beta）、Android ARM64 APK、离线 AI 与价格。</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="zh-hans">MTool 信息仅来源于 mtool.app（核查于 2026 年十二月 18 日）。Lexi 信息来自其源代码与产品页面（更新于 2026 年十二月 20 日）。</span>
+          </p>
+
+          <nav class="g-toc" aria-label="本页内容">
+            <a href="#quick-answer"><span data-lang="zh-hans">快速回答</span></a>
+            <a href="#table"><span data-lang="zh-hans">正面对比表</span></a>
+            <a href="#choose"><span data-lang="zh-hans">何时切换</span></a>
+            <a href="#switch"><span data-lang="zh-hans">三步流程</span></a>
+            <a href="#faq"><span data-lang="zh-hans">常见问题</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="zh-hans">概念消歧 &middot; 快速解答</span></p>
+              <h2 id="quick-answer-h"><span data-lang="zh-hans">带锁定备份的离线文件补丁对比运行时挂钩<em>。</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="zh-hans">Windows &middot; Linux（Beta）&middot; Android 8.0+</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="zh-hans"><strong>本页对比的是 PC 与 Android 游戏翻译工具 &mdash; 而非 NFC MTools 或 MT 管理器。</strong>Lexi Game Translator™ 与 MTool 都能让你用母语游玩单机 RPG 和视觉小说，但底层实现截然不同。</p>
+          <div class="dl-linux__grid">
+            <div>
+              <div class="dl-linux__btns">
+                <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe">
+                  <span data-lang="zh-hans">下载 Windows 版（.exe，约 141 MiB）</span>
+                  <span aria-hidden="true">&darr;</span>
+                </a>
+                <a class="btn" href="/zh-hans/download/#android">
+                  <span data-lang="zh-hans">Android APK（约 51 MiB）</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="btn" href="/zh-hans/store/?plan=pro-lifetime#pro">
+                  <span data-lang="zh-hans">Pro 终身版（首发价 $19.99）</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <p class="dl-linux__meta" data-lang="zh-hans">免费 Basic 版（无需登录、不限速、不限行数）&middot; 直连 Cloudflare R2 与 GitHub Releases &middot; <a href="/zh-hans/steam-deck-game-translation-guide/">Steam Deck / Linux（Beta）&rarr;</a></p>
+            </div>
+            <ul class="dl-linux__steps">
+              <li>
+                <span data-lang="zh-hans"><strong>离线补丁与备份：</strong>Lexi 在锁定 SHA-256 原始备份后，将译文文件写入 18 种桌面引擎（支持一键还原）；MTool 则通过 <code>version.dll</code> 等辅助组件动态挂钩，或加载 <code>TrsData.bin</code>。</span>
+              </li>
+              <li>
+                <span data-lang="zh-hans"><strong>免费自动与离线 AI：</strong>Lexi Basic 内置免密钥 Google/Edge、离线 CPU 版 MTranServer、15 款本地 Ollama 模型、LM Studio、llama.cpp 与 BYOK，无需月费；MTool 将内置在线引擎置于 $3 / $7 / $15 月付档位中。</span>
+              </li>
+              <li>
+                <span data-lang="zh-hans"><strong>桌面与移动端范围：</strong>如需 Steam Deck / Linux（Beta）或原生 Android 8.0+ APK 重打包（5 种引擎）+ 实时屏幕 OCR，请选择 Lexi。如果你依赖拖放式运行时挂钩或 MCenter 社区文件，可继续保留 MTool。</span>
+              </li>
+            </ul>
+          </div>
+          <p class="dl-linux__note" data-lang="zh-hans"><strong>如实签名说明：</strong>Lexi 的 Windows 安装程序目前尚未进行代码签名，因此安装时 Windows SmartScreen 会弹出警告 &mdash; 请在<a href="/zh-hans/install-help/">安装帮助页面</a>核对 SHA-256。Android APK 更新会校验 <code>Ed25519 + SHA-256</code> 与签名证书匹配。Lexi 不支持 macOS。</p>
+        </section>
+
+        <div class="g-block" id="table" style="max-width:1240px;">
+          <h2><span data-lang="zh-hans">核对来源的正面对比<em>。</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="zh-hans">提示：小屏幕设备可左右滑动表格。MTool 单元格仅反映来自 mtool.app 的官方信息。“未说明”表示在我们核查的官方页面中未列出。</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Lexi Game Translator 与 MTool 对比表" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="zh-hans">功能</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Game Translator™</th>
+                  <th scope="col" lang="en">MTool</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">翻译方式</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">以各引擎原生格式写入<strong>离线文件补丁</strong>，自动创建并锁定 <code>SHA-256</code> 原始备份并支持一键还原；针对封闭的 Unity/Unreal 构建，在用户确认后配置运行时桥接（BepInEx + XUnity.AutoTranslator 或 UE4SS）；其他游戏使用实时屏幕 OCR 浮层</span></td>
+                  <td><span data-lang="zh-hans">通过辅助组件（如 <code>version.dll</code>）进行动态<strong>运行时挂钩</strong>，或加载缓存的 <code>TrsData.bin</code> / <code>ManualTransFile.json</code> 文件，并支持 MCenter 社区分享</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">引擎</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>18 种桌面引擎</strong>（Ren'Py、RPG Maker 2000 &ndash; MZ、Unity Mono 与 IL2CPP、Unreal Engine 4/5、Godot 3/4、Tyrano、WOLF RPG、KiriKiri、QSP、HTML/Twine、GameMaker、SRPG Studio）+ <strong>5 种 Android APK 重打包引擎</strong>（Ren'Py 7/8、RPG Maker MV/MZ、HTML/Twine、TyranoScript/TyranoBuilder）+ 通用实时屏幕 OCR</span></td>
+                  <td><span data-lang="zh-hans">RPG Maker（2000/2003 需插件、XP &ndash; MZ）、Unity、Unreal Engine 5、Godot、WOLF RPG、Ren'Py、Pixel Game Maker MV、Visual Novel Maker 等</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">支持平台</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>Windows 10 / 11</strong>（64 位）、原生 <strong>Linux x86_64 / Steam Deck（Beta）</strong>安全本地 <code>--web</code> 模式（<code>~66 MiB</code> AppImage / <code>~70 MiB</code> <code>.tar.gz</code>）以及 <strong>Android 8.0+ ARM64 APK</strong>（<code>~51 MiB</code>，直连侧载，无需电脑或 Root）。<strong>不支持 macOS。</strong>内置 13 种界面语言，含 RTL 阿拉伯语与 Bahasa Indonesia。</span></td>
+                  <td><span data-lang="zh-hans">Windows（7+）和 Android（10+）。我们核查的官方来源页面未说明是否支持 Linux / Steam Deck 和 macOS。</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">翻译服务提供方</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">免密钥免费机翻（Google + Microsoft Edge 链路）；带密钥支持 Bing / Yandex；无需 GPU 的离线 CPU <strong>MTranServer</strong>；15 款硬件感知 <strong>Ollama</strong> 模型目录、<strong>LM Studio</strong> 与 <code>llama.cpp</code>；<strong>BYOK</strong>（OpenAI、Gemini、Claude、DeepSeek、Groq 等）；可选封闭式<strong>云端翻译用量包</strong> <code>$4.99</code> 起（每 <code>150</code> 字符块：快速 <code>1</code> 点 / 质量 <code>2</code> 点；本地翻译记忆与术语表计 <code>0</code> 点）</span></td>
+                  <td><span data-lang="zh-hans">通过按月订阅档位使用内置在线翻译后端，或免费导出为 <code>ManualTransFile.json</code> 交由外部翻译；先前缓存的译文可离线加载；未说明内置本地大模型目录</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">价格与退款政策</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>免费 Basic</strong> 永久可用（无账号、不限速、不限行数）。可选 <strong>Pro 终身版首发价 $19.99</strong>（常规价 <code>$40</code>，附赠 <code>+10,000</code> 奖励点数）或 <strong>$6/月</strong>；云端用量包 <code>$4.99+</code>。<a href="/zh-hans/refund-policy/">14 天退款政策</a>（涵盖未激活的终身版兑换码、新订阅月付版及未使用的云端用量包；已激活的终身版不可退款）。</span></td>
+                  <td><span data-lang="zh-hans">免费版（检测、提取、手动 JSON 导入/导出、离线缓存）；面向内置在线引擎的按月订阅档位（每月 <strong>$3 / $7 / $15</strong>）；我们核查的官方来源页面未说明退款政策</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">备份与可逆性</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">在写入任何内容前自动创建经校验的 <code>SHA-256</code> 备份（首次原始备份已锁定）+ 一键还原</span></td>
+                  <td><span data-lang="zh-hans">将译文保存在独立的数据文件（<code>TrsData.bin</code>）中，不会永久覆盖原始脚本</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">标签、人名与源码许可</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">保护角色姓名（Pro 版可选导入无剧透 VNDB 公开元数据）、说话人标签、变量与标记标签并支持质检重试；闭源</span></td>
+                  <td><span data-lang="zh-hans">按引擎自动提取可翻译文本字段；支持手动 JSON 审校；闭源</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">杀毒软件与签名</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans"><strong>Windows 安装程序尚未进行代码签名</strong>，因此 Windows SmartScreen 会弹出警告 &mdash; 请在<a href="/zh-hans/install-help/">安装帮助页面</a>核对 <code>SHA-256</code>。Android APK 更新会校验 <code>Ed25519 + SHA-256</code> 与签名证书匹配。联机与反作弊游戏自动禁止打补丁（仅限实时 OCR）。</span></td>
+                  <td><span data-lang="zh-hans">使用运行时挂钩辅助组件（如 <code>version.dll</code>）；<code>mtool.app</code> 未说明代码签名状态</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="zh-hans">安装难度</span></th>
+                  <td class="is-lexi"><span data-lang="zh-hans">安装 Windows <code>.exe</code>、Linux/Steam Deck <code>AppImage</code>（<code>chmod +x</code>）/ <code>.tar.gz</code> 或官方直连侧载 Android APK；选择游戏文件夹并点击翻译；确认后即可一键完成 Unity/Unreal 运行时配置</span></td>
+                  <td><span data-lang="zh-hans">下载桌面应用，并将游戏可执行文件拖放到 MTool 中</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="zh-hans">公平性与核验说明：</span></strong>
+            <span data-lang="zh-hans">MTool 详情严格来源于 <a href="https://mtool.app/" target="_blank" rel="noopener">mtool.app</a>（核查于 2026 年十二月 18 日）。如需查看全部六款主流 PC 游戏翻译工具的并排对比，请访问我们的<a href="/zh-hans/game-translator-comparison/">完整游戏翻译工具对比</a>。</span>
+          </p>
+        </div>
+
+        <div class="g-block" id="choose">
+          <h2><span data-lang="zh-hans">何时更适合 Lexi &mdash; 何时保留 MTool<em>。</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="zh-hans">以下情况建议切换到 Lexi Game Translator™&hellip;</span></h3>
+              <p data-lang="zh-hans">你希望在 18 种桌面引擎上使用永久性的<strong>离线文件补丁</strong>，搭配自动锁定的 <code>SHA-256</code> 原始备份与一键还原，而非每次启动都附加运行时 DLL 钩子。你需要无月费的免费自动翻译（免密钥 Google/Edge、无需 GPU 的离线 CPU <strong>MTranServer</strong>、15 款本地 <strong>Ollama</strong> 模型、LM Studio、llama.cpp 或 BYOK）、原生 <strong>Linux / Steam Deck（Beta）</strong>，或可离线重打包 5 种引擎并提供通用实时屏幕 OCR 的 <strong>~51 MiB Android 8.0+ ARM64 APK</strong>。你更倾向于可选的一次性 <strong>Pro 终身版</strong>许可证（首发价 <code>$19.99</code>，常规价 <code>$40</code>）或受 14 天退款政策保障的封闭式云端用量包（<code>$4.99+</code>）。</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="zh-hans">以下情况建议继续保留 MTool&hellip;</span></h3>
+              <p data-lang="zh-hans">你已经依赖 <strong>MCenter 社区文件</strong>或现有的 <code>TrsData.bin</code> / <code>ManualTransFile.json</code> 缓存，更喜欢通过拖放可执行文件启动运行时挂钩，或者玩的是 MTool 明确列出的 <strong>Pixel Game Maker MV</strong> 或 <strong>Visual Novel Maker</strong> 等引擎（在 Lexi 中，未原生支持的引擎会回退到实时屏幕 OCR）。如果你仍在使用 <strong>Windows 7</strong>（Lexi 需要 Windows 10/11 64 位），或者只是想同时保留两款工具来对比测试同一款单机游戏，保留 MTool 完全合理。</p>
+            </div>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="zh-hans">关于 DLL 挂钩、杀毒检测与 Lexi 的签名状态</span></h2>
+            <p data-lang="zh-hans">从整体类别来看，安全软件通常会对运行时 DLL 注入或挂钩辅助组件（如 <code>version.dll</code>）进行更严格的审查，因为它们会附加到另一个正在运行的进程 &mdash; 这本身并不意味着工具属于恶意软件。Lexi 在单机游戏中采用了不同的方式：通过锁定 <code>SHA-256</code> 备份离线修补可读文件，并自动阻止对联机 / 反作弊游戏打补丁。</p>
+            <p data-lang="zh-hans"><strong>Lexi 同样保持透明：</strong>我们的 Windows 安装程序<strong>尚未进行代码签名</strong>，因此 Windows SmartScreen 会显示未知应用提示。请在运行前务必在<a href="/zh-hans/install-help/">安装帮助页面</a>核对已公布的 <code>SHA-256</code> 哈希值。在 Android 上，我们的更新器会在打开系统安装界面前校验 <code>Ed25519</code> 签名、<code>SHA-256</code> 哈希、防降级规则与签名证书匹配。</p>
+          </aside>
+        </div>
+
+        <div class="g-block" id="switch">
+          <h2><span data-lang="zh-hans">三步切换到 Lexi<em>。</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="zh-hans">你无需先卸载 MTool。不到一分钟即可在任意单机游戏文件夹上测试 Lexi &mdash; 或者无需电脑直接使用纯手机端的 Android APK 方案。</p>
+          </div>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">选择你的游戏文件夹（或先在线检测引擎）</span></h3>
+              <p data-lang="zh-hans">在 Windows 10/11 或 Linux / Steam Deck（Beta）上打开 Lexi Game Translator™ 并选择已安装的游戏文件夹。Lexi 会自动识别全部 <strong>18 种受支持的桌面引擎</strong> &mdash; 或者你也可以先在纯浏览器本地运行的<a href="/zh-hans/engine-finder/">游戏引擎检测工具</a>（零上传）中预览对应指南。联机与受反作弊保护的游戏会自动阻止文件补丁，并引导你改用实时屏幕 OCR。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">自动锁定 SHA-256 原始备份</span></h3>
+              <p data-lang="zh-hans">在 Lexi 修改哪怕一个脚本或数据文件之前，它都会创建经校验的 <code>SHA-256</code> 备份并<strong>锁定你的首次原始备份</strong>，确保后续重译绝不会覆盖干净的原始文件。如果想随时恢复未改动的原版游戏，点击一次还原即可。</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="zh-hans">使用免费机翻、离线 CPU/Ollama、BYOK 或云端用量包翻译</span></h3>
+              <p data-lang="zh-hans">可选免密钥 Google + Microsoft Edge、无需 GPU 的离线 CPU 版 <strong>MTranServer</strong>、<strong>15 款本地 Ollama 模型</strong>（或 LM Studio / <code>llama.cpp</code>）、自带 API 密钥（<strong>BYOK</strong>），或可选的封闭式<strong>云端翻译用量包</strong> <code>$4.99</code> 起（每 <code>150</code> 字符块：快速 <code>1</code> 点 / 质量 <code>2</code> 点；本地缓存的翻译记忆与术语表命中计 <code>0</code> 点）。完成后直接照常启动游戏 &mdash; 译文文件离线加载，无需运行时钩子。</p>
+            </li>
+          </ol>
+
+          <div class="g-tier-strip g-tier-strip--4" style="margin-top:24px;">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Android 方案（无需电脑）</span></span>
+              <p data-lang="zh-hans">直接在手机上安装官方 <code>~51 MiB</code> <code>arm64-v8a</code> APK（Android 8.0+），即可重打包 <strong>5 种脚本类引擎</strong>（Ren'Py 7/8、RPG Maker MV/MZ、HTML/Twine、TyranoScript/TyranoBuilder）以离线游玩 &mdash; 或在其他任意游戏上开启<strong>通用实时屏幕 OCR</strong>。请参阅<a href="/zh-hans/android-game-translation-guide/">Android APK 指南</a>。</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="zh-hans">Steam Deck 与 Linux（Beta）</span></span>
+              <p data-lang="zh-hans">通过 <code>~66 MiB</code> <code>AppImage</code> 或 <code>~70 MiB</code> <code>.tar.gz</code> 在安全本地 <code>--web</code> 模式下原生运行全部 18 种引擎 &mdash; 无需 Wine。注意：仅限 Windows 的 DXGI 连续 OCR、全局快捷键与桌面 Qt 图片工作室在 Linux 模式下保持禁用。请参阅<a href="/zh-hans/steam-deck-game-translation-guide/">Steam Deck 指南</a>。</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="zh-hans">常见问题</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="zh-hans">这里的 MTool 是指 NFC 应用还是 MT 管理器？</span></summary>
+              <p data-lang="zh-hans">都不是。本页面对比的是 PC 与 Android 游戏翻译工具 &mdash; Lexi Game Translator™ 与 MTool（<code>mtool.app</code>），并非 NFC MTools 或 MT 管理器。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Game Translator™ 在技术上与 MTool 有什么区别？</span></summary>
+              <p data-lang="zh-hans">MTool 通过运行时辅助组件（如 <code>version.dll</code>）动态挂钩受支持的游戏，或加载缓存的 <code>TrsData.bin</code> / <code>ManualTransFile.json</code> 文件，并提供 MCenter 社区分享。Lexi Game Translator™ 则在锁定经 <code>SHA-256</code> 校验的自动原始备份后，直接将译文写入 18 种桌面引擎各自的原生格式 &mdash; 并支持一键还原、经用户确认后配置的 Unity/Unreal 运行时桥接以及实时屏幕 OCR。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">为什么安全工具偶尔会重点审查游戏翻译器 &mdash; Lexi 有签名吗？</span></summary>
+              <p data-lang="zh-hans">通常而言，运行时 DLL 挂钩辅助组件（如 <code>version.dll</code>）因需要附加到另一个正在运行的进程，更容易受到安全软件的重点检查。Lexi 专注于单机游戏的离线文件补丁，并禁止对联机或反作弊游戏打补丁。透明说明：Lexi 的 Windows 安装程序目前尚未进行代码签名，因此 Windows SmartScreen 会弹出警告 &mdash; 请在我们的<a href="/zh-hans/install-help/">安装帮助页面</a>核对 <code>SHA-256</code> 校验和。Android APK 更新会校验 <code>Ed25519</code> 签名、<code>SHA-256</code> 哈希、防降级规则以及签名证书匹配。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">我可以在不订阅的情况下离线翻译 RPG Maker、WOLF RPG、Ren'Py 和 Unity 游戏吗？</span></summary>
+              <p data-lang="zh-hans">可以。Lexi 的免费 Basic 版包含免密钥的 Google 和 Microsoft Edge 在线机翻、无需 GPU 的离线 CPU 翻译 MTranServer、15 款硬件感知本地 Ollama 模型目录（以及 LM Studio 与 <code>llama.cpp</code>）和自带密钥（BYOK）AI &mdash; 无需登录、不限速且不限行数。据 <code>mtool.app</code> 显示，MTool 可离线加载先前缓存的译文，并为内置在线翻译引擎提供按月订阅档位。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">Lexi Game Translator™ 支持 Android 和 Steam Deck / Linux 吗？</span></summary>
+              <p data-lang="zh-hans">支持。原生 Linux <code>x86_64</code> 与 Steam Deck（Beta）通过安全本地 <code>--web</code> 模式支持全部 18 种引擎（约 66 MiB AppImage 或约 70 MiB <code>.tar.gz</code>）。在 Android 8.0+（<code>arm64-v8a</code>）上，约 51 MiB 的官方直连侧载 APK 可离线重打包 5 种脚本类引擎（Ren'Py 7/8、RPG Maker MV/MZ、HTML/Twine、TyranoScript/TyranoBuilder），并为其他任意游戏提供通用实时屏幕 OCR &mdash; 无需电脑或 Root。Lexi 不支持 macOS。据 <code>mtool.app</code> 显示，MTool 支持 Windows 7+ 和 Android 10+。</p>
+            </details>
+            <details>
+              <summary><span data-lang="zh-hans">与 MTool 相比，Lexi Game Translator™ 价格如何，是否支持退款？</span></summary>
+              <p data-lang="zh-hans">Lexi Basic 永久免费。可选的 Pro 终身版首发价为 $19.99（常规价 $40，附赠 +10,000 奖励点数），或选择 Pro 月付版 $6/月；可选的封闭式云端翻译用量包 $4.99 起（每 150 字符块：快速计 1 点 / 质量计 2 点；本地缓存的翻译记忆与术语表计 0 点）。未激活的 Pro 终身版兑换码（已激活的终身版不可退款）、新订阅的 Pro 月付版以及未使用的云端用量包均适用我们的<a href="/zh-hans/refund-policy/">14 天退款政策</a>。据 <code>mtool.app</code> 显示，MTool 提供免费版，以及面向内置在线引擎的 $3 / $7 / $15 月付档位。</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="zh-hans">相关对比与指南</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/game-translator-comparison/"><span data-lang="zh-hans">完整游戏翻译工具对比</span></a></h3>
+              <p data-lang="zh-hans">将 Lexi 与 RuneTranslate、MTool、Translator++、XUnity.AutoTranslator 和 LunaTranslator 并排对比。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/runetranslate-alternative/"><span data-lang="zh-hans">RuneTranslate 替代方案指南</span></a></h3>
+              <p data-lang="zh-hans">横向对比 Lexi 与 RuneTranslate 的 18 种引擎、macOS 对比 Android APK、实时 OCR、本地 AI 与一次性买断价格。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/engine-finder/"><span data-lang="zh-hans">游戏引擎检测工具（免费）</span></a></h3>
+              <p data-lang="zh-hans">在浏览器内零上传识别游戏引擎，直接跳转至对应的翻译指南。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 汉化教程</span></a></h3>
+              <p data-lang="zh-hans">离线翻译 RPG Maker 2000 至 MZ，自带自动备份、标签保护与 Android MV/MZ APK 重打包。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 汉化教程</span></a></h3>
+              <p data-lang="zh-hans">无需运行时挂钩即可整洁提取并翻译 WOLF RPG Editor 脚本，始终锁定原始备份。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/android-game-translation-guide/"><span data-lang="zh-hans">Android ARM64 APK 指南</span></a></h3>
+              <p data-lang="zh-hans">设备端 5 引擎离线 APK 重打包、基于 ML Kit 的通用实时屏幕 OCR 以及 PC 到 JoiPlay Wi-Fi 二维码传输。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助与 SHA-256 校验和</span></a></h3>
+              <p data-lang="zh-hans">核对 Windows 安装程序校验和、安全通过 SmartScreen，并查看 Android APK 签名证书指纹。</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/zh-hans/download/"><span data-lang="zh-hans">下载中心与价格</span></a></h3>
+              <p data-lang="zh-hans">Windows、Linux / Steam Deck（Beta）与 Android APK 的官方 R2 和 GitHub 链接 &mdash; 以及<a href="/zh-hans/store/">商店价格</a>。</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro 与云端翻译用量包">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="zh-hans">Lexi Pro 与云端翻译用量包</span></span>
+    <p class="guide-store-cta__h"><span data-lang="zh-hans">零 API 配置，翻译更快更省心</span></p>
+    <p class="guide-store-cta__p"><span data-lang="zh-hans">Lexi Basic 永久免费。升级 Pro 终身版（首发价 $19.99，常规价 $40，附赠 +10,000 奖励点数）即可解锁 AI Studio、实时 OCR、图片工作室与离线 Whisper；也可按需选购 $4.99 起的免密钥云端翻译用量包 — 均享我们的 <a href="/zh-hans/refund-policy/">14 天退款政策</a>。</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/zh-hans/store/#pro"><span data-lang="zh-hans">对比 Basic 与 Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/zh-hans/store/#credits"><span data-lang="zh-hans">云端用量包（$4.99 起）</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/zh-hans/ai-credits-guide/"><span data-lang="zh-hans">AI 点数计费说明</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="试用 Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="zh-hans">在保留现有配置的同时试用 Lexi Game Translator™<em>。</em></span></h2>
+            <p data-lang="zh-hans">Basic 版在 Windows 10/11（64 位）、Linux / Steam Deck（Beta）与 Android 8.0+ ARM64 APK（约 51 MiB）上永久免费 &mdash; 无需登录、不限行数，并为每款打补丁的游戏自动锁定 SHA-256 原始备份。</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe"><span data-lang="zh-hans">下载 Windows 版（.exe，约 141 MiB）</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/zh-hans/download/#android"><span data-lang="zh-hans">Android APK（约 51 MiB）</span></a>
+              <a class="btn" href="/zh-hans/store/?plan=pro-lifetime#pro"><span data-lang="zh-hans">价格与 Pro 终身版</span></a>
+              <a class="btn" href="/zh-hans/game-translator-comparison/"><span data-lang="zh-hans">对比全部 6 款工具</span></a>
+            </div>
+            <div class="g-prose" style="margin-top:28px;">
+              <h3><span data-lang="zh-hans">出处</span></h3>
+              <ul class="notes">
+                <li><span data-lang="zh-hans"><strong>MTool</strong>：<a href="https://mtool.app/" target="_blank" rel="noopener">mtool.app</a>（核查于 2026 年十二月 18 日 &mdash; 支持引擎、Windows 7+ / Android 10+、运行时挂钩、<code>TrsData.bin</code> / <code>ManualTransFile.json</code>、MCenter 与会员档位）</span></li>
+                <li><span data-lang="zh-hans"><strong>Lexi Game Translator™</strong>：<a href="/zh-hans/lexi-game-translator/">产品页面</a> &middot; <a href="/zh-hans/supported-engines/">18 种支持引擎</a> &middot; <a href="/zh-hans/android-game-translation-guide/">Android APK 指南</a> &middot; <a href="/zh-hans/install-help/">安装帮助</a> &middot; <a href="/zh-hans/refund-policy/">14 天退款政策</a></span></li>
+              </ul>
+            </div>
+            <p class="cmp-legal">
+              <span data-lang="zh-hans">商标声明：MTool、NFC MTools、MT 管理器、RuneTranslate、Translator++、XUnity.AutoTranslator 与 LunaTranslator 均为其各自所有者的产品或项目。Lexi Apps 与上述任何项目均无隶属或背书关系。所有名称仅用于客观对比与概念消歧。</span>
+            </p>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/zh-hans/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/zh-hans/"><span data-lang="zh-hans">主站</span></a></li>
+    <li><a href="/zh-hans/download/"><span data-lang="zh-hans">下载</span></a></li>
+    <li><a href="/zh-hans/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/zh-hans/install-help/"><span data-lang="zh-hans">安装帮助</span></a></li>
+    <li><a href="/zh-hans/game-translator-comparison/"><span data-lang="zh-hans">工具对比</span></a></li>
+    <li><a href="/zh-hans/renpy-translation-guide/"><span data-lang="zh-hans">Ren'Py 指南</span></a></li>
+    <li><a href="/zh-hans/rpg-maker-translation-guide/"><span data-lang="zh-hans">RPG Maker 指南</span></a></li>
+    <li><a href="/zh-hans/unity-translation-guide/"><span data-lang="zh-hans">Unity 指南</span></a></li>
+    <li><a href="/zh-hans/unreal-engine-translation-guide/"><span data-lang="zh-hans">Unreal Engine 指南</span></a></li>
+    <li><a href="/zh-hans/wolf-rpg-translation-guide/"><span data-lang="zh-hans">WOLF RPG 指南</span></a></li>
+    <li><a href="/zh-hans/godot-translation-guide/"><span data-lang="zh-hans">Godot 指南</span></a></li>
+    <li><a href="/zh-hans/kirikiri-translation-guide/"><span data-lang="zh-hans">KiriKiri 指南</span></a></li>
+    <li><a href="/zh-hans/tyrano-translation-guide/"><span data-lang="zh-hans">TyranoBuilder 指南</span></a></li>
+    <li><a href="/zh-hans/supported-engines/"><span data-lang="zh-hans">支持的引擎</span></a></li>
+    <li><a href="/zh-hans/live-ocr-image-studio-guide/"><span data-lang="zh-hans">实时 OCR 与图片工作室</span></a></li>
+    <li><a href="/zh-hans/ai-ollama-setup-guide/"><span data-lang="zh-hans">AI 与 Ollama 指南</span></a></li>
+    <li><a href="/zh-hans/android-game-translation-guide/"><span data-lang="zh-hans">Android 指南</span></a></li>
+    <li><a href="/zh-hans/steam-deck-game-translation-guide/"><span data-lang="zh-hans">Steam Deck / Linux 指南</span></a></li>
+    <li><a href="/zh-hans/store/"><span data-lang="zh-hans">价格</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="zh-hans">服务条款</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="zh-hans">隐私政策</span></a></li>
+    <li><a href="/zh-hans/refund-policy/"><span data-lang="zh-hans">退款政策</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="zh-hans">关闭</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

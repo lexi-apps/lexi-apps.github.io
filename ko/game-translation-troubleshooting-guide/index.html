@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ko" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임 번역 오류 해결: 충돌, 문자 깨짐 &amp; 네모 글자</title>
+<meta name="description" content="번역한 PC &amp; Android 게임이 실행 직후 충돌하거나, □□□ 네모 글자나 깨진 Shift-JIS 문자가 보이거나, Steam 업데이트 후 원래 언어로 되돌아간 문제를 단계별로 해결해요.">
+<link rel="canonical" href="https://lexiapps.dev/ko/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/game-translation-troubleshooting-guide/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/game-translation-troubleshooting-guide/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="게임 번역 오류 해결: 충돌, 문자 깨짐 &amp; 네모 글자">
+<meta property="og:description" content="번역한 PC &amp; Android 게임이 실행 직후 충돌하거나, □□□ 네모 글자나 깨진 Shift-JIS 문자가 보이거나, Steam 업데이트 후 원래 언어로 되돌아간 문제를 단계별로 해결해요.">
+<meta property="og:url" content="https://lexiapps.dev/ko/game-translation-troubleshooting-guide/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Windows, Linux / Steam Deck (Beta), Android ARM64 APK용 Lexi Game Translator 문제 해결 가이드">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="게임 번역 오류 해결: 충돌, 문자 깨짐 &amp; 네모 글자">
+<meta name="twitter:description" content="번역한 PC &amp; Android 게임이 실행 직후 충돌하거나, □□□ 네모 글자나 깨진 Shift-JIS 문자가 보이거나, Steam 업데이트 후 원래 언어로 되돌아간 문제를 단계별로 해결해요.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ko">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "번역된 게임 오류 해결: 충돌, 문자 깨짐 & 네모 글자",
+      "description": "번역한 PC 및 Android 게임이 실행 직후 충돌하거나, □□□ 네모 글자가 보이거나, Shift-JIS 문자가 깨지거나, Steam 또는 itch.io 업데이트 후 원래 언어로 되돌아간 문제를 단계별로 해결하는 가이드예요.",
+      "inLanguage": "ko",
+      "url": "https://lexiapps.dev/ko/game-translation-troubleshooting-guide/",
+      "mainEntityOfPage": "https://lexiapps.dev/ko/game-translation-troubleshooting-guide/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ko/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ko/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ko/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "문제 해결 가이드",
+          "item": "https://lexiapps.dev/ko/game-translation-troubleshooting-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "번역한 게임이 실행 직후 바로 충돌하는 이유는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "가장 흔한 원인은 변경된 자리 표시자, 제어 코드, 따옴표 또는 들여쓰기 수준이에요 — 예를 들어 [player], {i}, \\n, \\V[1], 깨진 Ren'Py 따옴표 또는 잘못된 RPG Maker JSON 구문 등이에요. Lexi Game Translator™의 품질 및 편집을 열어 표시된 정확한 줄을 찾아 문제 재번역을 실행하거나(또는 직접 수정하고), 클릭 한 번으로 SHA-256 검증 원본 백업을 복원하세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "번역된 글자가 □□□ 네모 글자로 보이거나 발음 구별 기호가 빠지는 이유는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네모 글자(토푸)는 텍스트 인코딩은 읽을 수 있지만 게임에 내장된 글꼴에 튀르키예어(ğ, ş, ı), 키릴 문자, CJK 또는 아랍어 글리프가 없다는 뜻이에요. Lexi의 글꼴 패치(Ren'Py 내장 대체 글꼴, RPG Maker MV/MZ 자동 글꼴 패치, Android 자동 글꼴 및 아랍어 RTL 패처)를 적용하거나, 비트맵 글꼴에 스마트 단순화를 켜거나, Unity TextMeshPro 게임이라면 전용 Unity TMP 글꼴 가이드를 따르세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "번역 후 æ–‡å—— 또는 ????처럼 깨진 Shift-JIS 문자(모지바케)는 어떻게 고치나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "문자 깨짐은 레거시 Shift-JIS(cp932) 또는 Windows-1251 게임 파일을 잘못된 인코딩으로 읽거나 저장했을 때, 혹은 UTF-8 BOM이 엄격한 파서를 깨뜨릴 때 발생해요. Lexi는 원본 인코딩을 자동으로 감지하고, 필요하면 KiriKiri .ks 스크립트를 UTF-16LE(BOM 포함)로 업그레이드하며, Shift-JIS에 문자를 담을 수 없을 때는 WOLF RPG Editor 3 호환 UTF-8로 저장하고, GameMaker 외부 언어 파일은 BOM 없는 UTF-8로 저장해요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Steam이나 itch.io 업데이트 후 게임이 원래 언어로 돌아갔어요 — 처음부터 다시 번역해야 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 스토어 업데이트는 게임 폴더 안의 패치된 파일만 덮어쓰고, 로컬 번역 메모리(TM)와 용어집은 그 밖에 안전하게 보관돼요. 업데이트된 폴더에서 번역을 다시 실행하면 변경되지 않은 줄은 TM에서 0크레딧으로 다시 적용되고 새로 추가되거나 바뀐 줄만 번역으로 보내져요. Pro에는 대규모 빌드 간에 더 깔끔하게 이전하는 업데이트 후 이전(버전 마이그레이터)도 포함돼 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Unity 게임에 □□□ 네모 글자가 보이거나 BepInEx 번역이 멈추면 어떻게 해야 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Unity 게임에는 별도의 TextMeshPro 글꼴 아틀라스와 Mono/IL2CPP 후킹 점검이 필요해요. 글리프가 빠졌다면 Unity TMP 글꼴 가이드(시스템 글꼴, 자동 TMP 팩 또는 IL2CPP 단순화)를 따르세요. 번역이 아예 나타나지 않는다면 BepInEx & XUnity 문제 해결 가이드를 열어 LogOutput.log, 런타임 아키텍처, Steam Deck / Proton WINEDLLOVERRIDES 설정을 확인하세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "깨진 번역 패치를 되돌려 수정되지 않은 원본 게임 파일로 복구할 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 변경 사항을 쓰기 전에 Lexi Game Translator™는 원본 파일의 SHA-256 검증 백업을 저장해요. 백업 및 메모리 → 최신 백업 복원을 열어 클릭 한 번으로 깔끔하게 되돌린 뒤, 다시 패치하기 전에 품질 및 편집을 재실행하세요."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ko">본문으로 건너뛰기</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ko/" aria-label="Lexi Apps, 홈" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="주 메뉴">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ko">앱</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ko/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ko">Windows, Linux, Android에서 게임을 즐기세요</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ko/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ko">어떤 앱에서든 타이핑 대신 말하세요</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ko">가이드</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ko/engine-finder/"><span data-lang="ko">엔진 찾기</span></a>
+              <a class="dd__item gcard__a" href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck 및 Linux 가이드</span></a>
+              <a class="dd__item gcard__a" href="/ko/android-game-translation-guide/"><span data-lang="ko">Android 가이드</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#game-translator"><span data-lang="ko">전체 가이드 32개</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ko/windows-voice-typing-guide/"><span data-lang="ko">Windows 음성 입력</span></a>
+              <a class="dd__item gcard__a" href="/ko/translate-anywhere-windows-guide/"><span data-lang="ko">어디서나 번역 (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ko/voice-dictation-comparison/"><span data-lang="ko">음성 받아쓰기 비교</span></a>
+              <span class="gcard__sub"><span data-lang="ko">도움말</span></span>
+              <a class="dd__item gcard__a" href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a>
+              <a class="dd__item gcard__a" href="/ko/videos/"><span data-lang="ko">영상 튜토리얼</span></a>
+              <a class="dd__item gcard__all" href="/ko/guides/#dictate"><span data-lang="ko">가이드 3개 모두 보기</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ko/store/"><span data-lang="ko">가격</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ko">커뮤니티</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ko">커뮤니티</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ko">강조 색상</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="언어"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">KO</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/game-translation-troubleshooting-guide/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/game-translation-troubleshooting-guide/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/game-translation-troubleshooting-guide/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/game-translation-troubleshooting-guide/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/game-translation-troubleshooting-guide/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/game-translation-troubleshooting-guide/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/game-translation-troubleshooting-guide/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ko/game-translation-troubleshooting-guide/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/game-translation-troubleshooting-guide/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="검색">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="ko">검색</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/ko/download/"><span data-lang="ko">다운로드</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ko">메뉴</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ko">Lexi, 사이트 마스코트</span></span>
+    <span data-msg="kose-close"><span data-lang="ko">Lexi 숨기기</span></span>
+    <span data-msg="kose-show"><span data-lang="ko">Lexi 보이기</span></span>
+    <span data-msg="kose-tools"><span data-lang="ko">Lexi 조작</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ko">Lexi 작게</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ko">Lexi 크게</span></span>
+    <span data-msg="kose-reset"><span data-lang="ko">Lexi를 원래 구석으로</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ko">Lexi 음성 켜기</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ko">Lexi 음성 끄기</span></span>
+    <span data-msg="kose-volume"><span data-lang="ko">Lexi 음성 볼륨</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ko">클릭하면 팁을 볼 수 있어요. 드래그하거나 방향키로 옮길 수 있어요.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ko">다운로드가 시작됐어요!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ko">이 페이지는 길을 잃은 것 같아요! <a href="/ko/">홈페이지</a>로 돌아가요.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 어떤 PC 게임이든 내 언어로 플레이해 볼까요?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ko">안녕하세요! 저는 Lexi예요. 저를 클릭하면 팁을 알려 드려요.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ko">Lexi Game Translator Basic은 계속 무료이며 계정이 필요 없어요.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ko">새 영상과 업데이트 소식을 보려면 팔로우해 주세요!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ko">설치 중에 Windows 경고가 떴나요? <a href="/ko/install-help/">설치 도움말</a> 페이지에서 해결 방법을 확인하세요.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ko">모든 가이드는 상단 메뉴의 '가이드'에 있어요.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ko">조용히 보고 싶으세요? 제 옆의 ✕ 버튼을 누르면 숨겨져요.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ko">저를 화면 어디로든 드래그할 수 있어요. 옆의 버튼으로 제 크기를 바꿀 수 있어요.</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="이동 경로">
+            <p class="g-crumbs"><a href="/ko/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ko">문제 해결 가이드</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ko">가이드 <span>/</span> 문제 해결 <span>/</span> PC, Steam Deck &amp; Android</span></p>
+          <h1 id="g-title"><span data-lang="ko">번역된 게임 오류 해결: 충돌, 문자 깨짐 &amp; 네모 글자<em>.</em></span></h1>
+          <p class="sec__lede" data-lang="ko">번역한 게임이 실행 직후 충돌하거나, 일본어 텍스트가 깨진 기호로 변하거나, <code>□□□</code> 네모 글자가 그려지거나, Steam 업데이트 후 되돌아갔나요? 아래에서 증상을 선택하면 <strong>Lexi Game Translator™</strong>를 활용한 <strong>Ren'Py</strong>, <strong>RPG Maker</strong>, <strong>WOLF RPG</strong>, <strong>KiriKiri</strong>, <strong>GameMaker</strong>, <strong>Unity</strong>, <strong>Android</strong> 단계별 해결 방법을 볼 수 있어요.</p>
+          <nav class="g-toc" aria-label="이 페이지의 목차">
+            <a href="#quick-answer"><span data-lang="ko">빠른 분류</span></a>
+            <a href="#crash"><span data-lang="ko">충돌 / 오류 줄</span></a>
+            <a href="#mojibake"><span data-lang="ko">문자 깨짐 / Shift-JIS</span></a>
+            <a href="#boxes"><span data-lang="ko">네모 글자 □□□</span></a>
+            <a href="#update-revert"><span data-lang="ko">업데이트 되돌림</span></a>
+            <a href="#faq"><span data-lang="ko">자주 묻는 질문</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="ko">빠른 분류 &middot; 증상 &rarr; 즉시 해결</span></p>
+              <h2 id="quick-answer-h"><span data-lang="ko">정확한 오류를 선택하고 해결 방법으로 바로 이동하세요<em>.</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="ko">18개 엔진 &middot; Windows, Linux (Beta) &amp; Android</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="ko">게임이 어떤 엔진을 쓰는지 잘 모르겠다면 무료 <a href="/ko/engine-finder/">엔진 찾기</a>로 먼저 확인한 뒤, 아래에서 맞는 카드나 분류 표를 따라가세요.</p>
+
+          <div class="g-engine-grid" style="margin-top:22px;">
+            <div class="g-mini-engine">
+              <h3><a href="#crash"><span data-lang="ko">게임이 켜지지 않음 / 충돌</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="ko">깨진 자리 표시자(<code>[player]</code>, <code>{i}</code>, <code>\V[1]</code>), 따옴표, 들여쓰기 또는 JSON 구문 오류예요. <strong>품질 및 편집</strong>이나 원클릭 <strong>SHA-256 백업 복원</strong>으로 해결하세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="#mojibake"><span data-lang="ko">깨진 Shift-JIS / 문자 깨짐</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="ko">RPG Maker XP/VX Ace, WOLF RPG, KiriKiri, GameMaker에서 <strong>Shift-JIS와 UTF-8 / UTF-16LE</strong> 불일치로 생기는 <code>æ–‡å——</code>나 <code>????</code> 같은 깨진 기호예요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="#boxes"><span data-lang="ko">네모 글자 □□□</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="ko">Ren'Py, RPG Maker MV/MZ, GameMaker, KiriKiri, Android APK 또는 Unity TextMeshPro에서 튀르키예어, 키릴 문자, CJK, 아랍어 글리프가 빠진 증상이에요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="#update-revert"><span data-lang="ko">Steam 업데이트 후 텍스트 되돌림</span> <span aria-hidden="true">&rarr;</span></a></h3>
+              <p data-lang="ko">스토어 업데이트가 패치된 파일을 교체했어요. 변경되지 않은 줄을 <strong>번역 메모리(TM)</strong>에서 <strong>0크레딧</strong>으로 다시 적용하고 새 줄만 번역하세요.</p>
+            </div>
+          </div>
+
+          <p class="cmp-table-hint" style="margin-top:22px;"><span data-lang="ko">작은 화면에서는 가로로 스크롤해 모든 열을 확인하세요.</span></p>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table" style="min-width:640px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">증상</span></th>
+                  <th scope="col"><span data-lang="ko">근본 원인</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="ko">가장 빠른 해결책</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><a href="#crash"><span data-lang="ko">실행 시 충돌 또는 트레이스백</span></a></th>
+                  <td><span data-lang="ko">변경된 코드/자리 표시자(<code>[player]</code>, <code>{i}</code>, <code>\V[1]</code>), 들여쓰기 또는 깨진 JSON</span></td>
+                  <td class="is-lexi"><span data-lang="ko"><strong>품질 및 편집</strong> &rarr; <strong>문제 재번역</strong>을 확인하거나 SHA-256 백업을 복원하세요</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="#mojibake"><span data-lang="ko">깨진 기호 / <code>????</code></span></a></th>
+                  <td><span data-lang="ko">Shift-JIS (<code>cp932</code>)와 UTF-8 / UTF-16LE 불일치 또는 원치 않는 BOM</span></td>
+                  <td class="is-lexi"><span data-lang="ko">인코딩 자동 감지, KiriKiri를 UTF-16LE BOM으로 업그레이드, GameMaker를 BOM 없는 UTF-8로 저장</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="#boxes"><span data-lang="ko"><code>□□□</code> 네모 글자</span></a></th>
+                  <td><span data-lang="ko">게임 글꼴에 튀르키예어, 키릴 문자, CJK 또는 아랍어 글리프가 없음</span></td>
+                  <td class="is-lexi"><span data-lang="ko">자동 글꼴 패치 / 대체 글꼴 / 스마트 단순화 또는 <a href="/ko/unity-tmp-font-guide/">Unity TMP 글꼴 가이드</a></span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="#update-revert"><span data-lang="ko">원래 언어로 되돌아감</span></a></th>
+                  <td><span data-lang="ko">Steam 또는 itch.io 업데이트가 패치된 게임 파일을 덮어씀</span></td>
+                  <td class="is-lexi"><span data-lang="ko"><strong>번역</strong> 재실행(TM이 기존 줄을 <code>0</code>크레딧으로 재사용) 또는 Pro <strong>버전 마이그레이터</strong></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="dl-linux__btns" style="margin-top:22px;">
+            <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe">
+              <span data-lang="ko">Windows 설치 파일 다운로드 (~141 MiB)</span>
+              <span aria-hidden="true">&darr;</span>
+            </a>
+            <a class="btn" href="/ko/download/#android">
+              <span data-lang="ko">Android APK (~51 MiB)</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn" href="/ko/engine-finder/">
+              <span data-lang="ko">엔진 찾기 열기</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+          <p class="dl-linux__meta" data-lang="ko">Lexi Basic은 평생 무료 &middot; 직접 Cloudflare R2 Windows 설치 파일 (<code>~141 MiB</code>) &middot; Linux / Steam Deck (Beta) &amp; Android APK는 <a href="/ko/download/">다운로드 허브 &rarr;</a></p>
+        </section>
+
+        <!-- FIX 1: Crash / Won't Start -->
+        <section class="g-block" id="crash" aria-labelledby="crash-h">
+          <h2 id="crash-h"><span data-lang="ko">해결 1 &mdash; 번역된 게임이 켜지지 않거나 충돌할 때</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">패치 전에는 잘 작동하던 게임이 번역 직후 충돌하거나 스크립트 오류를 낸다면, 거의 항상 게임 엔진이 잘못된 줄 하나에 걸린 거예요. 번역 모델이 간혹 변수 이름을 번역하거나, 닫는 중괄호를 빼먹거나, 따옴표를 깨뜨리거나, 공백을 바꿀 수 있어요.</p>
+          </div>
+
+          <h3 class="g-subhead"><span data-lang="ko">흔한 충돌 원인 (설명용 예시 &mdash; 복사하지 마세요)</span></h3>
+          <pre class="g-code" data-no-copy><code># Ren'Py: broken placeholder, tag, quote, or indentation
+<span class="t">BAD:</span>   "Merhaba [oyuncu], {i}dikkatli" ol!
+<span class="t">GOOD:</span>  "Merhaba [player], {i}dikkatli{/i} ol!"
+
+# RPG Maker MV/MZ: broken control code or unescaped JSON quote
+<span class="t">BAD:</span>   "Altın: \v[1] - "Hadi" gidelim!"
+<span class="t">GOOD:</span>  "Altın: \V[1] - \"Hadi\" gidelim!\n"</code></pre>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">품질 검사(QA)로 문제가 된 정확한 줄 찾기</span></h3>
+              <p data-lang="ko">Lexi Game Translator™에서 <strong>품질 및 편집</strong>을 여세요. 자동 QA 검증기가 모든 줄에서 누락되거나 변경된 자리 표시자(<code>[player]</code>, <code>{i}</code>, <code>\n</code>, <code>\V[1]</code>, <code>\C[2]</code>), 짝이 맞지 않는 따옴표, 닫히지 않은 마크업 태그, Ren'Py 들여쓰기 문제, RPG Maker JSON 구문 오류를 검사해 정확한 파일과 줄 번호를 표시하므로 직접 찾을 필요가 없어요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">문제 재번역으로 표시된 줄만 수정하기</span></h3>
+              <p data-lang="ko"><strong>문제 재번역</strong>을 클릭해 자리 표시자 보호를 켠 채 표시된 행만 다시 번역하거나, 내장 편집기에서 직접 문구를 고치세요(또는 Excel/LibreOffice에서 <strong>CSV</strong> 내보내기/가져오기 이용). 일부 스크립트에서 잘못된 소문자 코드 <code>\v[1]</code>과 원본 <code>\V[1]</code>의 차이에 주의하고, 원시 JSON 문자열 안의 따옴표는 항상 <code>\"</code>로 이스케이프하세요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">원클릭 SHA-256 백업 복원으로 깔끔하게 되돌리기</span></h3>
+              <p data-lang="ko">Lexi는 게임 폴더를 건드리기 전에 <strong>SHA-256</strong> 해시로 검증된 원본 백업을 저장해요. 게임이 여전히 실행되지 않으면 <strong>백업 및 메모리 &rarr; 최신 백업 복원</strong>을 열어 모든 원본 파일을 바이트 단위로 되돌리세요. 깨끗한 게임이 실행되는지 확인한 다음 수정된 번역을 다시 적용하세요.</p>
+            </li>
+          </ol>
+
+          <aside class="g-note">
+            <h2><span data-lang="ko">Ren'Py &amp; RPG Maker 빠른 실행 점검</span></h2>
+            <p data-lang="ko"><strong>Ren'Py:</strong> 게임 루트 폴더의 <code>traceback.txt</code>를 확인하세요 &mdash; 정확한 <code>game/tl/&lt;lang&gt;/</code> 파일과 줄 번호가 찍혀 있어요. 빠진 콜론, 어긋난 4칸 들여쓰기, 대사 문자열 안의 잘못된 <code>"</code> 문자를 찾아보세요.</p>
+            <p data-lang="ko"><strong>RPG Maker MV/MZ:</strong> 플레이테스트 콘솔이 활성화된 상태에서 게임 창의 <code>F8</code> 또는 <code>F12</code>를 눌러 <code>www/data/</code> 또는 <code>data/</code> 안에서 파싱에 실패한 정확한 JSON 파일 이름을 확인하세요. 엔진별 구조는 <a href="/ko/renpy-translation-guide/">Ren'Py 가이드</a>와 <a href="/ko/rpg-maker-translation-guide/">RPG Maker 가이드</a>를 참고하세요.</p>
+          </aside>
+        </section>
+
+        <!-- FIX 2: Mojibake / Shift-JIS -->
+        <section class="g-block" id="mojibake" aria-labelledby="mojibake-h">
+          <h2 id="mojibake-h"><span data-lang="ko">해결 2 &mdash; 깨진 문자 &amp; Shift-JIS 모지바케</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko"><code>æ–‡å——</code>, <code>Ã¶</code>, <code>ï¿½</code> 또는 줄줄이 이어진 <code>????</code> 같은 깨진 텍스트를 <strong>문자 깨짐(모지바케)</strong>이라고 해요. 레거시 <strong>Shift-JIS (<code>cp932</code>)</strong> 또는 <strong>Windows-1251</strong> 인코딩 파일을 <strong>UTF-8</strong>로 열거나 저장할 때(또는 그 반대로), 혹은 텍스트 편집기가 엔진이 원하지 않는 UTF-8 <strong>BOM</strong> 바이트 시퀀스를 몰래 삽입할 때 발생해요.</p>
+          </div>
+
+          <h3 class="g-subhead"><span data-lang="ko">예시: Latin-1 / UTF-8로 잘못 읽힌 Shift-JIS 바이트 (복사하지 마세요)</span></h3>
+          <pre class="g-code" data-no-copy><code><span class="t">MOJIBAKE:</span>  æ—¥æœ¬èªž / Ã‡eviri baÅŸarÄ±sÄ±z / ????
+<span class="t">EXPECTED:</span>  日本語 / Çeviri başarılı</code></pre>
+
+          <p class="cmp-table-hint"><span data-lang="ko">작은 화면에서는 가로로 스크롤해 모든 엔진 규칙을 확인하세요.</span></p>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table" style="min-width:660px;">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ko">엔진 &amp; 형식</span></th>
+                  <th scope="col"><span data-lang="ko">문자 깨짐 발생 원인</span></th>
+                  <th scope="col" class="is-lexi"><span data-lang="ko">Lexi의 예방 &amp; 해결 방식</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker XP / VX / VX Ace (<code>.rgssad</code> / <code>.rgss2a</code> / <code>.rgss3a</code>)</span></a></th>
+                  <td><span data-lang="ko">레거시 일본어 Ruby Marshal 문자열과 아카이브 스크립트가 Shift-JIS 또는 Windows 코드 페이지와 비-ASCII 대상 텍스트를 섞어 써요</span></td>
+                  <td class="is-lexi"><span data-lang="ko">지원하는 <code>.rgss*</code> 아카이브와 바이너리 Ruby 데이터를 안전하게 읽고, SHA-256 백업으로 인코딩 호환성을 유지해요</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG Editor (<code>Data.wolf</code> / <code>Data/</code>)</span></a></th>
+                  <td><span data-lang="ko">WOLF RPG Editor 2는 Shift-JIS (<code>cp932</code>)를 기대하므로 튀르키예어 <em>ğ / ş / ı</em>나 발음 구별 기호가 있는 라틴 문자를 저장할 수 없어요</span></td>
+                  <td class="is-lexi"><span data-lang="ko">Shift-JIS와 UTF-8을 자동 감지하고, Editor 2에서는 <strong>스마트 단순화</strong>를 제안하거나 필요시 Editor 3 호환 UTF-8을 저장해요</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri / KAG (<code>.ks</code> / <code>.tjs</code>)</span></a></th>
+                  <td><span data-lang="ko">Shift-JIS로 저장된 오래된 일본어 <code>.ks</code> 스크립트를 그대로 다시 저장하면 튀르키예어, 키릴 문자, 유럽 악센트 문자가 깨져요</span></td>
+                  <td class="is-lexi"><span data-lang="ko">원본 줄 바꿈을 유지하면서 작성하는 <code>.ks</code> 파일을 <strong>UTF-16LE(BOM 포함)</strong>(KiriKiri 기본 유니코드 형식)로 자동 업그레이드해요</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="/ko/gamemaker-translation-guide/"><span data-lang="ko">GameMaker (<code>data.win</code> / JSON, INI, CSV)</span></a></th>
+                  <td><span data-lang="ko">UTF-8 BOM으로 수동 편집해 저장하면 파서가 깨지거나 첫 번째 키가 손상되고, 엄격한 ANSI 인코딩은 확장 문자를 깨뜨려요</span></td>
+                  <td class="is-lexi"><span data-lang="ko"><code>STRG</code>에 UTF-8 문자열을 깔끔하게 추가하고 외부 언어 파일을 <strong>BOM 없는 UTF-8</strong>로 원자적 저장해요</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="ko">수동 편집 &amp; QSP Windows-1251 파일 안내</span></h2>
+            <p data-lang="ko">외부 편집기에서 내보낸 CSV나 JSON 파일을 편집할 때는 KiriKiri처럼 엔진이 UTF-16LE BOM을 명시적으로 요구하지 않는 한 항상 <strong>UTF-8 (BOM 없음)</strong>을 선택하세요. 러시아어 <a href="/ko/qsp-translation-guide/">QSP</a> 게임의 경우 Lexi가 <strong>Windows-1251</strong> 파일을 <strong>UTF-16 QSP</strong>로 자동 업그레이드해 키릴 문자와 라틴 대상 언어가 깨짐 없이 읽혀요.</p>
+          </aside>
+        </section>
+
+        <!-- FIX 3: Square Boxes -->
+        <section class="g-block" id="boxes" aria-labelledby="boxes-h">
+          <h2 id="boxes-h"><span data-lang="ko">해결 3 &mdash; 네모 글자 (□□□) &amp; 누락된 글리프</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">빈 사각형(<code>□□□</code>, 흔히 <em>토푸</em>라고 불러요)이 보이거나 튀르키예어(<code>ğ ş ı İ ö ü ç</code>), 키릴 문자, CJK, 아랍어 문자가 빠졌다면 번역 파일은 대부분 정상이에요 &mdash; 게임의 원본 <strong>글꼴 파일</strong>에 해당 문자의 모양(글리프)이 들어 있지 않을 뿐이에요. 아래 엔진별 방법으로 해결하세요:</p>
+          </div>
+
+          <div class="g-engine-grid" style="margin-top:20px;">
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Ren'Py (<code>gui.rpy</code> / 글꼴 재정의)</span></h3>
+              <p data-lang="ko">Lexi는 원본 게임을 건드리지 않고 <code>game/tl/&lt;lang&gt;/</code> 번역 폴더에 연결된 <strong>내장 대체 글꼴(RTL 포함)</strong>을 제공해요. 직접 재정의하려면 <code>gui.text_font</code>, <code>gui.name_text_font</code>, <code>gui.interface_text_font</code>가 전체 유니코드 <code>.ttf</code>/<code>.otf</code> 글꼴을 가리키게 지정하세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">RPG Maker MV &amp; MZ (<code>fonts/</code> + CSS)</span></h3>
+              <p data-lang="ko">MV는 <code>www/fonts/gamefont.css</code>를 통해 글꼴을 불러오고, MZ는 <code>fonts/</code>와 <code>data/System.json</code>에서 설정해요. Lexi의 <strong>자동 글꼴 패치</strong>가 SHA-256 백업과 함께 유니코드 지원 글꼴로 깔끔하게 교체해요. RPG Maker 2000/2003 비트맵 텍스트라면 <strong>스마트 단순화</strong>를 켜세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">GameMaker &amp; KiriKiri</span></h3>
+              <p data-lang="ko">클래식 GameMaker 빌드는 고정된 <code>FONT</code> 아틀라스(대개 ASCII 32&ndash;127만 포함)를 베이크해요. Lexi는 패치 전 경고를 표시하고 라틴 문자 언어용 <strong>스마트 단순화</strong>를 제공해요. KiriKiri에서는 자동 Shift-JIS &rarr; UTF-16LE 업그레이드와 함께 <code>Config.tjs</code>의 글꼴 패밀리 설정을 확인하세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><span data-lang="ko">Android (자동 글꼴 &amp; 아랍어 RTL 패처)</span></h3>
+              <p data-lang="ko">기기에서 APK 엔진 5개(Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, Tyrano) 중 하나를 리패킹할 때 <a href="/ko/android-game-translation-guide/">도구</a>에서 내장 <strong>자동 글꼴 &amp; 아랍어 RTL 패처</strong>를 켜세요. <strong>범용 실시간 화면 OCR</strong>을 쓰는 게임은 Android 시스템 유니코드 글꼴로 렌더링되므로 게임 글꼴 네모가 전혀 생기지 않아요.</p>
+            </div>
+          </div>
+
+          <h3 class="g-subhead"><span data-lang="ko">예시 Ren'Py 글꼴 재정의 스니펫 (<code>game/tl/&lt;lang&gt;/font_fix.rpy</code> &mdash; 파일 이름 조정)</span></h3>
+          <pre class="g-code" data-no-copy><code>translate turkish python:
+    gui.text_font = "LexiFallback-Regular.ttf"
+    gui.name_text_font = "LexiFallback-Bold.ttf"
+    gui.interface_text_font = "LexiFallback-Regular.ttf"</code></pre>
+
+          <aside class="g-note">
+            <h2><span data-lang="ko">Unity 게임을 번역 중인가요? 전용 Unity 가이드를 확인하세요</span></h2>
+            <p data-lang="ko">Unity 게임은 별도의 <code>.ttf</code> 파일 대신 베이크된 <strong>TextMeshPro (TMP)</strong> SDF 아틀라스 안에 글리프를 저장하므로 일반 글꼴 파일을 바꿔도 네모 글자가 고쳐지지 않아요. <strong><a href="/ko/unity-tmp-font-guide/">Unity TMP 글꼴 가이드</a></strong>(시스템 글꼴, 자동 TMP 팩 또는 IL2CPP 단순화)를 따르세요. 번역이 아예 보이지 않거나 <code>BepInEx</code>가 로드되지 않는다면 <strong><a href="/ko/bepinex-xunity-autotranslator-not-working/">BepInEx &amp; XUnity 문제 해결 가이드</a></strong>(Mono/IL2CPP 점검, <code>LogOutput.log</code>, Steam Deck / Proton <code>WINEDLLOVERRIDES</code>)를 여세요.</p>
+          </aside>
+        </section>
+
+        <!-- FIX 4: Steam / itch.io Update Reverted Text -->
+        <section class="g-block" id="update-revert" aria-labelledby="update-revert-h">
+          <h2 id="update-revert-h"><span data-lang="ko">해결 4 &mdash; Steam 또는 itch.io 업데이트로 게임이 되돌아간 경우</span></h2>
+          <div class="g-prose">
+            <p data-lang="ko">개발자가 Steam, itch.io, GOG에 패치를 배포하거나 <em>게임 파일 무결성 검사</em>를 실행하면, 런처가 게임 폴더 안의 수정된 파일을 개발자의 원본 파일로 교체해요. 그렇다고 번역 작업이 사라진 것은 <strong>아니에요</strong>.</p>
+          </div>
+
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ko">로컬 번역 메모리(TM) 그대로 유지하기</span></h3>
+              <p data-lang="ko">Lexi는 덮어써지는 게임 파일과 별도로 <strong>번역 메모리(TM)</strong>, <strong>용어집</strong>, 프로젝트 백업을 저장해요. Steam이나 itch.io 업데이트가 정상적으로 끝나도록 두고 Lexi 프로젝트 폴더는 절대 삭제하지 마세요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">TM으로 번역된 줄을 0크레딧에 다시 적용하기</span></h3>
+              <p data-lang="ko">Lexi Game Translator™에서 업데이트된 게임 폴더를 선택하고 <strong>번역</strong>을 누르세요. 변경되지 않은 모든 줄은 로컬 <strong>TM &amp; 용어집</strong>에서 즉시 <strong>0크레딧</strong>(중복 API 호출 없음)으로 매칭되고, 업데이트로 새로 추가되거나 수정된 줄만 선택한 번역 엔진으로 전송돼요.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ko">대규모 빌드에는 업데이트 후 이전(버전 마이그레이터) 사용</span></h3>
+              <p data-lang="ko">대규모 스토리 업데이트 &mdash; 특히 Ren'Py 타이틀이나 여러 장으로 구성된 RPG &mdash; 에서는 Lexi Pro의 <strong>업데이트 후 이전(버전 마이그레이터)</strong>을 실행해 기존 번역을 새 빌드로 깔끔하게 옮기고, 덮어써졌다면 글꼴 패치를 다시 적용한 뒤 빠른 실행 점검으로 마무리하세요. 모든 업데이트에서 캐릭터 이름을 똑같이 유지하려면 <a href="/ko/ai-game-translation-glossary-guide/">AI 번역 &amp; 용어집 가이드</a>를 읽어 보세요.</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 6-ITEM FAQ (exact 1:1 literal parity with EN & TR FAQPage JSON-LD) -->
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ko">자주 묻는 질문</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ko">번역한 게임이 실행 직후 바로 충돌하는 이유는 무엇인가요?</span></summary>
+              <p data-lang="ko">가장 흔한 원인은 변경된 자리 표시자, 제어 코드, 따옴표 또는 들여쓰기 수준이에요 — 예를 들어 <code>[player]</code>, <code>{i}</code>, <code>\n</code>, <code>\V[1]</code>, 깨진 Ren'Py 따옴표 또는 잘못된 RPG Maker JSON 구문 등이에요. Lexi Game Translator™의 <strong>품질 및 편집</strong>을 열어 표시된 정확한 줄을 찾아 <strong>문제 재번역</strong>을 실행하거나(또는 직접 수정하고), 클릭 한 번으로 SHA-256 검증 원본 백업을 복원하세요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">번역된 글자가 □□□ 네모 글자로 보이거나 발음 구별 기호가 빠지는 이유는 무엇인가요?</span></summary>
+              <p data-lang="ko">네모 글자(토푸)는 텍스트 인코딩은 읽을 수 있지만 게임에 내장된 글꼴에 튀르키예어(ğ, ş, ı), 키릴 문자, CJK 또는 아랍어 글리프가 없다는 뜻이에요. Lexi의 글꼴 패치(Ren'Py 내장 대체 글꼴, RPG Maker MV/MZ 자동 글꼴 패치, Android 자동 글꼴 및 아랍어 RTL 패처)를 적용하거나, 비트맵 글꼴에 스마트 단순화를 켜거나, Unity TextMeshPro 게임이라면 전용 <a href="/ko/unity-tmp-font-guide/">Unity TMP 글꼴 가이드</a>를 따르세요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">번역 후 æ–‡å—— 또는 ????처럼 깨진 Shift-JIS 문자(모지바케)는 어떻게 고치나요?</span></summary>
+              <p data-lang="ko">문자 깨짐은 레거시 Shift-JIS(<code>cp932</code>) 또는 Windows-1251 게임 파일을 잘못된 인코딩으로 읽거나 저장했을 때, 혹은 UTF-8 BOM이 엄격한 파서를 깨뜨릴 때 발생해요. Lexi는 원본 인코딩을 자동으로 감지하고, 필요하면 KiriKiri <code>.ks</code> 스크립트를 UTF-16LE(BOM 포함)로 업그레이드하며, Shift-JIS에 문자를 담을 수 없을 때는 WOLF RPG Editor 3 호환 UTF-8로 저장하고, GameMaker 외부 언어 파일은 BOM 없는 UTF-8로 저장해요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">Steam이나 itch.io 업데이트 후 게임이 원래 언어로 돌아갔어요 — 처음부터 다시 번역해야 하나요?</span></summary>
+              <p data-lang="ko">아니요. 스토어 업데이트는 게임 폴더 안의 패치된 파일만 덮어쓰고, 로컬 번역 메모리(TM)와 용어집은 그 밖에 안전하게 보관돼요. 업데이트된 폴더에서 <strong>번역</strong>을 다시 실행하면 변경되지 않은 줄은 TM에서 0크레딧으로 다시 적용되고 새로 추가되거나 바뀐 줄만 번역으로 보내져요. Pro에는 대규모 빌드 간에 더 깔끔하게 이전하는 <strong>업데이트 후 이전(버전 마이그레이터)</strong>도 포함돼 있어요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">Unity 게임에 □□□ 네모 글자가 보이거나 BepInEx 번역이 멈추면 어떻게 해야 하나요?</span></summary>
+              <p data-lang="ko">Unity 게임에는 별도의 TextMeshPro 글꼴 아틀라스와 Mono/IL2CPP 후킹 점검이 필요해요. 글리프가 빠졌다면 <a href="/ko/unity-tmp-font-guide/">Unity TMP 글꼴 가이드</a>(시스템 글꼴, 자동 TMP 팩 또는 IL2CPP 단순화)를 따르세요. 번역이 아예 나타나지 않는다면 <a href="/ko/bepinex-xunity-autotranslator-not-working/">BepInEx &amp; XUnity 문제 해결 가이드</a>를 열어 <code>LogOutput.log</code>, 런타임 아키텍처, Steam Deck / Proton <code>WINEDLLOVERRIDES</code> 설정을 확인하세요.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ko">깨진 번역 패치를 되돌려 수정되지 않은 원본 게임 파일로 복구할 수 있나요?</span></summary>
+              <p data-lang="ko">네. 변경 사항을 쓰기 전에 Lexi Game Translator™는 원본 파일의 SHA-256 검증 백업을 저장해요. <strong>백업 및 메모리 &rarr; 최신 백업 복원</strong>을 열어 클릭 한 번으로 깔끔하게 되돌린 뒤, 다시 패치하기 전에 <strong>품질 및 편집</strong>을 재실행하세요.</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="ko">관련 가이드 &amp; 도구</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ko/engine-finder/"><span data-lang="ko">엔진 찾기</span></a></h3>
+              <p data-lang="ko">해결 방법이나 번역 가이드를 고르기 전에 폴더 내용으로 정확한 게임 엔진을 찾아보세요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/unity-tmp-font-guide/"><span data-lang="ko">Unity TMP 글꼴 가이드</span></a></h3>
+              <p data-lang="ko">시스템 글꼴, 자동 TMP 팩 또는 IL2CPP 단순화로 Unity TextMeshPro 게임의 누락된 글리프와 □□□ 네모 글자를 해결해요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/bepinex-xunity-autotranslator-not-working/"><span data-lang="ko">BepInEx &amp; XUnity 문제 해결</span></a></h3>
+              <p data-lang="ko">조용히 로드만 되는 Unity 런타임 후크를 고치고, <code>LogOutput.log</code>를 확인하며, Steam Deck / Proton 재정의 설정을 구성해요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/supported-engines/"><span data-lang="ko">지원하는 18개 엔진 전체</span></a></h3>
+              <p data-lang="ko">18개 모든 엔진의 폴더 구조, 글꼴 패치, 인코딩 업그레이드, 백업 규칙 전체 매트릭스.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/ai-game-translation-glossary-guide/"><span data-lang="ko">AI 번역 &amp; 용어집 가이드</span></a></h3>
+              <p data-lang="ko">캐릭터 이름 변경을 막고 AI 편집으로부터 자리 표시자를 보호하며 무료 MT, Ollama, 클라우드 사용량 팩을 비교해요.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ko/install-help/"><span data-lang="ko">설치 도움말 &amp; 체크섬</span></a></h3>
+              <p data-lang="ko">Windows 설치 안내나 Linux AppImage 실행 권한 문제를 해결하고 Android APK SHA-256 지문을 검증해요.</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro 및 클라우드 번역 팩">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="ko">Lexi Pro &amp; 클라우드 사용량 팩</span></span>
+    <p class="guide-store-cta__h"><span data-lang="ko">API 설정 없이 더 빠르게 번역하세요</span></p>
+    <p class="guide-store-cta__p"><span data-lang="ko">Lexi Basic은 평생 무료예요. AI Studio, 실시간 OCR, 이미지 스튜디오, 오프라인 Whisper를 쓰려면 Pro 평생 이용(출시 $19.99, 정상가 $40, +10,000 보너스 크레딧 포함)으로 업그레이드하거나, $4.99부터 시작하는 키 없는 클라우드 번역 사용량 팩을 선택하세요 — <a href="/ko/refund-policy/">14일 환불 정책</a>이 적용돼요.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/ko/store/#pro"><span data-lang="ko">Basic 대 Pro 비교</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/ko/store/#credits"><span data-lang="ko">클라우드 팩 ($4.99~)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/ko/ai-credits-guide/"><span data-lang="ko">AI 크레딧 작동 방식</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="Lexi Game Translator 다운로드">
+          <div class="g-cta__box">
+            <h2><span data-lang="ko">게임을 깔끔하게 복구하고 번역하세요<em>.</em></span></h2>
+            <p data-lang="ko">내장 QA 검증, SHA-256 원본 백업, 자동 인코딩 업그레이드, 글꼴 패치, Steam 업데이트 후 0크레딧 TM 재적용 &mdash; Lexi Game Translator™ Basic에서 무료예요.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe"><span data-lang="ko">Windows 설치 파일 (~141 MiB)</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/ko/download/#android"><span data-lang="ko">Android APK (~51 MiB)</span></a>
+              <a class="btn" href="/ko/download/"><span data-lang="ko">모든 다운로드</span></a>
+              <a class="btn" href="/ko/store/"><span data-lang="ko">가격</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ko/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ko/"><span data-lang="ko">메인 사이트</span></a></li>
+    <li><a href="/ko/download/"><span data-lang="ko">다운로드</span></a></li>
+    <li><a href="/ko/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ko/install-help/"><span data-lang="ko">설치 도움말</span></a></li>
+    <li><a href="/ko/renpy-translation-guide/"><span data-lang="ko">Ren'Py(렌파이) 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-translation-guide/"><span data-lang="ko">RPG Maker(쯔꾸르) 가이드</span></a></li>
+    <li><a href="/ko/unity-translation-guide/"><span data-lang="ko">Unity 가이드</span></a></li>
+    <li><a href="/ko/unreal-engine-translation-guide/"><span data-lang="ko">Unreal Engine 가이드</span></a></li>
+    <li><a href="/ko/wolf-rpg-translation-guide/"><span data-lang="ko">WOLF RPG(울프RPG) 가이드</span></a></li>
+    <li><a href="/ko/godot-translation-guide/"><span data-lang="ko">Godot 가이드</span></a></li>
+    <li><a href="/ko/kirikiri-translation-guide/"><span data-lang="ko">KiriKiri 가이드</span></a></li>
+    <li><a href="/ko/tyrano-translation-guide/"><span data-lang="ko">TyranoBuilder 가이드</span></a></li>
+    <li><a href="/ko/supported-engines/"><span data-lang="ko">지원 엔진</span></a></li>
+    <li><a href="/ko/live-ocr-image-studio-guide/"><span data-lang="ko">실시간 OCR &amp; 이미지 스튜디오</span></a></li>
+    <li><a href="/ko/ai-ollama-setup-guide/"><span data-lang="ko">AI &amp; Ollama 가이드</span></a></li>
+    <li><a href="/ko/save-editor-guide/"><span data-lang="ko">세이브 편집기 가이드</span></a></li>
+    <li><a href="/ko/joiplay-android-translation-guide/"><span data-lang="ko">JoiPlay Android 가이드</span></a></li>
+    <li><a href="/ko/steam-deck-game-translation-guide/"><span data-lang="ko">Steam Deck / Linux 가이드</span></a></li>
+    <li><a href="/ko/rpg-maker-playtest-helper-guide/"><span data-lang="ko">RPG Maker F10 도우미</span></a></li>
+    <li><a href="/ko/store/"><span data-lang="ko">가격</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ko">이용약관</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ko">개인정보 처리방침</span></a></li>
+    <li><a href="/ko/refund-policy/"><span data-lang="ko">환불 정책</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ko">닫기</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

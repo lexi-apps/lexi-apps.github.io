@@ -34,7 +34,7 @@
     navHint: 'Navigate',
     openHint: 'Open',
     escHint: 'Close',
-    allGuides: 'All 26 guides',
+    allGuides: 'All 32 guides',
     download: 'Download',
     pricing: 'Pricing',
     cats: {

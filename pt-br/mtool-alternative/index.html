@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="pt-BR" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternativa ao MTool para jogos PC e Android — Lexi Apps</title>
+<meta name="description" content="Compare Lexi Game Translator vs MTool: patch offline com backups SHA-256 vs hook de DLL, 18 engines de PC, APK Android, Steam Deck, IA e preços.">
+<link rel="canonical" href="https://lexiapps.dev/pt-br/mtool-alternative/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/mtool-alternative/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/mtool-alternative/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/mtool-alternative/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/mtool-alternative/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/mtool-alternative/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/mtool-alternative/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/mtool-alternative/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/mtool-alternative/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/mtool-alternative/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/mtool-alternative/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Alternativa ao MTool para jogos PC e Android — Lexi Apps">
+<meta property="og:description" content="Compare Lexi Game Translator vs MTool: patch offline com backups SHA-256 vs hook de DLL, 18 engines de PC, APK Android, Steam Deck, IA e preços.">
+<meta property="og:url" content="https://lexiapps.dev/pt-br/mtool-alternative/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator no Windows, Linux / Steam Deck (Beta) e APK Android ARM64">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Alternativa ao MTool para jogos PC e Android — Lexi Apps">
+<meta name="twitter:description" content="Compare Lexi Game Translator vs MTool: patch offline com backups SHA-256 vs hook de DLL, 18 engines de PC, APK Android, Steam Deck, IA e preços.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="pt-br">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Procurando uma alternativa ao tradutor de jogos MTool?",
+      "description": "Compare Lexi Game Translator vs MTool: patch offline com backups SHA-256 vs hook de DLL, 18 engines de PC, APK Android, Steam Deck, IA e preços.",
+      "inLanguage": "pt-BR",
+      "url": "https://lexiapps.dev/pt-br/mtool-alternative/",
+      "mainEntityOfPage": "https://lexiapps.dev/pt-br/mtool-alternative/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/pt-br/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/pt-br/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/pt-br/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Alternativa ao MTool",
+          "item": "https://lexiapps.dev/pt-br/mtool-alternative/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Este MTool é o app de NFC ou o MT Manager?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Não. Esta página compara ferramentas de tradução de jogos para PC e Android — Lexi Game Translator™ vs MTool (mtool.app). Não se trata do NFC MTools nem do MT Manager."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Qual é a diferença técnica entre o Lexi Game Translator™ e o MTool?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O MTool faz hook dinâmico em jogos suportados por meio de um auxiliar em tempo de execução (como version.dll) ou carrega arquivos em cache TrsData.bin / ManualTransFile.json, além do compartilhamento comunitário no MCenter. O Lexi Game Translator™ grava traduções diretamente no formato próprio do jogo em 18 engines de desktop após bloquear um backup original automático verificado com SHA-256 — além de restauração em um clique, configuração de ponte de execução Unity/Unreal após aprovação e OCR de Tela ao Vivo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Por que ferramentas de segurança às vezes analisam tradutores de jogos — e o Lexi é assinado?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Em geral, auxiliares de hook de DLL em tempo de execução (como version.dll) podem chamar mais atenção de softwares de segurança porque se acoplam a outro processo em execução. O Lexi foca em patch offline de arquivos para jogos single-player e bloqueia modificações em títulos online ou com anti-cheat. Aviso transparente: o instalador Windows do Lexi ainda não possui assinatura de código, por isso o Windows SmartScreen exibe um alerta — verifique o checksum SHA-256 na nossa página de ajuda de instalação. As atualizações do APK Android verificam assinaturas Ed25519, hashes SHA-256, regras anti-downgrade e correspondência do certificado de assinatura."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Posso traduzir jogos RPG Maker, WOLF RPG, Ren'Py e Unity offline sem assinatura?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. O plano Basic gratuito do Lexi inclui tradução automática online sem chave via Google e Microsoft Edge, tradução offline na CPU sem GPU via MTranServer, catálogo Ollama sensível ao hardware com 15 modelos (além de LM Studio e llama.cpp) e IA com sua própria chave (BYOK) — sem login, sem limite de velocidade e sem teto de linhas. Segundo o mtool.app, o MTool carrega traduções já em cache offline e oferece assinaturas mensais para engines online integradas."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O Lexi Game Translator™ funciona no Android e no Steam Deck / Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. Linux x86_64 nativo e Steam Deck (Beta) rodam em modo local seguro --web em todas as 18 engines (AppImage de ~66 MiB ou .tar.gz de ~70 MiB). No Android 8.0+ (arm64-v8a), o APK de sideload direto de ~51 MiB reempacota 5 engines baseadas em script offline (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, TyranoScript/TyranoBuilder) e oferece OCR de Tela ao Vivo Universal para qualquer outro jogo — sem precisar de PC nem root. O Lexi não suporta macOS. Segundo o mtool.app, o MTool suporta Windows 7+ e Android 10+."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quanto custa o Lexi Game Translator™ comparado ao MTool, e há reembolso?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O Lexi Basic é grátis para sempre. O Pro Vitalício opcional custa $19.99 no lançamento (normal $40, inclui +10.000 créditos bônus) ou o Pro Mensal custa $6/mês, e os Pacotes de Uso de Tradução na Nuvem opcionais de circuito fechado começam em $4.99 (1 crédito Fast / 2 créditos Quality por bloco de 150 caracteres; linhas locais em cache de TM e Glossário custam 0 créditos). Códigos Pro Vitalício não ativados (a licença Vitalícia ativada não é reembolsável), novas assinaturas Pro Mensal e Pacotes de Uso na Nuvem não usados são cobertos por nossa política de reembolso de 14 dias. Segundo o mtool.app, o MTool tem nível gratuito mais planos mensais de $3 / $7 / $15 para engines online integradas."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="pt-br">Ir para o conteúdo</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/pt-br/" aria-label="Lexi Apps, início" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Principal">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="pt-br">Apps</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/pt-br/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="pt-br">Jogue no Windows, Linux e Android</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/pt-br/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="pt-br">Fale em vez de digitar, em qualquer app</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="pt-br">Guias</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/pt-br/engine-finder/"><span data-lang="pt-br">Detector de engines</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia do Unity</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia do RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Guia do WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/kirikiri-translation-guide/"><span data-lang="pt-br">Guia de KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Guia do Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/steam-deck-game-translation-guide/"><span data-lang="pt-br">Guia de Steam Deck e Linux</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/android-game-translation-guide/"><span data-lang="pt-br">Guia do Android</span></a>
+              <a class="dd__item gcard__all" href="/pt-br/guides/#game-translator"><span data-lang="pt-br">Todos os 32 guias</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/pt-br/windows-voice-typing-guide/"><span data-lang="pt-br">Digitação por voz no Windows</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/translate-anywhere-windows-guide/"><span data-lang="pt-br">Traduza em qualquer lugar (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/voice-dictation-comparison/"><span data-lang="pt-br">Comparativo de ditado por voz</span></a>
+              <span class="gcard__sub"><span data-lang="pt-br">Ajuda</span></span>
+              <a class="dd__item gcard__a" href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a>
+              <a class="dd__item gcard__a" href="/pt-br/videos/"><span data-lang="pt-br">Tutoriais em vídeo</span></a>
+              <a class="dd__item gcard__all" href="/pt-br/guides/#dictate"><span data-lang="pt-br">Todos os 3 guias</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/pt-br/store/"><span data-lang="pt-br">Preços</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="pt-br">Comunidade</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="pt-br">Comunidade</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="pt-br">Cor de destaque</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Idioma"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">PT</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/mtool-alternative/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/mtool-alternative/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/mtool-alternative/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/pt-br/mtool-alternative/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ru/mtool-alternative/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/mtool-alternative/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/mtool-alternative/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/mtool-alternative/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/mtool-alternative/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="Buscar">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="pt-br">Buscar</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/pt-br/download/"><span data-lang="pt-br">Baixar</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="pt-br">Menu</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="pt-br">Lexi, a mascote do site</span></span>
+    <span data-msg="kose-close"><span data-lang="pt-br">Ocultar a Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="pt-br">Mostrar a Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="pt-br">Controles da Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="pt-br">Deixar a Lexi menor</span></span>
+    <span data-msg="kose-bigger"><span data-lang="pt-br">Deixar a Lexi maior</span></span>
+    <span data-msg="kose-reset"><span data-lang="pt-br">Colocar a Lexi de volta no canto</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="pt-br">Ativar a voz da Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="pt-br">Silenciar a voz da Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="pt-br">Volume da voz da Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="pt-br">Clique para ver uma dica. Arraste-a ou use as setas do teclado para movê-la.</span></span>
+    <span data-msg="kose-dl"><span data-lang="pt-br">Seu download começou!</span></span>
+    <span data-msg="kose-lost"><span data-lang="pt-br">Esta página parece ter se perdido! Vamos voltar para a <a href="/pt-br/">página inicial</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="pt-br">Oi! Eu sou a Lexi. Quer jogar qualquer jogo de PC no seu idioma?</span></span>
+    <span data-msg="kose-hi"><span data-lang="pt-br">Oi! Eu sou a Lexi. Clique em mim para ver uma dica.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="pt-br">O Lexi Game Translator Basic é grátis para sempre e não exige conta.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="pt-br">Siga a gente para novos vídeos e novidades!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="pt-br">O Windows mostrou um aviso na instalação? A página de <a href="/pt-br/install-help/">ajuda de instalação</a> mostra o que fazer.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="pt-br">Todos os guias estão no menu Guias, no topo.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="pt-br">Quer sossego? O botão ✕ ao meu lado me esconde.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="pt-br">Você pode me arrastar para qualquer lugar da tela. Os botões ao meu lado mudam meu tamanho.</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Trilha de navegação">
+            <p class="g-crumbs"><a href="/pt-br/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="pt-br">Alternativa ao MTool</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="pt-br">Comparativo <span>/</span> MTool vs Lexi <span>/</span> Windows, Linux (Beta) e Android</span></p>
+          <h1 id="g-title"><span data-lang="pt-br">Procurando uma alternativa ao tradutor de jogos MTool?</span></h1>
+          <p class="sec__lede" data-lang="pt-br">Um comparativo factual e verificado na fonte entre o <strong>Lexi Game Translator™</strong> e o <strong>MTool</strong> (<code>mtool.app</code>): patch offline de arquivos com backups originais bloqueados em <code>SHA-256</code> vs hook de <code>version.dll</code> em tempo de execução, 18 engines de PC, Linux / Steam Deck nativo (Beta), APK Android ARM64, IA offline e preços.</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="pt-br">Os dados do MTool vêm exclusivamente de mtool.app (verificado em 18 de dezembro de 2026). Os dados do Lexi vêm do código-fonte e das páginas de produto (atualizado em 20 de dezembro de 2026).</span>
+          </p>
+
+          <nav class="g-toc" aria-label="Nesta página">
+            <a href="#quick-answer"><span data-lang="pt-br">Resposta rápida</span></a>
+            <a href="#table"><span data-lang="pt-br">Tabela lado a lado</span></a>
+            <a href="#choose"><span data-lang="pt-br">Quando migrar</span></a>
+            <a href="#switch"><span data-lang="pt-br">Fluxo em 3 passos</span></a>
+            <a href="#faq"><span data-lang="pt-br">Perguntas frequentes</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="pt-br">DESAMBIGUAÇÃO &middot; RESPOSTA RÁPIDA</span></p>
+              <h2 id="quick-answer-h"><span data-lang="pt-br">Patch offline com backups bloqueados vs hook em execução<em>.</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="pt-br">Windows &middot; Linux (Beta) &middot; Android 8.0+</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="pt-br"><strong>Esta página compara tradutores de jogos para PC e Android &mdash; não o NFC MTools nem o MT Manager.</strong> Tanto o Lexi Game Translator™ quanto o MTool ajudam você a jogar RPGs e visual novels single-player no seu idioma, mas funcionam de formas bem diferentes por baixo dos panos.</p>
+          <div class="dl-linux__grid">
+            <div>
+              <div class="dl-linux__btns">
+                <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe">
+                  <span data-lang="pt-br">Baixar Windows (.exe, ~141 MiB)</span>
+                  <span aria-hidden="true">&darr;</span>
+                </a>
+                <a class="btn" href="/pt-br/download/#android">
+                  <span data-lang="pt-br">APK Android (~51 MiB)</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="btn" href="/pt-br/store/?plan=pro-lifetime#pro">
+                  <span data-lang="pt-br">Pro Vitalício ($19.99 lançamento)</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <p class="dl-linux__meta" data-lang="pt-br">Plano Basic grátis (sem login, sem limite de velocidade, sem teto de linhas) &middot; Cloudflare R2 direto e Releases do GitHub &middot; <a href="/pt-br/steam-deck-game-translation-guide/">Steam Deck / Linux (Beta) &rarr;</a></p>
+            </div>
+            <ul class="dl-linux__steps">
+              <li>
+                <span data-lang="pt-br"><strong>Patch offline e backups:</strong> o Lexi grava arquivos traduzidos em 18 engines de desktop após bloquear um backup original SHA-256 (restauração em um clique); o MTool faz hook dinâmico via auxiliares como <code>version.dll</code> ou carrega <code>TrsData.bin</code>.</span>
+              </li>
+              <li>
+                <span data-lang="pt-br"><strong>Tradução automática grátis e IA offline:</strong> o Lexi Basic inclui Google/Edge sem chave, MTranServer offline na CPU, 15 modelos Ollama locais, LM Studio, llama.cpp e BYOK sem mensalidade; o MTool restringe engines online integradas aos planos mensais de $3 / $7 / $15.</span>
+              </li>
+              <li>
+                <span data-lang="pt-br"><strong>Escopo desktop e móvel:</strong> escolha o Lexi para Steam Deck / Linux (Beta) ou reempacotamento nativo de APK Android 8.0+ (5 engines) + OCR de Tela ao Vivo. Mantenha o MTool se depende de hook por arrastar-e-soltar ou arquivos comunitários do MCenter.</span>
+              </li>
+            </ul>
+          </div>
+          <p class="dl-linux__note" data-lang="pt-br"><strong>Nota honesta de assinatura:</strong> o instalador Windows do Lexi ainda não tem assinatura de código, então o Windows SmartScreen alerta durante a instalação &mdash; verifique o SHA-256 em <a href="/pt-br/install-help/">ajuda de instalação</a>. Atualizações do APK Android verificam <code>Ed25519 + SHA-256</code> e correspondência do certificado de assinatura. O Lexi não suporta macOS.</p>
+        </section>
+
+        <div class="g-block" id="table" style="max-width:1240px;">
+          <h2><span data-lang="pt-br">Comparativo lado a lado verificado na fonte<em>.</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="pt-br">Dica: role horizontalmente em telas menores. As células do MTool refletem apenas dados oficiais de mtool.app. "Não informado" significa que não constava na página oficial verificada.</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Tabela comparativa Lexi Game Translator vs MTool" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="pt-br">Recurso</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Game Translator™</th>
+                  <th scope="col" lang="en">MTool</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Abordagem de tradução</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br"><strong>Patch offline de arquivos</strong> no formato próprio de cada engine com backups originais automáticos bloqueados em <code>SHA-256</code> + restauração em um clique; ponte de execução (BepInEx + XUnity.AutoTranslator ou UE4SS) para builds Unity/Unreal fechados após aprovação; sobreposição de OCR de Tela ao Vivo para todo o resto</span></td>
+                  <td><span data-lang="pt-br"><strong>Hook dinâmico em tempo de execução</strong> por meio de auxiliar (ex. <code>version.dll</code>) ou carregamento de arquivos em cache <code>TrsData.bin</code> / <code>ManualTransFile.json</code>, além de compartilhamento comunitário no MCenter</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Motores</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br"><strong>18 engines de desktop</strong> (Ren'Py, RPG Maker 2000 &ndash; MZ, Unity Mono e IL2CPP, Unreal Engine 4/5, Godot 3/4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker, SRPG Studio) + <strong>5 engines de reempacotamento APK Android</strong> (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, TyranoScript/TyranoBuilder) + OCR de Tela ao Vivo Universal</span></td>
+                  <td><span data-lang="pt-br">RPG Maker (2000/2003 via plugins, XP &ndash; MZ), Unity, Unreal Engine 5, Godot, WOLF RPG, Ren'Py, Pixel Game Maker MV, Visual Novel Maker e outras</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Plataformas</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br"><strong>Windows 10 / 11</strong> (64 bits), <strong>Linux x86_64 / Steam Deck nativo (Beta)</strong> em modo local seguro <code>--web</code> (AppImage <code>~66 MiB</code> / <code>.tar.gz</code> <code>~70 MiB</code>) e <strong>APK Android 8.0+ ARM64</strong> (<code>~51 MiB</code>, sideload direto, sem PC nem root). <strong>Sem macOS.</strong> 13 idiomas de interface incl. árabe RTL e Bahasa Indonesia.</span></td>
+                  <td><span data-lang="pt-br">Windows (7+) e Android (10+). Linux / Steam Deck e macOS não informados na página oficial verificada.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Provedores de tradução</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br">MT grátis sem chave (cadeia Google + Microsoft Edge); Bing / Yandex com chave; <strong>MTranServer</strong> offline na CPU sem GPU; catálogo <strong>Ollama</strong> sensível ao hardware com 15 modelos, <strong>LM Studio</strong> e <code>llama.cpp</code>; <strong>BYOK</strong> (OpenAI, Gemini, Claude, DeepSeek, Groq e mais); <strong>Pacotes de Uso de Tradução na Nuvem</strong> opcionais fechados a partir de <code>$4.99</code> (<code>1</code> crédito Fast / <code>2</code> Quality por bloco de <code>150</code> caracteres; TM local e Glossário <code>0</code> créditos)</span></td>
+                  <td><span data-lang="pt-br">Backends de tradução online integrados via assinatura mensal, ou exportação gratuita para <code>ManualTransFile.json</code> para tradução externa; traduções em cache carregam offline; catálogo integrado de LLMs locais não informado</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Preços e reembolsos</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br"><strong>Basic grátis</strong> para sempre (sem conta, sem limite de velocidade, sem teto de linhas). <strong>Pro Vitalício opcional $19.99</strong> no lançamento (normal <code>$40</code>, inclui <code>+10,000</code> créditos bônus) ou <strong>$6/mês</strong>; Pacotes de Uso na Nuvem <code>$4.99+</code>. <a href="/pt-br/refund-policy/">Política de reembolso de 14 dias</a> (códigos Vitalício não ativados, novas assinaturas Mensal, Pacotes na Nuvem não usados; Vitalício ativado não é reembolsável).</span></td>
+                  <td><span data-lang="pt-br">Nível gratuito (detecção, extração, importação/exportação manual de JSON, cache offline); planos mensais (<strong>$3 / $7 / $15</strong> por mês) para engines online integradas; política de reembolso não informada na página oficial verificada</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Backups e reversibilidade</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br">Backup automático verificado com <code>SHA-256</code> antes de qualquer gravação (o primeiro backup original fica bloqueado) + restauração em um clique</span></td>
+                  <td><span data-lang="pt-br">Mantém as traduções em arquivos de dados separados (<code>TrsData.bin</code>) sem sobrescrever permanentemente os scripts originais</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Tags, nomes e licença do código</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br">Protege nomes de personagens (importação opcional de metadados públicos do VNDB sem spoilers no Pro), rótulos de falantes, variáveis e tags de marcação com novas tentativas na verificação de qualidade; código fechado</span></td>
+                  <td><span data-lang="pt-br">Extrai automaticamente campos de texto traduzíveis por engine; revisão manual em JSON suportada; código fechado</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Antivírus e assinatura</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br"><strong>O instalador Windows ainda não possui assinatura de código</strong>, então o Windows SmartScreen exibe um alerta &mdash; verifique o <code>SHA-256</code> em <a href="/pt-br/install-help/">ajuda de instalação</a>. Atualizações do APK Android verificam <code>Ed25519 + SHA-256</code> e correspondência do certificado de assinatura. Jogos online e com anti-cheat são bloqueados automaticamente contra patch (apenas OCR ao vivo).</span></td>
+                  <td><span data-lang="pt-br">Usa um auxiliar de hook em tempo de execução (ex. <code>version.dll</code>); status de assinatura de código não informado em <code>mtool.app</code></span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="pt-br">Esforço de instalação</span></th>
+                  <td class="is-lexi"><span data-lang="pt-br">Instale o <code>.exe</code> do Windows, o <code>AppImage</code> (<code>chmod +x</code>) / <code>.tar.gz</code> do Linux/Steam Deck ou o APK Android de sideload direto; escolha a pasta do jogo e clique em Traduzir; a configuração de execução Unity/Unreal leva um clique após aprovação</span></td>
+                  <td><span data-lang="pt-br">Baixe o app desktop e arraste o executável do jogo para dentro do MTool</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="pt-br">Transparência e verificação:</span></strong>
+            <span data-lang="pt-br">Os detalhes do MTool vêm estritamente de <a href="https://mtool.app/" target="_blank" rel="noopener">mtool.app</a> conforme verificado em 18 de dezembro de 2026. Para ver os seis principais tradutores de jogos de PC lado a lado, acesse nosso <a href="/pt-br/game-translator-comparison/">comparativo completo de tradutores de jogos</a>.</span>
+          </p>
+        </div>
+
+        <div class="g-block" id="choose">
+          <h2><span data-lang="pt-br">Quando o Lexi se encaixa melhor &mdash; e quando manter o MTool<em>.</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="pt-br">Mude para o Lexi Game Translator™ se&hellip;</span></h3>
+              <p data-lang="pt-br">Você quer <strong>patch offline permanente de arquivos</strong> com backups originais bloqueados em <code>SHA-256</code> e restauração em um clique em 18 engines de desktop, em vez de acoplar um hook de DLL a cada abertura. Você quer tradução automática grátis sem mensalidade (Google/Edge sem chave, <strong>MTranServer</strong> offline na CPU sem GPU, 15 modelos <strong>Ollama</strong> locais, LM Studio, llama.cpp ou BYOK), <strong>Linux / Steam Deck nativo (Beta)</strong> ou um <strong>APK Android 8.0+ ARM64 de ~51 MiB</strong> que reempacota 5 engines offline e adiciona OCR de Tela ao Vivo Universal. Você prefere uma licença opcional única <strong>Pro Vitalício</strong> (<code>$19.99</code> no lançamento, normal <code>$40</code>) ou Pacotes de Uso na Nuvem fechados (<code>$4.99+</code>) com política de reembolso de 14 dias.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="pt-br">Mantenha o MTool se&hellip;</span></h3>
+              <p data-lang="pt-br">Você já depende de <strong>arquivos comunitários do MCenter</strong> ou caches existentes <code>TrsData.bin</code> / <code>ManualTransFile.json</code>, prefere iniciar o executável por arrastar-e-soltar com hook em tempo de execução, ou joga engines listadas especificamente pelo MTool como <strong>Pixel Game Maker MV</strong> ou <strong>Visual Novel Maker</strong> (no Lexi, engines não suportadas recorrem ao OCR de Tela ao Vivo). Se você usa <strong>Windows 7</strong> (o Lexi requer Windows 10/11 64 bits) ou simplesmente quer manter os dois apps instalados para testar no mesmo jogo single-player, manter o MTool faz todo sentido.</p>
+            </div>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="pt-br">Sobre hook de DLL, checagens de antivírus e status de assinatura do Lexi</span></h2>
+            <p data-lang="pt-br">Softwares de segurança frequentemente analisam com mais rigor injeção de DLL ou auxiliares de hook em tempo de execução (como <code>version.dll</code>) como categoria geral, pois se acoplam a outro processo em execução &mdash; isso por si só não significa que a ferramenta seja maliciosa. O Lexi segue um caminho diferente em títulos single-player, aplicando patch offline em arquivos legíveis com backups bloqueados em <code>SHA-256</code> e bloqueando automaticamente o patch em jogos online / com anti-cheat.</p>
+            <p data-lang="pt-br"><strong>Mesma transparência para o Lexi:</strong> nosso instalador Windows <strong>ainda não possui assinatura de código</strong>, portanto o Windows SmartScreen exibe um alerta de app não reconhecido. Sempre confira o hash <code>SHA-256</code> publicado na nossa <a href="/pt-br/install-help/">página de ajuda de instalação</a> antes de executá-lo. No Android, nosso atualizador verifica assinaturas <code>Ed25519</code>, hashes <code>SHA-256</code>, regras anti-downgrade e correspondência do certificado de assinatura antes de abrir o instalador do Android.</p>
+          </aside>
+        </div>
+
+        <div class="g-block" id="switch">
+          <h2><span data-lang="pt-br">Como migrar para o Lexi em 3 passos<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="pt-br">Você não precisa desinstalar o MTool primeiro. Teste o Lexi em uma pasta de jogo single-player em menos de um minuto &mdash; ou use o APK Android direto no celular sem precisar de PC.</p>
+          </div>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Escolha a pasta do jogo (ou confira sua engine online antes)</span></h3>
+              <p data-lang="pt-br">Selecione a pasta do jogo instalado no Lexi Game Translator™ no Windows 10/11 ou Linux / Steam Deck (Beta). O Lexi detecta automaticamente todas as <strong>18 engines de desktop suportadas</strong> &mdash; ou veja antes o guia certo no nosso <a href="/pt-br/engine-finder/">Detector de engines de jogos</a> no navegador (zero uploads). Jogos online e protegidos por anti-cheat são bloqueados automaticamente contra patch de arquivos e direcionados ao OCR de Tela ao Vivo.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Backup original automático bloqueado com SHA-256</span></h3>
+              <p data-lang="pt-br">Antes que o Lexi modifique um único script ou arquivo de dados, ele cria um backup verificado com <code>SHA-256</code> e <strong>bloqueia seu primeiro backup original</strong> para que retraduções futuras nunca sobrescrevam os originais limpos. Se quiser o jogo intacto de volta, basta clicar em restaurar uma vez.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="pt-br">Traduza com MT grátis, CPU/Ollama offline, BYOK ou Pacotes na Nuvem</span></h3>
+              <p data-lang="pt-br">Escolha Google + Microsoft Edge sem chave, <strong>MTranServer</strong> offline na CPU sem GPU, um dos <strong>15 modelos Ollama locais</strong> (ou LM Studio / <code>llama.cpp</code>), sua própria chave de API (<strong>BYOK</strong>) ou <strong>Pacotes de Uso de Tradução na Nuvem</strong> opcionais fechados a partir de <code>$4.99</code> (<code>1</code> crédito Fast / <code>2</code> Quality por bloco de <code>150</code> caracteres; acertos em cache de TM local e Glossário custam <code>0</code> créditos). Depois abra o jogo normalmente &mdash; os arquivos traduzidos carregam offline sem hook em tempo de execução.</p>
+            </li>
+          </ol>
+
+          <div class="g-tier-strip g-tier-strip--4" style="margin-top:24px;">
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="pt-br">Caminho Android (sem PC)</span></span>
+              <p data-lang="pt-br">Instale o APK oficial <code>arm64-v8a</code> de <code>~51 MiB</code> (Android 8.0+) direto no celular para reempacotar <strong>5 engines baseadas em script</strong> (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, TyranoScript/TyranoBuilder) para jogar offline &mdash; ou inicie o <strong>OCR de Tela ao Vivo Universal</strong> sobre qualquer outro jogo. Veja o <a href="/pt-br/android-game-translation-guide/">guia do APK Android</a>.</p>
+            </div>
+            <div class="g-tier-box">
+              <span class="g-tier-box__k"><span data-lang="pt-br">Steam Deck e Linux (Beta)</span></span>
+              <p data-lang="pt-br">Execute o Lexi nativamente via <code>AppImage</code> de <code>~66 MiB</code> ou <code>.tar.gz</code> de <code>~70 MiB</code> em modo local seguro <code>--web</code> nas 18 engines &mdash; sem precisar de Wine. Nota: OCR contínuo DXGI, atalhos globais e Image Studio desktop em Qt (exclusivos do Windows) ficam desativados no modo Linux. Veja o <a href="/pt-br/steam-deck-game-translation-guide/">guia do Steam Deck</a>.</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="pt-br">Perguntas frequentes</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="pt-br">Este MTool é o app de NFC ou o MT Manager?</span></summary>
+              <p data-lang="pt-br">Não. Esta página compara ferramentas de tradução de jogos para PC e Android &mdash; Lexi Game Translator™ vs MTool (<code>mtool.app</code>). Não se trata do NFC MTools nem do MT Manager.</p>
+            </details>
+            <details>
+              <summary><span data-lang="pt-br">Qual é a diferença técnica entre o Lexi Game Translator™ e o MTool?</span></summary>
+              <p data-lang="pt-br">O MTool faz hook dinâmico em jogos suportados por meio de um auxiliar em tempo de execução (como <code>version.dll</code>) ou carrega arquivos em cache <code>TrsData.bin</code> / <code>ManualTransFile.json</code>, além do compartilhamento comunitário no MCenter. O Lexi Game Translator™ grava traduções diretamente no formato próprio do jogo em 18 engines de desktop após bloquear um backup original automático verificado com <code>SHA-256</code> &mdash; além de restauração em um clique, configuração de ponte de execução Unity/Unreal após aprovação e OCR de Tela ao Vivo.</p>
+            </details>
+            <details>
+              <summary><span data-lang="pt-br">Por que ferramentas de segurança às vezes analisam tradutores de jogos &mdash; e o Lexi é assinado?</span></summary>
+              <p data-lang="pt-br">Em geral, auxiliares de hook de DLL em tempo de execução (como <code>version.dll</code>) podem chamar mais atenção de softwares de segurança porque se acoplam a outro processo em execução. O Lexi foca em patch offline de arquivos para jogos single-player e bloqueia modificações em títulos online ou com anti-cheat. Aviso transparente: o instalador Windows do Lexi ainda não possui assinatura de código, por isso o Windows SmartScreen exibe um alerta &mdash; verifique o checksum <code>SHA-256</code> na nossa <a href="/pt-br/install-help/">página de ajuda de instalação</a>. As atualizações do APK Android verificam assinaturas <code>Ed25519</code>, hashes <code>SHA-256</code>, regras anti-downgrade e correspondência do certificado de assinatura.</p>
+            </details>
+            <details>
+              <summary><span data-lang="pt-br">Posso traduzir jogos RPG Maker, WOLF RPG, Ren'Py e Unity offline sem assinatura?</span></summary>
+              <p data-lang="pt-br">Sim. O plano Basic gratuito do Lexi inclui tradução automática online sem chave via Google e Microsoft Edge, tradução offline na CPU sem GPU via MTranServer, catálogo Ollama sensível ao hardware com 15 modelos (além de LM Studio e <code>llama.cpp</code>) e IA com sua própria chave (BYOK) &mdash; sem login, sem limite de velocidade e sem teto de linhas. Segundo <code>mtool.app</code>, o MTool carrega traduções já em cache offline e oferece assinaturas mensais para engines online integradas.</p>
+            </details>
+            <details>
+              <summary><span data-lang="pt-br">O Lexi Game Translator™ funciona no Android e no Steam Deck / Linux?</span></summary>
+              <p data-lang="pt-br">Sim. Linux <code>x86_64</code> nativo e Steam Deck (Beta) rodam em modo local seguro <code>--web</code> em todas as 18 engines (AppImage de ~66 MiB ou <code>.tar.gz</code> de ~70 MiB). No Android 8.0+ (<code>arm64-v8a</code>), o APK de sideload direto de ~51 MiB reempacota 5 engines baseadas em script offline (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, TyranoScript/TyranoBuilder) e oferece OCR de Tela ao Vivo Universal para qualquer outro jogo &mdash; sem precisar de PC nem root. O Lexi não suporta macOS. Segundo <code>mtool.app</code>, o MTool suporta Windows 7+ e Android 10+.</p>
+            </details>
+            <details>
+              <summary><span data-lang="pt-br">Quanto custa o Lexi Game Translator™ comparado ao MTool, e há reembolso?</span></summary>
+              <p data-lang="pt-br">O Lexi Basic é grátis para sempre. O Pro Vitalício opcional custa $19.99 no lançamento (normal $40, inclui +10.000 créditos bônus) ou o Pro Mensal custa $6/mês, e os Pacotes de Uso de Tradução na Nuvem opcionais de circuito fechado começam em $4.99 (1 crédito Fast / 2 créditos Quality por bloco de 150 caracteres; linhas locais em cache de TM e Glossário custam 0 créditos). Códigos Pro Vitalício não ativados (a licença Vitalícia ativada não é reembolsável), novas assinaturas Pro Mensal e Pacotes de Uso na Nuvem não usados são cobertos por nossa <a href="/pt-br/refund-policy/">política de reembolso de 14 dias</a>. Segundo <code>mtool.app</code>, o MTool tem nível gratuito mais planos mensais de $3 / $7 / $15 para engines online integradas.</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="pt-br">Comparativos e guias relacionados</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/game-translator-comparison/"><span data-lang="pt-br">Comparativo completo de tradutores de jogos</span></a></h3>
+              <p data-lang="pt-br">Compare o Lexi lado a lado com RuneTranslate, MTool, Translator++, XUnity.AutoTranslator e LunaTranslator.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/runetranslate-alternative/"><span data-lang="pt-br">Guia de alternativa ao RuneTranslate</span></a></h3>
+              <p data-lang="pt-br">Compare Lexi vs RuneTranslate em 18 engines, macOS vs APK Android, OCR ao vivo, IA local e preço único.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/engine-finder/"><span data-lang="pt-br">Detector de engines de jogos (ferramenta grátis)</span></a></h3>
+              <p data-lang="pt-br">Identifique a engine do seu jogo no navegador com zero uploads e vá direto ao guia de tradução certo.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia de tradução de RPG Maker</span></a></h3>
+              <p data-lang="pt-br">Traduza RPG Maker 2000 até MZ offline com backups automáticos, proteção de tags e reempacotamento de APK MV/MZ no Android.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Guia de tradução de WOLF RPG</span></a></h3>
+              <p data-lang="pt-br">Extraia e traduza scripts do WOLF RPG Editor de forma limpa sem hook em tempo de execução, mantendo backups originais bloqueados.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/android-game-translation-guide/"><span data-lang="pt-br">Guia do APK Android ARM64</span></a></h3>
+              <p data-lang="pt-br">Reempacotamento offline de APK para 5 engines no dispositivo, OCR de Tela ao Vivo Universal com ML Kit e transferência PC para JoiPlay via QR Wi-Fi.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação e checksums SHA-256</span></a></h3>
+              <p data-lang="pt-br">Verifique checksums do instalador Windows, passe pelo SmartScreen com segurança e confira a impressão digital do certificado de assinatura do APK Android.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/pt-br/download/"><span data-lang="pt-br">Central de downloads e preços</span></a></h3>
+              <p data-lang="pt-br">Links oficiais R2 e GitHub para Windows, Linux / Steam Deck (Beta) e APK Android &mdash; além dos <a href="/pt-br/store/">preços da loja</a>.</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro e Pacotes de Tradução na Nuvem">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="pt-br">Lexi Pro e Pacotes de Uso na Nuvem</span></span>
+    <p class="guide-store-cta__h"><span data-lang="pt-br">Traduza mais rápido sem configurar APIs</span></p>
+    <p class="guide-store-cta__p"><span data-lang="pt-br">O Lexi Basic é grátis para sempre. Faça upgrade para o Pro Vitalício ($19.99 no lançamento, normal $40, inclui +10,000 créditos de bônus) para ter AI Studio, OCR ao vivo, Image Studio e Whisper offline, ou pegue Pacotes de Uso de Tradução na Nuvem sem chave de API a partir de $4.99 — com nossa <a href="/pt-br/refund-policy/">política de reembolso de 14 dias</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/pt-br/store/#pro"><span data-lang="pt-br">Comparar Basic vs Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/pt-br/store/#credits"><span data-lang="pt-br">Pacotes na nuvem ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/pt-br/ai-credits-guide/"><span data-lang="pt-br">Como funcionam os AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="Experimente o Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="pt-br">Experimente o Lexi Game Translator™ junto com sua configuração atual<em>.</em></span></h2>
+            <p data-lang="pt-br">O Basic é grátis para sempre para Windows 10/11 (64 bits), Linux / Steam Deck (Beta) e APK Android 8.0+ ARM64 (~51 MiB) &mdash; zero login, sem limite de linhas e backups originais automáticos bloqueados com SHA-256 em todo jogo modificado.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe"><span data-lang="pt-br">Baixar Windows (.exe, ~141 MiB)</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/pt-br/download/#android"><span data-lang="pt-br">APK Android (~51 MiB)</span></a>
+              <a class="btn" href="/pt-br/store/?plan=pro-lifetime#pro"><span data-lang="pt-br">Preços e Pro Vitalício</span></a>
+              <a class="btn" href="/pt-br/game-translator-comparison/"><span data-lang="pt-br">Comparar as 6 ferramentas</span></a>
+            </div>
+            <div class="g-prose" style="margin-top:28px;">
+              <h3><span data-lang="pt-br">Fontes</span></h3>
+              <ul class="notes">
+                <li><span data-lang="pt-br"><strong>MTool</strong>: <a href="https://mtool.app/" target="_blank" rel="noopener">mtool.app</a> (verificado em 18 de dezembro de 2026 &mdash; engines, Windows 7+ / Android 10+, hook em tempo de execução, <code>TrsData.bin</code> / <code>ManualTransFile.json</code>, MCenter, níveis de assinatura)</span></li>
+                <li><span data-lang="pt-br"><strong>Lexi Game Translator™</strong>: <a href="/pt-br/lexi-game-translator/">página do produto</a> &middot; <a href="/pt-br/supported-engines/">18 engines suportadas</a> &middot; <a href="/pt-br/android-game-translation-guide/">guia do APK Android</a> &middot; <a href="/pt-br/install-help/">ajuda de instalação</a> &middot; <a href="/pt-br/refund-policy/">política de reembolso de 14 dias</a></span></li>
+              </ul>
+            </div>
+            <p class="cmp-legal">
+              <span data-lang="pt-br">Aviso de marcas registradas: MTool, NFC MTools, MT Manager, RuneTranslate, Translator++, XUnity.AutoTranslator e LunaTranslator são produtos ou projetos de seus respectivos proprietários. A Lexi Apps não é afiliada nem endossada por nenhum desses projetos. Todos os nomes são usados apenas para comparação factual e desambiguação.</span>
+            </p>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/pt-br/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/pt-br/"><span data-lang="pt-br">Site principal</span></a></li>
+    <li><a href="/pt-br/download/"><span data-lang="pt-br">Baixar</span></a></li>
+    <li><a href="/pt-br/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/pt-br/install-help/"><span data-lang="pt-br">Ajuda de instalação</span></a></li>
+    <li><a href="/pt-br/game-translator-comparison/"><span data-lang="pt-br">Comparativo</span></a></li>
+    <li><a href="/pt-br/renpy-translation-guide/"><span data-lang="pt-br">Guia do Ren'Py</span></a></li>
+    <li><a href="/pt-br/rpg-maker-translation-guide/"><span data-lang="pt-br">Guia do RPG Maker</span></a></li>
+    <li><a href="/pt-br/unity-translation-guide/"><span data-lang="pt-br">Guia do Unity</span></a></li>
+    <li><a href="/pt-br/unreal-engine-translation-guide/"><span data-lang="pt-br">Guia do Unreal Engine</span></a></li>
+    <li><a href="/pt-br/wolf-rpg-translation-guide/"><span data-lang="pt-br">Guia do WOLF RPG</span></a></li>
+    <li><a href="/pt-br/godot-translation-guide/"><span data-lang="pt-br">Guia de Godot</span></a></li>
+    <li><a href="/pt-br/kirikiri-translation-guide/"><span data-lang="pt-br">Guia de KiriKiri</span></a></li>
+    <li><a href="/pt-br/tyrano-translation-guide/"><span data-lang="pt-br">Guia de TyranoBuilder</span></a></li>
+    <li><a href="/pt-br/supported-engines/"><span data-lang="pt-br">Engines compatíveis</span></a></li>
+    <li><a href="/pt-br/live-ocr-image-studio-guide/"><span data-lang="pt-br">OCR ao vivo &amp; Image Studio</span></a></li>
+    <li><a href="/pt-br/ai-ollama-setup-guide/"><span data-lang="pt-br">Guia de IA &amp; Ollama</span></a></li>
+    <li><a href="/pt-br/android-game-translation-guide/"><span data-lang="pt-br">Guia do Android</span></a></li>
+    <li><a href="/pt-br/steam-deck-game-translation-guide/"><span data-lang="pt-br">Guia do Steam Deck / Linux</span></a></li>
+    <li><a href="/pt-br/store/"><span data-lang="pt-br">Preços</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="pt-br">Termos de Serviço</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="pt-br">Política de Privacidade</span></a></li>
+    <li><a href="/pt-br/refund-policy/"><span data-lang="pt-br">Política de Reembolso</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="pt-br">Fechar</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>

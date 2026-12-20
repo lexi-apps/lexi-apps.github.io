@@ -469,6 +469,7 @@ function setupCodeCopy() {
   const rawLang = (document.documentElement.lang || 'en').toLowerCase();
   const pair = COPY_I18N[rawLang] || COPY_I18N[rawLang.split('-')[0]] || COPY_I18N.en;
   for (const pre of blocks) {
+    if (pre.hasAttribute('data-no-copy')) continue;
     if (pre.dataset.copyReady === '1') continue;
     pre.dataset.copyReady = '1';
     const wrap = document.createElement('div');

@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="ru" class="no-gl is-ready" dir="ltr">
+<head>
+<meta charset="utf-8">
+<script data-lexi-probe>
+/* Mirror only: if the main site provably answers, send the visitor there;
+   otherwise (blocked, timeout, ISP block page, wrong content) remember that for this
+   tab session and stay on the mirror. */
+(function () {
+  try {
+    var MAIN = 'https://lexiapps.dev', KEY = 'lexi-main-site-v3';
+    if (window.lexiRedirecting) return;           // a local redirect page is already moving on
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get('stay') === '1') {                  // ?stay=1 : stay on the mirror for this session
+      try { ss && ss.setItem(KEY, 'stay'); } catch (e) {}
+      return;
+    }
+    try { if (ss && ss.getItem(KEY)) return; } catch (e) {}   // 'stay' or 'unreachable'
+    if (!window.fetch || !window.AbortController) return;
+    // Test hook, local preview only: ?probe=fail simulates the ISP block.
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var base = (local && q.get('probe') === 'fail') ? 'https://lexi-probe-test.invalid' : MAIN;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    var fail = function () {                      // blocked, timed out or not our site: stay here
+      clearTimeout(timer);
+      try { ss && ss.setItem(KEY, 'unreachable'); } catch (e) {}
+    };
+    // CORS fetch: only a real answer from our own site (JSON marker) counts, not an opaque one.
+    fetch(base + '/lexi-probe.json?probe=' + Date.now(),
+          { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        if (!d || d.site !== 'lexi-apps') throw 0;
+        clearTimeout(timer);                      // proven reachable: same page on the main site
+        q.delete('stay'); q.delete('probe');
+        var s = q.toString();
+        location.replace(MAIN + location.pathname + (s ? '?' + s : '') + location.hash);
+      })
+      .catch(fail);
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Альтернатива Translator++ для ПК и Android — Lexi Apps</title>
+<meta name="description" content="Сравнение Lexi Game Translator и Translator++: прямой установщик, 18 движков ПК, Steam Deck / Linux (бета), Android APK, живой OCR, локальный ИИ и цены.">
+<link rel="canonical" href="https://lexiapps.dev/ru/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="en" href="https://lexiapps.dev/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="tr" href="https://lexiapps.dev/tr/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="es" href="https://lexiapps.dev/es/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="pt-BR" href="https://lexiapps.dev/pt-br/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="ru" href="https://lexiapps.dev/ru/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="zh-Hans" href="https://lexiapps.dev/zh-hans/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="ja" href="https://lexiapps.dev/ja/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="ko" href="https://lexiapps.dev/ko/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="id" href="https://lexiapps.dev/id/translator-plus-plus-alternative/">
+<link rel="alternate" hreflang="x-default" href="https://lexiapps.dev/translator-plus-plus-alternative/">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lexi Apps">
+<meta property="og:title" content="Альтернатива Translator++ для ПК и Android — Lexi Apps">
+<meta property="og:description" content="Сравнение Lexi Game Translator и Translator++: прямой установщик, 18 движков ПК, Steam Deck / Linux (бета), Android APK, живой OCR, локальный ИИ и цены.">
+<meta property="og:url" content="https://lexiapps.dev/ru/translator-plus-plus-alternative/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://lexiapps.dev/img/translator/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lexi Game Translator на Windows, Linux / Steam Deck (бета) и Android ARM64 APK">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Альтернатива Translator++ для ПК и Android — Lexi Apps">
+<meta name="twitter:description" content="Сравнение Lexi Game Translator и Translator++: прямой установщик, 18 движков ПК, Steam Deck / Linux (бета), Android APK, живой OCR, локальный ИИ и цены.">
+<meta name="twitter:image" content="https://lexiapps.dev/img/translator/share.png">
+<script type="application/ld+json" data-lang="ru">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Современная альтернатива Translator++ — простая установка, 3 платформы",
+      "description": "Сравнение Lexi Game Translator и Translator++: прямой установщик, 18 движков ПК, Steam Deck / Linux (бета), Android APK, живой OCR, локальный ИИ и цены.",
+      "inLanguage": "ru",
+      "url": "https://lexiapps.dev/ru/translator-plus-plus-alternative/",
+      "mainEntityOfPage": "https://lexiapps.dev/ru/translator-plus-plus-alternative/",
+      "image": "https://lexiapps.dev/img/translator/share.png",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Lexi Apps",
+        "url": "https://lexiapps.dev/ru/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://lexiapps.dev/logo.svg"
+        }
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Lexi Game Translator",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Beta), SteamOS (Beta), Android 8.0+",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://lexiapps.dev/ru/lexi-game-translator/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Lexi Apps",
+          "item": "https://lexiapps.dev/ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lexi Game Translator",
+          "item": "https://lexiapps.dev/ru/lexi-game-translator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Альтернатива Translator++",
+          "item": "https://lexiapps.dev/ru/translator-plus-plus-alternative/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "В чём главное отличие Lexi Game Translator™ от Translator++?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Translator++ — это Windows CAT-редактор с открытым исходным кодом (GPLv3), построенный вокруг табличной сетки ячеек, плагинов и ручного экспорта проектов. Lexi Game Translator™ — пошаговый инструмент «из папки в готовую игру» для Windows, Linux / Steam Deck (бета) и Android ARM64 APK, который определяет 18 настольных движков, автоматически сохраняет защищённую исходную копию SHA-256 перед патчем, выполняет встроенные QA-проверки и добавляет живой OCR экрана, Студию изображений и офлайн-субтитры Whisper."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Требует ли Lexi архивы Visual C++ Redistributable, пароли или Patreon для свежей сборки?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Lexi распространяет прямой установщик Windows (~141 MiB), Linux AppImage / .tar.gz и Android APK (~51 MiB) с Cloudflare R2 и GitHub Releases без паролей на архивах и без ручной установки Visual C++ Redistributable (2010/2015). Пользователи бесплатного Basic получают релизы в тот же день и дельта-патчи внутри приложения с подписью Ed25519 — ранний доступ не ограничивает обновления. Для сравнения, Translator++ описывает портативный архив с паролем, предварительную установку Visual C++ Redistributable и сборки раннего доступа на Patreon впереди бесплатной публичной редакции."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Стоит ли переносить существующие проекты .trans или старые плагины из Translator++?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет, если вы уже на них полагаетесь. Оставьте Translator++ для активных архивов .trans или экспортированных .tpp, совместного редактирования NetCollab в реальном времени, табличной шлифовки строк, нишевых старых движков, RPG Developer Bakin или собственных JS-плагинов. Lexi не импортирует архивы .trans; вместо этого укажите в Lexi исходную папку игры и проверьте его параллельно благодаря автоматическим защищённым бэкапам SHA-256."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли использовать Lexi офлайн с локальным ИИ, и как работают цены и облачные пакеты?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да. Lexi Basic бесплатен навсегда (без аккаунта, ограничения скорости и лимита строк) и включает Google и Microsoft Edge без ключа, офлайн-сервер MTranServer на ЦП без видеокарты, каталог из 15 моделей Ollama с учётом железа (плюс LM Studio и llama.cpp), а также ИИ со своим ключом (BYOK). Необязательный Pro Lifetime стоит $19.99 на старте (обычно $40, включает +10,000 бонусных кредитов), а Pro Monthly — $6/мес. Необязательные пакеты облачного перевода закрытого цикла начинаются от $4.99 (1 кредит Fast / 2 кредита Quality за блок 150 символов; совпадения в локальной памяти переводов и глоссарии стоят 0 кредитов). Для неактивированных кодов Lifetime (активированный Lifetime не возвращается), новых подписок Monthly и неиспользованных облачных пакетов действует политика возврата 14 дней."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Работает ли Lexi Game Translator™ на Steam Deck / Linux, Android и macOS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lexi работает на Windows 10/11 (64-бит), нативном Linux x86_64 / Steam Deck (бета, безопасный локальный режим --web для всех 18 движков; инструменты только для Windows — DXGI живой OCR экрана, глобальные горячие клавиши и настольная Qt-студия изображений — в браузерном режиме Linux отключены) и Android 8.0+ arm64-v8a (~51 MiB, прямая установка APK: офлайн-перепаковка 5 движков и универсальный живой OCR экрана на базе локального Google ML Kit Text Recognition v2). Lexi не поддерживает macOS. По официальной документации, Translator++ ориентирован на Windows 10/11 (или Windows 7 SP1+ с обновлениями среды выполнения)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Является ли Lexi Game Translator™ открытым ПО или подписанным сертификатом на Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет по обоим пунктам — и мы честно сообщаем об этом заранее. Translator++ открыт под лицензией GPLv3; у Lexi закрытый исходный код. Установщик Lexi для Windows пока не подписан сертификатом кода, поэтому Windows SmartScreen показывает предупреждение при установке; перед запуском сверьте опубликованный хеш SHA-256 на странице помощи с установкой. На Android средство обновления Lexi проверяет подписи Ed25519, контрольные суммы SHA-256, защиту от отката версий и совпадение сертификата подписи."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png">
+<link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/renpy-translation-guide/page.css">
+<link rel="stylesheet" href="/comparison.css">
+<script>
+  (function () {
+    var A = {
+      ember:  ['#ff5a36', '#0a0605'],
+      acid:   ['#c8ff2e', '#0a0d02'],
+      amber:  ['#ffb224', '#0d0902'],
+      ice:    ['#5ad8ff', '#02090d'],
+      signal: ['#ff2e4d', '#0a0204'],
+      mono:   ['#f2f5f7', '#05070a']
+    };
+    var k = 'ember';
+    try { k = localStorage.getItem('lexi-accent') || k; } catch (e) {}
+    if (!A[k]) k = 'ember';
+    var d = document.documentElement;
+    d.style.setProperty('--accent', A[k][0]);
+    d.style.setProperty('--on-accent', A[k][1]);
+    d.setAttribute('data-accent', k);
+    window.__lexiAccents = A;
+    d.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top"><span data-lang="ru">Перейти к содержимому</span></a>
+
+<div class="fallback-core" aria-hidden="true"><i></i><i></i></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/ru/" aria-label="Lexi Apps, главная" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <div class="top__panel" id="menu">
+    <nav class="top__nav" aria-label="Основная навигация">
+      <div class="dd dd--apps">
+        <button type="button" class="dd__btn"><span data-lang="ru">Приложения</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--apps">
+            <a class="dd__item dd__app dd__app--gt" href="/ru/lexi-game-translator/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">Lexi Game Translator</span><span class="dd__appdesc"><span data-lang="ru">Играйте в игры на Windows, Linux и Android</span></span></span>
+            </a>
+            <a class="dd__item dd__app dd__app--di" href="/ru/lexi-dictate/">
+              <i class="dd__appdot" aria-hidden="true"></i>
+              <span class="dd__apptext"><span class="dd__appname" lang="en">LexiDictate</span><span class="dd__appdesc"><span data-lang="ru">Говорите вместо набора текста в любом приложении</span></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="dd dd--guides is-current">
+        <button type="button" class="dd__btn"><span data-lang="ru">Руководства</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--guides">
+            <div class="gcard gcard--gt" role="group" aria-labelledby="gcard-gt">
+              <span class="gcard__h" id="gcard-gt" lang="en">Lexi Game Translator</span>
+              <a class="dd__item gcard__a" href="/ru/engine-finder/"><span data-lang="ru">Определитель движка</span></a>
+              <a class="dd__item gcard__a" href="/ru/unity-translation-guide/"><span data-lang="ru">Руководство по Unity</span></a>
+              <a class="dd__item gcard__a" href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по RPG Maker</span></a>
+              <a class="dd__item gcard__a" href="/ru/wolf-rpg-translation-guide/"><span data-lang="ru">Руководство по WOLF RPG</span></a>
+              <a class="dd__item gcard__a" href="/ru/kirikiri-translation-guide/"><span data-lang="ru">Руководство по KiriKiri</span></a>
+              <a class="dd__item gcard__a" href="/ru/renpy-translation-guide/"><span data-lang="ru">Руководство по Ren'Py</span></a>
+              <a class="dd__item gcard__a" href="/ru/steam-deck-game-translation-guide/"><span data-lang="ru">Руководство по Steam Deck и Linux</span></a>
+              <a class="dd__item gcard__a" href="/ru/android-game-translation-guide/"><span data-lang="ru">Руководство по Android</span></a>
+              <a class="dd__item gcard__all" href="/ru/guides/#game-translator"><span data-lang="ru">Все 32 руководства</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+            <div class="gcard gcard--di" role="group" aria-labelledby="gcard-di">
+              <span class="gcard__h" id="gcard-di" lang="en">LexiDictate</span>
+              <a class="dd__item gcard__a" href="/ru/windows-voice-typing-guide/"><span data-lang="ru">Голосовой ввод Windows</span></a>
+              <a class="dd__item gcard__a" href="/ru/translate-anywhere-windows-guide/"><span data-lang="ru">Перевод везде (Alt+Q/W)</span></a>
+              <a class="dd__item gcard__a" href="/ru/voice-dictation-comparison/"><span data-lang="ru">Сравнение голосового ввода</span></a>
+              <span class="gcard__sub"><span data-lang="ru">Помощь</span></span>
+              <a class="dd__item gcard__a" href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a>
+              <a class="dd__item gcard__a" href="/ru/videos/"><span data-lang="ru">Видеоуроки</span></a>
+              <a class="dd__item gcard__all" href="/ru/guides/#dictate"><span data-lang="ru">Все 3 руководства</span><span aria-hidden="true"> &rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="top__link" href="/ru/store/"><span data-lang="ru">Цены</span></a>
+      <div class="dd dd--community">
+        <button type="button" class="dd__btn"><span data-lang="ru">Сообщество</span><i class="dd__caret" aria-hidden="true"></i></button>
+        <div class="dd__menu">
+          <div class="dd__box dd__box--community">
+            <span class="dd__h"><span data-lang="ru">Сообщество</span></span>
+            <div class="dd__social-grid">
+              <a class="dd__item dd__social dd__social--discord" href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span lang="en">Discord</span></a>
+              <a class="dd__item dd__social dd__social--telegram" href="https://t.me/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 10.9 21.4 3.2 18.2 19.4 12.6 15.3 10 17.8 10.4 13.6 17.6 7.1 7.9 13.1Z"/></svg><span lang="en">Telegram</span></a>
+              <a class="dd__item dd__social dd__social--youtube" href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span lang="en">YouTube</span></a>
+              <a class="dd__item dd__social dd__social--tiktok" href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span lang="en">TikTok</span></a>
+              <a class="dd__item dd__social dd__social--instagram" href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span lang="en">Instagram</span></a>
+              <a class="dd__item dd__social dd__social--x" href="https://x.com/lexi_apps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span lang="en">X</span></a>
+            </div>
+            <div class="dd__accent">
+              <span class="dd__accent-l"><span data-lang="ru">Акцентный цвет</span><span class="dd__accent-name" id="accent-name" lang="en">Ember</span></span>
+              <span class="dd__swatches">
+                <button type="button" class="dd__sw is-on" data-accent-choice="ember" style="--c:#ff5a36"><span class="vh" lang="en">Ember</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="acid" style="--c:#c8ff2e"><span class="vh" lang="en">Acid</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="amber" style="--c:#ffb224"><span class="vh" lang="en">Amber</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="ice" style="--c:#5ad8ff"><span class="vh" lang="en">Ice</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="signal" style="--c:#ff2e4d"><span class="vh" lang="en">Signal</span></button>
+                <button type="button" class="dd__sw" data-accent-choice="mono" style="--c:#f2f5f7"><span class="vh" lang="en">Mono</span></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="dd dd--lang dd--right">
+      <button type="button" class="dd__btn" aria-label="Язык"><svg class="top__globe" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.9 1.8 2.9 4 2.9 6.5S9.9 12.7 8 14.5M8 1.5C6.1 3.3 5.1 5.5 5.1 8s1 4.7 2.9 6.5"/></svg><span id="lang-cur">RU</span><i class="dd__caret" aria-hidden="true"></i></button>
+      <div class="dd__menu">
+        <div class="dd__box dd__box--lang">
+          <a class="dd__item" href="/translator-plus-plus-alternative/" hreflang="en" lang="en" data-set-lang="en" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">EN</span><span>English</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/tr/translator-plus-plus-alternative/" hreflang="tr" lang="tr" data-set-lang="tr" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">TR</span><span>Türkçe</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/es/translator-plus-plus-alternative/" hreflang="es" lang="es" data-set-lang="es" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ES</span><span>Español</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/pt-br/translator-plus-plus-alternative/" hreflang="pt-BR" lang="pt-BR" data-set-lang="pt-br" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">PT</span><span>Português (Brasil)</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item is-on" href="/ru/translator-plus-plus-alternative/" hreflang="ru" lang="ru" data-set-lang="ru" role="menuitem" aria-current="true">
+            <span class="dd__item-left"><span class="dd__num">RU</span><span>Русский</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/zh-hans/translator-plus-plus-alternative/" hreflang="zh-Hans" lang="zh-Hans" data-set-lang="zh-hans" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">中文</span><span>简体中文</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ja/translator-plus-plus-alternative/" hreflang="ja" lang="ja" data-set-lang="ja" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">JA</span><span>日本語</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/ko/translator-plus-plus-alternative/" hreflang="ko" lang="ko" data-set-lang="ko" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">KO</span><span>한국어</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+          <a class="dd__item" href="/id/translator-plus-plus-alternative/" hreflang="id" lang="id" data-set-lang="id" role="menuitem">
+            <span class="dd__item-left"><span class="dd__num">ID</span><span>Bahasa Indonesia</span></span>
+            <i class="dd__check" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="top__search" aria-haspopup="dialog" aria-label="Поиск">
+    <svg class="top__search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+    <span class="top__search-t"><span data-lang="ru">Поиск</span></span>
+    <kbd class="top__search-k" aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <a class="top__cta" href="/ru/download/"><span data-lang="ru">Скачать</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__icon" aria-hidden="true"></span><span class="menu-btn__label"><span data-lang="ru">Меню</span></span></button>
+  <div hidden data-kose-msgs>
+    <span data-msg="kose-label"><span data-lang="ru">Lexi, талисман сайта</span></span>
+    <span data-msg="kose-close"><span data-lang="ru">Скрыть Lexi</span></span>
+    <span data-msg="kose-show"><span data-lang="ru">Показать Lexi</span></span>
+    <span data-msg="kose-tools"><span data-lang="ru">Управление Lexi</span></span>
+    <span data-msg="kose-smaller"><span data-lang="ru">Уменьшить Lexi</span></span>
+    <span data-msg="kose-bigger"><span data-lang="ru">Увеличить Lexi</span></span>
+    <span data-msg="kose-reset"><span data-lang="ru">Вернуть Lexi в её угол</span></span>
+    <span data-msg="kose-sound-on"><span data-lang="ru">Включить голос Lexi</span></span>
+    <span data-msg="kose-sound-off"><span data-lang="ru">Выключить голос Lexi</span></span>
+    <span data-msg="kose-volume"><span data-lang="ru">Громкость голоса Lexi</span></span>
+    <span data-msg="kose-move-hint"><span data-lang="ru">Нажмите, чтобы получить подсказку. Перетащите её или двигайте клавишами со стрелками.</span></span>
+    <span data-msg="kose-dl"><span data-lang="ru">Загрузка началась!</span></span>
+    <span data-msg="kose-lost"><span data-lang="ru">Похоже, эта страница потерялась! Давайте вернёмся на <a href="/ru/">главную</a>.</span></span>
+    <span data-msg="kose-hi-home"><span data-lang="ru">Привет! Я Lexi. Хотите играть в любую игру для ПК на своём языке?</span></span>
+    <span data-msg="kose-hi"><span data-lang="ru">Привет! Я Lexi. Нажмите на меня, чтобы получить подсказку.</span></span>
+    <span data-msg="kose-tip-free"><span data-lang="ru">Lexi Game Translator Basic бесплатен навсегда, и аккаунт не нужен.</span></span>
+    <span data-msg="kose-tip-social"><span data-lang="ru">Подписывайтесь, чтобы видеть новые ролики и обновления!</span></span>
+    <span data-msg="kose-tip-help"><span data-lang="ru">Windows показал предупреждение при установке? На странице <a href="/ru/install-help/">помощи с установкой</a> написано, что делать.</span></span>
+    <span data-msg="kose-tip-guides"><span data-lang="ru">Все руководства собраны в разделе «Руководства» верхнего меню.</span></span>
+    <span data-msg="kose-tip-hide"><span data-lang="ru">Хотите тишины? Кнопка ✕ рядом со мной меня скроет.</span></span>
+    <span data-msg="kose-tip-drag"><span data-lang="ru">Меня можно перетащить в любое место экрана. Кнопки рядом со мной меняют мой размер.</span></span>
+  </div>
+  <script src="/search.js" defer></script>
+</header>
+
+<main id="top" tabindex="-1" class="guide">
+  <div class="deep">
+    <article>
+    <section class="sec" aria-labelledby="g-title" style="padding-top:140px;padding-bottom:0;">
+      <div class="wrap">
+        <header class="sec__head g-head">
+          <nav aria-label="Цепочка навигации">
+            <p class="g-crumbs"><a href="/ru/" lang="en">Lexi Apps</a><span aria-hidden="true">/</span><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a><span aria-hidden="true">/</span><span><span data-lang="ru">Альтернатива Translator++</span></span></p>
+          </nav>
+          <p class="eyebrow"><span data-lang="ru">Сравнение <span>/</span> Translator++ и Lexi <span>/</span> Windows, Linux (бета) и Android</span></p>
+          <h1 id="g-title"><span data-lang="ru">Современная альтернатива Translator++ — простая установка, 3 платформы</span></h1>
+          <p class="sec__lede" data-lang="ru">Уважительное, проверенное по источникам сравнение <strong>Lexi Game Translator™</strong> и <strong>Translator++</strong> (<code>dreamsavior.net</code>): прямой установщик без ручной настройки Visual C++ против портативных архивов с паролем, 18 движков ПК, Steam Deck / Linux (бета), Android ARM64 APK, живой OCR, Студия изображений, офлайн-субтитры Whisper, локальный ИИ и цены.</p>
+
+          <p class="cmp-meta">
+            <span class="cmp-meta__dot" aria-hidden="true"></span>
+            <span data-lang="ru">Данные о Translator++ взяты строго из официального README на GitHub и документации dreamsavior.net (проверено 18 декабря 2026 г.). Данные о Lexi взяты из исходного кода и страниц продукта (обновлено 20 декабря 2026 г.).</span>
+          </p>
+
+          <nav class="g-toc" aria-label="На этой странице">
+            <a href="#quick-answer"><span data-lang="ru">Короткий ответ</span></a>
+            <a href="#table"><span data-lang="ru">Сравнительная таблица</span></a>
+            <a href="#choose"><span data-lang="ru">Когда стоит перейти</span></a>
+            <a href="#start"><span data-lang="ru">Настройка в 3 шага</span></a>
+            <a href="#faq"><span data-lang="ru">Вопросы и ответы</span></a>
+          </nav>
+        </header>
+
+        <section class="dl-linux" id="quick-answer" aria-labelledby="quick-answer-h">
+          <div class="dl-linux__head">
+            <div>
+              <p class="dl-linux__tag"><span data-lang="ru">ВЕРДИКТ &middot; КРАТКИЙ ОТВЕТ</span></p>
+              <h2 id="quick-answer-h"><span data-lang="ru">Пошаговая установка на 3 платформах против табличного CAT-редактора<em>.</em></span></h2>
+            </div>
+            <span class="dl-linux__tag"><span data-lang="ru">Windows &middot; Linux (бета) &middot; Android 8.0+</span></span>
+          </div>
+          <p class="dl-linux__lede" data-lang="ru">Translator++ — авторитетный Windows CAT-редактор с открытым кодом (GPLv3) для глубокой построчной правки и плагинов старых движков. Если же вам нужен более быстрый путь от установленной папки игры к готовому переводу на ПК, Steam Deck и Android, <strong>Lexi Game Translator™</strong> убирает большую часть хлопот с настройкой.</p>
+          <div class="dl-linux__grid">
+            <div>
+              <div class="dl-linux__btns">
+                <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe">
+                  <span data-lang="ru">Скачать для Windows (.exe, ~141 MiB)</span>
+                  <span aria-hidden="true">&darr;</span>
+                </a>
+                <a class="btn" href="/ru/download/#android">
+                  <span data-lang="ru">Android APK (~51 MiB)</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="btn" href="/ru/store/?plan=pro-lifetime#pro">
+                  <span data-lang="ru">Pro бессрочно ($19.99 на старте)</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+              <p class="dl-linux__meta" data-lang="ru">Бесплатный уровень Basic (без входа, без ограничения скорости, без лимита строк) &middot; Прямой Cloudflare R2 и GitHub Releases &middot; <a href="/ru/steam-deck-game-translation-guide/">Steam Deck / Linux (бета) &rarr;</a></p>
+            </div>
+            <ul class="dl-linux__steps">
+              <li>
+                <span data-lang="ru"><strong>Прямой установщик и обновления в тот же день:</strong> скачайте установщик с R2 без паролей на архивах и без ручной установки Visual C++ Redistributable (2010/2015). Пользователи Basic получают релизы в тот же день через дельта-патчи с подписью <code>Ed25519</code> — без закрытых на Patreon сборок.</span>
+              </li>
+              <li>
+                <span data-lang="ru"><strong>3 платформы плюс экранные и медиаинструменты:</strong> Windows 10/11 (64-бит), нативный Linux / Steam Deck (бета, режим <code>--web</code>) и нативный Android 8.0+ ARM64 APK (офлайн-перепаковка 5 движков и живой OCR на ML Kit), а также живой OCR экрана в Windows, Студия изображений и офлайн-субтитры Whisper.</span>
+              </li>
+              <li>
+                <span data-lang="ru"><strong>Бесплатный локальный ИИ или разовая лицензия Pro Lifetime:</strong> бесплатный Basic включает Google/Edge без ключа, офлайн-сервер <strong>MTranServer</strong> на ЦП, 15 моделей <strong>Ollama</strong> и BYOK. Необязательный <strong>Pro Lifetime</strong> стоит <code>$19.99</code> на старте (обычно <code>$40</code>, +10,000 бонусных кредитов) или <code>$6/mo</code>, с <a href="/ru/refund-policy/">политикой возврата 14 дней</a>.</span>
+              </li>
+            </ul>
+          </div>
+          <p class="dl-linux__note" data-lang="ru"><strong>Честное примечание о подписи и ОС:</strong> установщик Lexi для Windows пока не подписан сертификатом кода, поэтому Windows SmartScreen показывает предупреждение &mdash; сверьте <code>SHA-256</code> на странице <a href="/ru/install-help/">помощи с установкой</a>. Обновления Android APK проверяют <code>Ed25519 + SHA-256</code> и сертификат подписи. Lexi не поддерживает macOS.</p>
+        </section>
+
+        <div class="g-block" id="table" style="max-width:1240px;">
+          <h2><span data-lang="ru">Прямое сравнение по проверенным источникам<em>.</em></span></h2>
+          <p class="cmp-table-hint"><span data-lang="ru">Подсказка: на небольших экранах прокручивайте таблицу по горизонтали. Ячейки Translator++ содержат только официальные сведения с github.com/dreamsavior/TranslatorPlusPlus и документации dreamsavior.net.</span></p>
+
+          <div class="cmp-table-wrap" role="region" aria-label="Таблица сравнения Lexi Game Translator и Translator++" tabindex="0">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span data-lang="ru">Функция</span></th>
+                  <th scope="col" class="is-lexi" lang="en">Lexi Game Translator™</th>
+                  <th scope="col" lang="en">Translator++</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-lang="ru">Установка и обновления</span></th>
+                  <td class="is-lexi"><span data-lang="ru"><strong>Прямой установщик R2</strong> (<code>~141 MiB</code> Windows <code>.exe</code>, без паролей на архивах и ручной настройки VC++) плюс <strong>дельта-патчи внутри приложения с подписью <code>Ed25519</code></strong>; <strong>обновления в тот же день для пользователей Basic</strong>. Установщик Windows пока не подписан (предупреждение SmartScreen &mdash; см. <a href="/ru/install-help/">помощь с установкой</a>).</span></td>
+                  <td><span data-lang="ru">Портативный архив (пароль указан на странице загрузки); в документации описаны ручные зависимости <strong>Visual C++ Redistributable</strong> (компоненты 2010/2015 часто нужны для парсеров и дополнений). Публичная редакция бесплатна и отстаёт от свежих <strong>сборок раннего доступа Patreon</strong>.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ru">Платформы</span></th>
+                  <td class="is-lexi"><span data-lang="ru"><strong>Windows 10 / 11</strong> (64-бит), нативный <strong>Linux x86_64 / Steam Deck (бета)</strong> в безопасном локальном режиме <code>--web</code> (<code>~66 MiB</code> AppImage / <code>~70 MiB</code> <code>.tar.gz</code>, без Wine) и <strong>Android 8.0+ ARM64 APK</strong> (<code>~51 MiB</code> прямая установка, без ПК и root). <strong>Без macOS.</strong> 13 языков интерфейса, включая RTL арабский и Bahasa Indonesia. <a href="/ru/android-game-translation-guide/">Руководство по Android</a></span></td>
+                  <td><span data-lang="ru"><strong>Настольная Windows</strong> (Windows 10 / 11 или Windows 7 SP1+ с обновлениями среды выполнения; рекомендуется 64-бит). Нативные сборки для Linux / Steam Deck и Android APK на проверенных официальных страницах не указаны.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ru">Движки</span></th>
+                  <td class="is-lexi"><span data-lang="ru"><strong>18 настольных движков</strong> (Ren'Py, RPG Maker 2000 &ndash; MZ, Unity Mono и IL2CPP, Unreal Engine 4/5, Godot 3/4, Tyrano, WOLF RPG, KiriKiri, QSP, HTML/Twine, GameMaker, SRPG Studio) + <strong>5 движков Android APK</strong> (Ren'Py 7/8, RPG Maker MV/MZ, HTML/Twine, TyranoScript/TyranoBuilder) + универсальный живой OCR экрана. <a href="/ru/supported-engines/">Полная таблица</a></span></td>
+                  <td><span data-lang="ru"><strong>Более широкий каталог ПК на плагинах:</strong> RPG Maker 2000 &ndash; MZ, Wolf RPG Editor, Ren'Py, Tyrano, Unity, Unreal Engine, Godot, GameMaker, KiriKiri, Pixel Game Maker MV, RPG Developer Bakin и старые движки визуальных новелл (Artemis, NScripter, SRPG Studio, LiveMaker, YU-RIS и другие) через загружаемые плагины и дополнения.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ru">Рабочий процесс и бэкапы</span></th>
+                  <td class="is-lexi"><span data-lang="ru">Пошаговые <strong>простой и экспертный режимы</strong>: выберите папку, определите движок, переведите, играйте. Автоматическая <strong>защищённая исходная копия <code>SHA-256</code></strong> до изменения любого файла и восстановление в один клик, встроенные QA-проверки тегов и переменных с повторами, необязательный импорт метаданных персонажей VNDB без спойлеров (Pro) и Автопилот среды выполнения Unity/Unreal после подтверждения.</span></td>
+                  <td><span data-lang="ru"><strong>Табличный CAT-редактор ячеек</strong> для построчной вычитки, регулярных выражений и собственных правил, алгоритм экранирования кодов (маскирует <code>\C[1]</code> и <code>%1</code>), память переводов и совместное редактирование в реальном времени (NetCollab). Ручное резервное копирование проекта через <code>.trans</code> / &laquo;Export as TPP file&raquo;; автоматический бэкап файлов игры в документации не заявлен.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ru">Экран и медиа-инструменты</span></th>
+                  <td class="is-lexi"><span data-lang="ru">Встроенный <strong>живой OCR экрана</strong> (оверлей DXGI в Windows и ML Kit v2 на Android для любых игр, включая онлайн-игры и проекты с античитом, где патчинг заблокирован), настольная <strong>Студия изображений</strong> (Windows) и офлайн-генерация субтитров <strong>Whisper</strong> для видео и аудио. См. <a href="/ru/live-ocr-image-studio-guide/">Живой OCR и Студия изображений</a> и <a href="/ru/game-video-audio-subtitle-guide/">руководство по субтитрам</a>.</span></td>
+                  <td><span data-lang="ru">Включает инструменты для перевода текста на изображениях; живой оверлей OCR экрана и офлайн-генерация субтитров Whisper для видео/аудио на проверенных официальных страницах не указаны.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ru">ИИ, офлайн и цены</span></th>
+                  <td class="is-lexi"><span data-lang="ru"><strong>Бесплатный Basic</strong> навсегда (без входа, ограничения скорости и лимита строк): Google и Microsoft Edge без ключа, офлайн-сервер <strong>MTranServer</strong> на ЦП без видеокарты, каталог из 15 моделей <strong>Ollama</strong> с учётом железа, LM Studio, <code>llama.cpp</code> и <strong>BYOK</strong>. Необязательные закрытые <strong>пакеты облачного перевода</strong> от <code>$4.99</code> (<code>1</code> Fast / <code>2</code> Quality за блок <code>150</code> символов; локальная память переводов и глоссарий <code>0</code>). Необязательный <strong>Pro Lifetime <code>$19.99</code></strong> на старте (обычно <code>$40</code>, +10,000 бонусных кредитов) или <strong><code>$6/mo</code></strong>. <a href="/ru/refund-policy/">Политика возврата 14 дней</a> (неактивированные коды Lifetime, новые подписки Monthly, неиспользованные облачные пакеты; активированный Lifetime не возвращается).</span></td>
+                  <td><span data-lang="ru"><strong>Бесплатная публичная редакция</strong>; более новые сборки раннего доступа требуют платной подписки Patreon. В README перечислены <strong>60+ провайдеров</strong> (DeepL, Google Cloud, Azure, Baidu, Yandex, Papago, OpenAI, Claude, Gemini, LiteLLM, OpenAI-совместимые API), а также офлайн-модели (Sugoi Translator, GPT4All, KoboldAI, ezTrans и LM Studio через дополнение). Политика возврата для подписок на проверенных страницах не указана.</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-lang="ru">Лицензия исходного кода</span></th>
+                  <td class="is-lexi"><span data-lang="ru"><strong>Закрытый исходный код</strong> (на публичном GitHub размещены только релизы и README). 1 устройство = 1 лицензия для Windows, Linux / Steam Deck (бета) и Android.</span></td>
+                  <td><span data-lang="ru"><strong>Открытый исходный код (GPLv3)</strong> на GitHub с расширяемой сообществом архитектурой дополнений.</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cmp-sources">
+            <strong><span data-lang="ru">Объективность и проверка:</span></strong>
+            <span data-lang="ru">Сведения о Translator++ взяты строго из <a href="https://github.com/dreamsavior/TranslatorPlusPlus" target="_blank" rel="noopener">TranslatorPlusPlus на GitHub</a> и документации <a href="https://dreamsavior.net/" target="_blank" rel="noopener">dreamsavior.net</a> (проверено 18 декабря 2026 г.). Чтобы сравнить все шесть крупных переводчиков для ПК рядом, откройте <a href="/ru/game-translator-comparison/">полное сравнение переводчиков игр</a>.</span>
+          </p>
+        </div>
+
+        <div class="g-block" id="choose">
+          <h2><span data-lang="ru">Выберите Lexi или оставьте Translator++<em>.</em></span></h2>
+          <div class="cmp-cards">
+            <div class="cmp-card cmp-card--accent">
+              <h3><span data-lang="ru">Выбирайте Lexi Game Translator™, если&hellip;</span></h3>
+              <p data-lang="ru">Вам нужен <strong>прямой установщик R2</strong> без паролей на архивах, без ручной установки Visual C++ и с <strong>обновлениями в тот же день</strong> для бесплатного Basic через дельта-патчи с подписью <code>Ed25519</code>. Вы предпочитаете пошаговые простой и экспертный режимы с автоматическими <strong>защищёнными исходными копиями <code>SHA-256</code></strong> и встроенной QA-проверкой для 18 настольных движков вместо работы с плагинами и таблицами. Вам также нужны <strong>Linux / Steam Deck (бета)</strong>, нативный <strong>Android 8.0+ ARM64 APK</strong> (перепаковка 5 движков офлайн + живой OCR ML Kit), настольная Студия изображений, офлайн-субтитры Whisper, бесплатный офлайн-движок ЦП <strong>MTranServer</strong> / 15 моделей <strong>Ollama</strong> или разовая стартовая лицензия <strong>Pro Lifetime</strong> (<code>$19.99</code>, обычно <code>$40</code>) с <a href="/ru/refund-policy/">политикой возврата 14 дней</a>.</p>
+            </div>
+            <div class="cmp-card">
+              <h3><span data-lang="ru">Оставьте Translator++, если&hellip;</span></h3>
+              <p data-lang="ru">Вы опираетесь на <strong>табличные CAT-инструменты</strong> (построчную полировку, собственные регулярные выражения или командную правку в реальном времени <strong>NetCollab</strong>), хотите <strong>открытый код GPLv3</strong> или пользуетесь <strong>60+ специализированными дополнениями MT/API</strong>. Также стоит оставить Translator++ для <strong>нишевых старых движков визуальных новелл</strong>, <strong>RPG Developer Bakin</strong>, собственных JS-плагинов, совместимости с <strong>Windows 7 SP1</strong> (Lexi требует Windows 10/11 64-бит) или <strong>существующих архивов проектов <code>.trans</code> / <code>.tpp</code></strong>. Lexi не импортирует файлы <code>.trans</code>, и оба инструмента спокойно работают рядом, каждый в своей сильной роли.</p>
+            </div>
+          </div>
+
+          <aside class="g-note">
+            <h2><span data-lang="ru">Честное раскрытие информации о платформах, исходном коде и Windows SmartScreen</span></h2>
+            <p data-lang="ru"><strong>Подпись Windows:</strong> установщик Lexi для Windows <strong>пока не подписан сертификатом кода</strong>, поэтому Windows SmartScreen выводит предупреждение о неопознанном приложении при первом запуске. Перед установкой сверьте опубликованный хеш <code>SHA-256</code> на нашей <a href="/ru/install-help/">странице помощи с установкой</a>. В отличие от этого, обновления Android APK проверяют подписи <code>Ed25519</code>, хеши <code>SHA-256</code>, защиту от отката версий и сертификат подписи перед запуском установщика Android.</p>
+            <p data-lang="ru"><strong>Нет macOS и закрытый код:</strong> Lexi не поддерживает macOS, и его исходный код закрыт. В режиме Linux / Steam Deck (бета) браузерный режим <code>--web</code> отключает доступные только в Windows DXGI живой OCR экрана, глобальные горячие клавиши и настольную Qt-студию изображений. Если открытый код (GPLv3) обязателен для вашего процесса, Translator++ остаётся правильным выбором.</p>
+          </aside>
+        </div>
+
+        <div class="g-block" id="start">
+          <h2><span data-lang="ru">Начало работы за 3 шага — ПК, Steam Deck и Android<em>.</em></span></h2>
+          <div class="g-prose">
+            <p data-lang="ru">Оставьте Translator++ нетронутым для существующих архивов <code>.trans</code> и попробуйте Lexi напрямую на чистой папке одиночной игры на той платформе, где вы играете чаще всего.</p>
+          </div>
+          <ol class="g-steps">
+            <li class="g-step">
+              <h3><span data-lang="ru">ПК с Windows: прямой установщик и защищённый бэкап</span></h3>
+              <p data-lang="ru">Скачайте прямой установщик Windows с R2 (<code>~141 MiB</code>, без пароля на архиве и ручного пакета VC++), сверьте его <code>SHA-256</code> в разделе <a href="/ru/install-help/">помощи с установкой</a> и откройте папку игры. Lexi определит все <strong>18 настольных движков</strong> (или проверьте заранее в браузерном <a href="/ru/engine-finder/">Определителе движка</a>), сохранит автоматическую защищённую исходную копию <code>SHA-256</code> и выполнит перевод в простом или экспертном режиме. Бесплатный Basic включает MT без ключа, ЦП-сервер <strong>MTranServer</strong>, 15 моделей <strong>Ollama</strong> и BYOK.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Steam Deck и Linux (бета): нативный режим --web</span></h3>
+              <p data-lang="ru">Скачайте нативный Linux <code>x86_64</code> пакет <code>AppImage</code> (<code>~66 MiB</code>, выполните <code>chmod +x</code> и запустите) или архив <code>.tar.gz</code> (<code>~70 MiB</code>) &mdash; Wine не требуется. Lexi откроет безопасный локальный интерфейс <code>--web</code> со всеми 18 настольными движками, теми же защищёнными бэкапами и бесплатным локальным ИИ (<code>MTranServer</code> / <code>Ollama</code>). Доступные только в Windows непрерывный OCR DXGI, глобальные горячие клавиши и настольная Qt-студия изображений в браузерном режиме Linux отключены. См. <a href="/ru/steam-deck-game-translation-guide/">руководство по Steam Deck и Linux</a>.</p>
+            </li>
+            <li class="g-step">
+              <h3><span data-lang="ru">Android ARM64 APK: перевод прямо на телефоне</span></h3>
+              <p data-lang="ru">Установите официальный файл <code>arm64-v8a</code> APK (<code>~51 MiB</code>, Android 8.0+ / API 26+) напрямую на телефон без ПК и root. Перепакуйте <strong>5 скриптовых движков</strong> (Ren'Py 7/8, RPG Maker MV, RPG Maker MZ, HTML/Twine, TyranoScript/TyranoBuilder) для офлайн-игры или запустите <strong>универсальный живой OCR экрана</strong> (локальный Google ML Kit Text Recognition v2) поверх любой другой игры, не изменяя её APK. См. <a href="/ru/android-game-translation-guide/">руководство по Android APK</a>.</p>
+            </li>
+          </ol>
+        </div>
+
+        <section class="faq g-block" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h"><span data-lang="ru">Частые вопросы</span></h2>
+          <div class="faq__list">
+            <details>
+              <summary><span data-lang="ru">В чём главное отличие Lexi Game Translator™ от Translator++?</span></summary>
+              <p data-lang="ru">Translator++ — это Windows CAT-редактор с открытым исходным кодом (GPLv3), построенный вокруг табличной сетки ячеек, плагинов и ручного экспорта проектов. Lexi Game Translator™ — пошаговый инструмент «из папки в готовую игру» для Windows, Linux / Steam Deck (бета) и Android ARM64 APK, который определяет 18 настольных движков, автоматически сохраняет защищённую исходную копию SHA-256 перед патчем, выполняет встроенные QA-проверки и добавляет живой OCR экрана, Студию изображений и офлайн-субтитры Whisper.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Требует ли Lexi архивы Visual C++ Redistributable, пароли или Patreon для свежей сборки?</span></summary>
+              <p data-lang="ru">Нет. Lexi распространяет прямой установщик Windows (~141 MiB), Linux AppImage / .tar.gz и Android APK (~51 MiB) с Cloudflare R2 и GitHub Releases без паролей на архивах и без ручной установки Visual C++ Redistributable (2010/2015). Пользователи бесплатного Basic получают релизы в тот же день и дельта-патчи внутри приложения с подписью Ed25519 — ранний доступ не ограничивает обновления. Для сравнения, Translator++ описывает портативный архив с паролем, предварительную установку Visual C++ Redistributable и сборки раннего доступа на Patreon впереди бесплатной публичной редакции.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Стоит ли переносить существующие проекты .trans или старые плагины из Translator++?</span></summary>
+              <p data-lang="ru">Нет, если вы уже на них полагаетесь. Оставьте Translator++ для активных архивов .trans или экспортированных .tpp, совместного редактирования NetCollab в реальном времени, табличной шлифовки строк, нишевых старых движков, RPG Developer Bakin или собственных JS-плагинов. Lexi не импортирует архивы .trans; вместо этого укажите в Lexi исходную папку игры и проверьте его параллельно благодаря автоматическим защищённым бэкапам SHA-256.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Можно ли использовать Lexi офлайн с локальным ИИ, и как работают цены и облачные пакеты?</span></summary>
+              <p data-lang="ru">Да. Lexi Basic бесплатен навсегда (без аккаунта, ограничения скорости и лимита строк) и включает Google и Microsoft Edge без ключа, офлайн-сервер MTranServer на ЦП без видеокарты, каталог из 15 моделей Ollama с учётом железа (плюс LM Studio и llama.cpp), а также ИИ со своим ключом (BYOK). Необязательный Pro Lifetime стоит $19.99 на старте (обычно $40, включает +10,000 бонусных кредитов), а Pro Monthly — $6/мес. Необязательные пакеты облачного перевода закрытого цикла начинаются от $4.99 (1 кредит Fast / 2 кредита Quality за блок 150 символов; совпадения в локальной памяти переводов и глоссарии стоят 0 кредитов). Для неактивированных кодов Lifetime (активированный Lifetime не возвращается), новых подписок Monthly и неиспользованных облачных пакетов действует <a href="/ru/refund-policy/">политика возврата 14 дней</a>.</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Работает ли Lexi Game Translator™ на Steam Deck / Linux, Android и macOS?</span></summary>
+              <p data-lang="ru">Lexi работает на Windows 10/11 (64-бит), нативном Linux x86_64 / Steam Deck (бета, безопасный локальный режим --web для всех 18 движков; инструменты только для Windows — DXGI живой OCR экрана, глобальные горячие клавиши и настольная Qt-студия изображений — в браузерном режиме Linux отключены) и Android 8.0+ arm64-v8a (~51 MiB, прямая установка APK: офлайн-перепаковка 5 движков и универсальный живой OCR экрана на базе локального Google ML Kit Text Recognition v2). Lexi не поддерживает macOS. По официальной документации, Translator++ ориентирован на Windows 10/11 (или Windows 7 SP1+ с обновлениями среды выполнения).</p>
+            </details>
+            <details>
+              <summary><span data-lang="ru">Является ли Lexi Game Translator™ открытым ПО или подписанным сертификатом на Windows?</span></summary>
+              <p data-lang="ru">Нет по обоим пунктам — и мы честно сообщаем об этом заранее. Translator++ открыт под лицензией GPLv3; у Lexi закрытый исходный код. Установщик Lexi для Windows пока не подписан сертификатом кода, поэтому Windows SmartScreen показывает предупреждение при установке; перед запуском сверьте опубликованный хеш SHA-256 на нашей <a href="/ru/install-help/">странице помощи с установкой</a>. На Android средство обновления Lexi проверяет подписи Ed25519, контрольные суммы SHA-256, защиту от отката версий и совпадение сертификата подписи.</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="g-block" id="related-guides">
+          <h2><span data-lang="ru">Похожие сравнения и руководства</span></h2>
+          <div class="g-engine-grid">
+            <div class="g-mini-engine">
+              <h3><a href="/ru/game-translator-comparison/"><span data-lang="ru">Полное сравнение переводчиков игр</span></a></h3>
+              <p data-lang="ru">Сравните Lexi с RuneTranslate, MTool, Translator++, XUnity.AutoTranslator и LunaTranslator лицом к лицу.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/mtool-alternative/"><span data-lang="ru">Альтернатива MTool</span></a></h3>
+              <p data-lang="ru">Офлайн-патчинг файлов с защищёнными копиями SHA-256 против перехвата DLL во время игры, Android APK и цены.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/runetranslate-alternative/"><span data-lang="ru">Руководство: альтернатива RuneTranslate</span></a></h3>
+              <p data-lang="ru">Сравните 18 движков, macOS против Android APK, живой OCR экрана, локальный ИИ и разовую цену Pro Lifetime.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/engine-finder/"><span data-lang="ru">Определитель игрового движка (бесплатно)</span></a></h3>
+              <p data-lang="ru">Определите движок игры локально в браузере без загрузок файлов и сразу откройте нужное руководство.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по переводу игр на RPG Maker</span></a></h3>
+              <p data-lang="ru">Переводите RPG Maker от 2000 до MZ офлайн с защитой управляющих кодов, защищёнными бэкапами и перепаковкой APK MV/MZ на Android.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/unreal-engine-translation-guide/"><span data-lang="ru">Руководство по переводу игр на Unreal Engine</span></a></h3>
+              <p data-lang="ru">Работа с файлами UE4 и UE5 <code>.pak</code> / <code>.locres</code>, патчи шрифтов, безопасность плейсхолдеров и необязательная настройка UE4SS.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/game-translation-troubleshooting-guide/"><span data-lang="ru">Устранение неполадок перевода</span></a></h3>
+              <p data-lang="ru">Исправьте игры, которые не запускаются после патча, квадратики, искажённый Shift-JIS или сброс строк после обновлений.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой и суммы SHA-256</span></a></h3>
+              <p data-lang="ru">Проверьте контрольные суммы установщика Windows, безопасно пройдите SmartScreen и сверьте отпечаток сертификата Android APK.</p>
+            </div>
+            <div class="g-mini-engine">
+              <h3><a href="/ru/download/"><span data-lang="ru">Центр загрузок и цены</span></a></h3>
+              <p data-lang="ru">Официальные ссылки R2 и GitHub для Windows, Linux / Steam Deck (бета) и Android APK &mdash; плюс <a href="/ru/store/">цены в магазине</a>.</p>
+            </div>
+          </div>
+        </div>
+
+<aside class="guide-store-cta" aria-label="Lexi Pro и пакеты облачного перевода">
+  <div class="guide-store-cta__txt">
+    <span class="guide-store-cta__k"><span data-lang="ru">Lexi Pro и пакеты облачного перевода</span></span>
+    <p class="guide-store-cta__h"><span data-lang="ru">Переводите быстрее без настройки API</span></p>
+    <p class="guide-store-cta__p"><span data-lang="ru">Lexi Basic бесплатен навсегда. Обновитесь до Pro бессрочно ($19.99 на старте, далее $40, включает +10,000 бонусных кредитов) ради AI Studio, живого OCR, Студии изображений и офлайн-субтитров Whisper, либо возьмите пакеты облачного перевода без ключа от $4.99 — действует наша <a href="/ru/refund-policy/">14-дневная политика возврата</a>.</span></p>
+  </div>
+  <div class="guide-store-cta__btns">
+    <a class="btn btn--solid" href="/ru/store/#pro"><span data-lang="ru">Сравнить Basic и Pro</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="btn" href="/ru/store/#credits"><span data-lang="ru">Облачные пакеты ($4.99+)</span><span aria-hidden="true">&rarr;</span></a>
+    <a class="guide-store-cta__link" href="/ru/ai-credits-guide/"><span data-lang="ru">Как работают AI Credits</span><span aria-hidden="true">&rarr;</span></a>
+  </div>
+</aside>
+
+        <section class="sec g-cta" aria-label="Попробовать Lexi Game Translator">
+          <div class="g-cta__box">
+            <h2><span data-lang="ru">Попробуйте Lexi Game Translator™ рядом с Translator++<em>.</em></span></h2>
+            <p data-lang="ru">Basic бесплатен навсегда для Windows 10/11 (64-бит), Linux / Steam Deck (бета) и Android 8.0+ ARM64 APK (~51 MiB) &mdash; без входа, без лимита строк, с прямым установщиком и автоматическими защищёнными исходными копиями SHA-256 для каждой игры.</p>
+            <div class="g-cta__actions">
+              <a class="btn btn--solid" href="https://downloads.lexiapps.dev/Lexi-Game-Translator-Setup-latest.exe"><span data-lang="ru">Скачать для Windows (.exe, ~141 MiB)</span><span aria-hidden="true">&darr;</span></a>
+              <a class="btn" href="/ru/download/#android"><span data-lang="ru">Android APK (~51 MiB)</span></a>
+              <a class="btn" href="/ru/store/?plan=pro-lifetime#pro"><span data-lang="ru">Цены и Pro бессрочно</span></a>
+              <a class="btn" href="/ru/game-translator-comparison/"><span data-lang="ru">Сравнить все 6 инструментов</span></a>
+            </div>
+            <div class="g-prose" style="margin-top:28px;">
+              <h3><span data-lang="ru">Источники</span></h3>
+              <ul class="notes">
+                <li><span data-lang="ru"><strong>Translator++</strong>: <a href="https://github.com/dreamsavior/TranslatorPlusPlus" target="_blank" rel="noopener">репозиторий GitHub и README</a> (движки, 60+ провайдеров, локальные модели, платформа, лицензия GPLv3) &middot; <a href="https://dreamsavior.net/download/" target="_blank" rel="noopener">страница загрузки</a> (публичная редакция и ранний доступ Patreon) &middot; документация: <a href="https://dreamsavior.net/docs/translator/getting-started/installation/" target="_blank" rel="noopener">установка</a>, <a href="https://dreamsavior.net/docs/translator/translator-engine/" target="_blank" rel="noopener">движки перевода</a>, <a href="https://dreamsavior.net/docs/translator/code-escaping-algorithm/" target="_blank" rel="noopener">экранирование кодов</a>, <a href="https://dreamsavior.net/docs/translator/faq/how-to-backup-a-project/" target="_blank" rel="noopener">бэкап проекта</a>, <a href="https://dreamsavior.net/docs/add-on/chatgpt-translator/lm-studio-integration/" target="_blank" rel="noopener">дополнение LM Studio</a> (проверено 18 декабря 2026 г.)</span></li>
+                <li><span data-lang="ru"><strong>Lexi Game Translator™</strong>: <a href="/ru/lexi-game-translator/">страница продукта</a> &middot; <a href="/ru/supported-engines/">18 поддерживаемых движков</a> &middot; <a href="/ru/android-game-translation-guide/">руководство по Android APK</a> &middot; <a href="/ru/steam-deck-game-translation-guide/">руководство по Steam Deck / Linux</a> &middot; <a href="/ru/install-help/">помощь с установкой</a> &middot; <a href="/ru/refund-policy/">политика возврата 14 дней</a></span></li>
+              </ul>
+            </div>
+            <p class="cmp-legal">
+              <span data-lang="ru">Уведомление о товарных знаках: Translator++ (Dreamsavior), RuneTranslate, MTool, XUnity.AutoTranslator, LunaTranslator и RPG Developer Bakin являются продуктами или проектами их соответствующих владельцев. Lexi Apps не связана ни с одним из этих проектов и не одобрена ими. Все названия используются исключительно для фактического сравнения.</span>
+            </p>
+          </div>
+        </section>
+      </div>
+    </section>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="/ru/" lang="en">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="mark__l" d="M5 3h5v21h17v5H5z"/>
+      <path class="mark__d" d="M21 3l6.5 8L21 19l-6.5-8z"/>
+    </svg>
+    <span>Lexi Apps</span>
+  </a>
+  <ul>
+    <li><a href="/ru/"><span data-lang="ru">Главный сайт</span></a></li>
+    <li><a href="/ru/download/"><span data-lang="ru">Скачать</span></a></li>
+    <li><a href="/ru/lexi-game-translator/" lang="en">Lexi Game Translator</a></li>
+    <li><a href="/ru/install-help/"><span data-lang="ru">Помощь с установкой</span></a></li>
+    <li><a href="/ru/game-translator-comparison/"><span data-lang="ru">Сравнение</span></a></li>
+    <li><a href="/ru/renpy-translation-guide/"><span data-lang="ru">Руководство по Ren'Py</span></a></li>
+    <li><a href="/ru/rpg-maker-translation-guide/"><span data-lang="ru">Руководство по RPG Maker</span></a></li>
+    <li><a href="/ru/unity-translation-guide/"><span data-lang="ru">Руководство по Unity</span></a></li>
+    <li><a href="/ru/unreal-engine-translation-guide/"><span data-lang="ru">Руководство по Unreal Engine</span></a></li>
+    <li><a href="/ru/wolf-rpg-translation-guide/"><span data-lang="ru">Руководство по WOLF RPG</span></a></li>
+    <li><a href="/ru/godot-translation-guide/"><span data-lang="ru">Руководство по Godot</span></a></li>
+    <li><a href="/ru/kirikiri-translation-guide/"><span data-lang="ru">Руководство по KiriKiri</span></a></li>
+    <li><a href="/ru/tyrano-translation-guide/"><span data-lang="ru">Руководство по TyranoBuilder</span></a></li>
+    <li><a href="/ru/supported-engines/"><span data-lang="ru">Поддерживаемые движки</span></a></li>
+    <li><a href="/ru/live-ocr-image-studio-guide/"><span data-lang="ru">Живой OCR и студия изображений</span></a></li>
+    <li><a href="/ru/ai-ollama-setup-guide/"><span data-lang="ru">Руководство по AI и Ollama</span></a></li>
+    <li><a href="/ru/android-game-translation-guide/"><span data-lang="ru">Руководство по Android</span></a></li>
+    <li><a href="/ru/steam-deck-game-translation-guide/"><span data-lang="ru">Гайд по Steam Deck / Linux</span></a></li>
+    <li><a href="/ru/store/"><span data-lang="ru">Цены</span></a></li>
+    <li><a href="/lexi-game-translator/terms"><span data-lang="ru">Условия использования</span></a></li>
+    <li><a href="/lexi-game-translator/privacy"><span data-lang="ru">Политика конфиденциальности</span></a></li>
+    <li><a href="/ru/refund-policy/"><span data-lang="ru">Политика возврата</span></a></li>
+    <li><a href="https://discord.gg/HN9eWThUn2" target="_blank" rel="noopener" lang="en">Discord</a></li>
+    <li><a href="https://t.me/lexi_apps" target="_blank" rel="noopener" lang="en">Telegram</a></li>
+    <li><a href="https://www.youtube.com/@Lexiapps" target="_blank" rel="noopener" lang="en">YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@lexi.apps" target="_blank" rel="noopener" lang="en">TikTok</a></li>
+    <li><a href="https://www.instagram.com/lexiapps/" target="_blank" rel="noopener" lang="en">Instagram</a></li>
+    <li><a href="https://x.com/lexi_apps" target="_blank" rel="noopener" lang="en">X</a></li>
+    <li><a href="mailto:hello@lexiapps.dev" lang="en">hello@lexiapps.dev</a></li>
+  </ul>
+  <p lang="en">&copy; 2026 Lexi Apps</p>
+</footer>
+
+<script>
+  (function () {
+    var A = window.__lexiAccents;
+    var root = document.documentElement;
+    var current = root.getAttribute('data-accent') || 'ember';
+    var out = document.getElementById('accent-name');
+    function apply(key, save) {
+      var a = A[key] || A.ember;
+      root.style.setProperty('--accent', a[0]);
+      root.style.setProperty('--on-accent', a[1]);
+      root.setAttribute('data-accent', key);
+      if (out) out.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+        btn.classList.toggle('is-on', btn.getAttribute('data-accent-choice') === key);
+      });
+      if (save) { try { localStorage.setItem('lexi-accent', key); } catch (e) {} }
+    }
+    Array.from(document.querySelectorAll('[data-accent-choice]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        apply(btn.getAttribute('data-accent-choice'), true);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    });
+    apply(current, false);
+  })();
+</script>
+<div hidden>
+<span data-msg="close"><span data-lang="ru">Закрыть</span></span>
+</div>
+<script type="module" src="/renpy-translation-guide/page.js"></script>
+</body>
+</html>
