@@ -74,7 +74,7 @@ transition:transform .2s,background-color .2s;-webkit-tap-highlight-color:transp
 .lexi-tab:hover,.lexi-tab:focus-visible{transform:none;background:#16214a}
 .lexi-tab:focus-visible{outline:2px solid #ff6b4a;outline-offset:2px}
 .lexi-tab img{width:40px;height:40px;display:block;pointer-events:none}
-html.menu-open .lexi-tab,html.inspect-3d .lexi-tab{display:none}
+html.menu-open .lexi-tab,html.search-open .lexi-tab,html.inspect-3d .lexi-tab{display:none}
 @media print{.lexi-tab{display:none}}
 @media (prefers-reduced-motion:reduce){.lexi-tab{transition:none}}`;
 

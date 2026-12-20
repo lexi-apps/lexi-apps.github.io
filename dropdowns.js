@@ -754,7 +754,7 @@ function setupHeaderFit(top, mq) {
   const fits = () => {
     const limit = top.getBoundingClientRect().right - parseFloat(getComputedStyle(top).paddingRight) + 0.5;
     // (the closed dropdown panels are laid out too, so top.scrollWidth says nothing here)
-    const parts = [top.querySelector('.brand'), top.querySelector('.top__panel'), nav, top.querySelector('.dd--lang'), cta];
+    const parts = [top.querySelector('.brand'), top.querySelector('.top__panel'), nav, top.querySelector('.dd--lang'), top.querySelector('.top__search'), cta];
     if (parts.some((el) => el && el.getBoundingClientRect().right > limit)) return false;
     if (!nav) return true;
     const tops = Array.from(nav.children).map((el) => Math.round(el.getBoundingClientRect().top));
