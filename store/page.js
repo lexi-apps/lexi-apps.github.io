@@ -308,8 +308,10 @@ function setupCalculator() {
   const packCards = Array.from(document.querySelectorAll('[data-pack-card]'));
 
   const PRO_BONUS = 10000;
-  const SCALE_TICKS = [1000, 50000, 100000, 150000];
-  let lines = slider ? Number(slider.value) || 25000 : 25000;
+  const SCALE_TICKS = [1000, 80000, 160000, 240000];
+  // Uygulamanın tahminiyle aynı: uzun satırlar için %15 pay, 100'e yukarı yuvarlama.
+  const estimateCredits = (n, rate) => Math.ceil((n * rate * 115) / 10000) * 100;
+  let lines = slider ? Number(slider.value) || 20000 : 20000;
   let tier = 'fast';
 
   const formatCount = (n) => {
@@ -322,17 +324,17 @@ function setupCalculator() {
 
   const render = () => {
     const rate = tier === 'quality' ? 2 : 1;
-    const credits = lines * rate;
+    const credits = estimateCredits(lines, rate);
 
     if (slider && Number(slider.value) !== lines) slider.value = String(lines);
     if (linesVal) linesVal.textContent = formatCount(lines);
     if (creditsVal) creditsVal.textContent = formatCount(credits);
 
     let equivMsg = 'calc-equiv-short';
-    if (credits <= 10000) equivMsg = 'calc-equiv-short';
-    else if (credits <= 25000) equivMsg = 'calc-equiv-indie';
-    else if (credits <= 65000) equivMsg = 'calc-equiv-rpg';
-    else if (credits <= 150000) equivMsg = 'calc-equiv-multi';
+    if (lines <= 10000) equivMsg = 'calc-equiv-short';
+    else if (lines <= 30000) equivMsg = 'calc-equiv-indie';
+    else if (lines <= 80000) equivMsg = 'calc-equiv-rpg';
+    else if (lines <= 160000) equivMsg = 'calc-equiv-multi';
     else equivMsg = 'calc-equiv-studio';
     setLocalizedContent(gameEquiv, equivMsg);
 
@@ -341,17 +343,17 @@ function setupCalculator() {
     let ctaMsg = 'calc-cta-starter';
     let noteMsg = 'calc-note-single';
 
-    if (credits <= 25000) {
+    if (credits <= 50000) {
       planKey = 'credits-starter';
       recMsg = 'calc-rec-starter';
       ctaMsg = 'calc-cta-starter';
       noteMsg = credits <= PRO_BONUS ? 'calc-note-bonus-fit' : 'calc-note-single';
-    } else if (credits <= 65000) {
+    } else if (credits <= 130000) {
       planKey = 'credits-popular';
       recMsg = 'calc-rec-popular';
       ctaMsg = 'calc-cta-popular';
       noteMsg = 'calc-note-single';
-    } else if (credits <= 150000) {
+    } else if (credits <= 300000) {
       planKey = 'credits-studio';
       recMsg = 'calc-rec-studio';
       ctaMsg = 'calc-cta-studio';
@@ -384,9 +386,9 @@ function setupCalculator() {
       if (comboWrap) {
         comboWrap.hidden = false;
         let comboMsg = 'calc-combo-starter';
-        if (remaining <= 25000) comboMsg = 'calc-combo-starter';
-        else if (remaining <= 65000) comboMsg = 'calc-combo-popular';
-        else if (remaining <= 150000) comboMsg = 'calc-combo-studio';
+        if (remaining <= 50000) comboMsg = 'calc-combo-starter';
+        else if (remaining <= 130000) comboMsg = 'calc-combo-popular';
+        else if (remaining <= 300000) comboMsg = 'calc-combo-studio';
         else comboMsg = 'calc-combo-multi';
         setLocalizedContent(comboWrap, comboMsg);
       }
@@ -420,7 +422,7 @@ function setupCalculator() {
     slider.addEventListener('input', () => {
       const raw = Number(slider.value);
       if (Number.isFinite(raw)) {
-        lines = Math.min(150000, Math.max(1000, Math.round(raw / 1000) * 1000));
+        lines = Math.min(240000, Math.max(1000, Math.round(raw / 1000) * 1000));
         render();
       }
     });
