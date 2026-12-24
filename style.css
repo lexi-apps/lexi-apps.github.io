@@ -140,7 +140,8 @@ h1 em, h2 em { color: var(--accent); }
 }
 .hero__inner { position: relative; max-width: min(820px, 60vw); }
 h1 { font-size: clamp(2.6rem, 6.2vw, 6.4rem); line-height: 1.02; letter-spacing: -0.02em; font-stretch: 118%; margin: 26px 0 34px; }
-h1 .line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+/* the padding keeps marks above capitals (İ, Й, Ё, Hangul tops) inside the clip box; the negative margin keeps the layout */
+h1 .line { display: block; overflow: hidden; padding: 0.22em 0 0.06em; margin-top: -0.22em; }
 h1 .line > span { display: inline-block; }
 /* small keyword line inside the hero <h1>, above the animated slogan lines (not a .line/.r, so the reveal never touches it) */
 h1 .h1-kw { display: block; margin: 0 0 18px; font: 500 13px/1.45 var(--mono); font-stretch: 100%; letter-spacing: 0.04em; text-transform: none; color: var(--dim); }
@@ -271,7 +272,7 @@ h2 { font-size: clamp(1.95rem, 3.5vw, 3.6rem); line-height: 1.06; letter-spacing
   content: ""; position: absolute; inset: -9% -14%; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(5, 7, 10, 0.9) 62%, rgba(5, 7, 10, 0));
 }
-.app__meta { display: flex; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--ice); font: 500 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.app__meta { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--ice); font: 500 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
 /* span:where(:not([lang])): English words wrapped in <span lang="en"> inside Turkish text keep the parent's look */
 .app__meta span:first-child:where(:not([lang])) { color: var(--accent); }
 h3 { font-size: clamp(1.7rem, 2.6vw, 2.5rem); line-height: 1.04; font-stretch: 112%; letter-spacing: -0.01em; margin: 26px 0 18px; }
@@ -1116,6 +1117,8 @@ html:lang(zh-Hans) .cmp-meta,
 html:lang(zh-Hans) .cmp-table thead th { letter-spacing: normal; }
 /* Korean: break between words, not inside them. */
 html:lang(ko) body { word-break: keep-all; }
+/* Japanese: break headings and labels between phrases, not inside a katakana word (ignored where unsupported). */
+html:lang(ja) :is(h1, h2, h3, h4, th, .btn, .h1-kw) { word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: pretty; }
 /* Hyphenation for languages with long compound words. */
 html:lang(de) body, html:lang(fr) body, html:lang(pl) body, html:lang(ru) body { hyphens: auto; -webkit-hyphens: auto; }
 
@@ -1252,7 +1255,7 @@ html:lang(de) body, html:lang(fr) body, html:lang(pl) body, html:lang(ru) body {
 
 /* ---------- Home (2026-12 redesign): one message and one button first; the free tools in their own, smaller group ---------- */
 /* calmer first screen: the script / X Y / percent read-outs are hidden on the home page, only the thin progress rail stays */
-.home .hud__left, .home .hud__right { display: none; }
+.hud__left, .home .hud__right { display: none; } /* the script-name ticker sat on top of page text */
 .home .hud__rail { opacity: 0.55; }
 /* text stays left of the crystal (freeBox in main.js keeps the right ~38% of the screen for it) */
 .hero--home .hero__inner { max-width: min(820px, 56vw); }

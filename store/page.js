@@ -328,6 +328,10 @@ function setupCalculator() {
 
     if (slider && Number(slider.value) !== lines) slider.value = String(lines);
     if (linesVal) linesVal.textContent = formatCount(lines);
+    presetBtns.forEach((btn) => {
+      const num = btn.querySelector('b');
+      if (num) num.textContent = formatCount(Number(btn.getAttribute('data-calc-preset')));
+    });
     if (creditsVal) creditsVal.textContent = formatCount(credits);
 
     let equivMsg = 'calc-equiv-short';
