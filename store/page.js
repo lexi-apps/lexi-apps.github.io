@@ -307,7 +307,7 @@ function setupCalculator() {
   const scaleSpans = Array.from(root.querySelectorAll('.calc__scale span'));
   const packCards = Array.from(document.querySelectorAll('[data-pack-card]'));
 
-  const PRO_BONUS = 10000;
+  const PRO_BONUS = 50000;
   const SCALE_TICKS = [1000, 80000, 160000, 240000];
   // Uygulamanın tahminiyle aynı: uzun satırlar için %15 pay, 100'e yukarı yuvarlama.
   const estimateCredits = (n, rate) => Math.ceil((n * rate * 115) / 10000) * 100;

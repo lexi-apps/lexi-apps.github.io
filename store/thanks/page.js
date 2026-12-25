@@ -45,6 +45,7 @@ function setupThanksPage() {
   const retryPollBtn = document.getElementById('btn-retry-poll');
   const stepsPro = document.getElementById('steps-pro');
   const stepsBonus = document.getElementById('step-pro-bonus');
+  const stepsBonusMonthly = document.getElementById('step-pro-bonus-monthly');
   const stepsCredits = document.getElementById('steps-credits');
 
   const recoverForm = document.getElementById('recover-form');
@@ -77,6 +78,7 @@ function setupThanksPage() {
     if (retryPollBtn) retryPollBtn.hidden = true;
     if (stepsPro) stepsPro.hidden = isCredits;
     if (stepsBonus) stepsBonus.hidden = !isLifetime;
+    if (stepsBonusMonthly) stepsBonusMonthly.hidden = isCredits || isLifetime;
     if (stepsCredits) stepsCredits.hidden = !isCredits;
     pickupCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
